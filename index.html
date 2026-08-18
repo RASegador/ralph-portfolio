@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ralph Anthony Segador — Full-Stack Developer &amp; AI Automation Specialist</title>
+<meta name="description" content="Ralph Anthony Segador — Full-Stack Developer, AI Automation Specialist, and founder of Reliable Automation Solutions (RAS).">
+
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&family=Kalam:wght@400;700&family=Poppins:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- ============ NOISE / TEXTURE (global SVG defs, no visual output) ============ -->
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <filter id="paperNoise" x="-20%" y="-20%" width="140%" height="140%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="7" result="noise"/>
+      <feColorMatrix in="noise" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 0.03 0"/>
+      <feComposite operator="over" in2="SourceGraphic"/>
+    </filter>
+    <filter id="roughPaper">
+      <feTurbulence type="fractalNoise" baseFrequency="0.012 0.09" numOctaves="3" seed="11" result="warp"/>
+      <feDisplacementMap in="SourceGraphic" in2="warp" scale="6"/>
+    </filter>
+  </defs>
+</svg>
+
+<!-- ============ CURSOR / PAPER SCRAPS BACKDROP ============ -->
+<div class="bg-sky" aria-hidden="true">
+  <div class="cloud c1"></div>
+  <div class="cloud c2"></div>
+  <div class="cloud c3"></div>
+</div>
+
+<!-- ============ LOADER ============ -->
+<div class="loader" id="loader">
+  <div class="loader-plane">
+    <svg viewBox="0 0 100 100"><polygon points="10,50 90,20 55,50 90,80" class="fold-a"/><polygon points="10,50 55,50 90,80" class="fold-b"/><path d="M10,50 L90,20 M10,50 L90,80" stroke="#c9bfa6" stroke-width="1.5" fill="none"/></svg>
+  </div>
+  <p>folding the page&hellip;</p>
+</div>
+
+<!-- ============ NAVIGATION ============ -->
+<header class="nav-wrap">
+  <nav class="nav-strip">
+    <a href="#home" class="logo-badge" aria-label="RAS Home">
+      <span>RAS</span>
+    </a>
+    <ul class="nav-links">
+      <li><a href="#home" class="tape-link active-link">Home</a></li>
+      <li><a href="#about" class="tape-link">About</a></li>
+      <li><a href="#skills" class="tape-link">Skills</a></li>
+      <li><a href="#projects" class="tape-link">Projects</a></li>
+      <li><a href="#experience" class="tape-link">Experience</a></li>
+      <li><a href="#contact" class="tape-link">Contact</a></li>
+    </ul>
+    <a href="#contact" class="talk-btn">
+      <svg viewBox="0 0 24 24" width="16" height="16"><path d="M2 21l21-9L2 3v7l15 2-15 2z" fill="currentColor"/></svg>
+      Let's Talk
+    </a>
+    <button class="hamburger" id="hamburger" aria-label="menu"><span></span><span></span><span></span></button>
+  </nav>
+</header>
+
+<main id="pagewrap">
+
+<!-- ============ HOME ============ -->
+<section id="home" class="section hero-section">
+  <div class="paper-base"></div>
+
+  <div class="hero-grid">
+    <div class="hero-note" data-tilt>
+      <span class="paperclip" aria-hidden="true">
+        <svg viewBox="0 0 40 90"><path d="M20 5 C33 5 33 20 33 25 L33 65 C33 78 20 78 20 78 C10 78 8 68 8 62 L8 25 C8 15 15 12 20 12 C25 12 27 17 27 22 L27 60" fill="none" stroke="#8a8a8a" stroke-width="4"/></svg>
+      </span>
+      <p class="hand-line">Hi, I'm</p>
+      <h1 class="hero-name">Ralph Anthony</h1>
+      <p class="hero-role"><strong>Full-Stack Developer</strong><br>&amp; AI Automation Specialist</p>
+      <p class="hero-desc">I design and build modern digital solutions that help businesses streamline operations, automate repetitive work, and grow through technology — as the founder of <strong>Reliable Automation Solutions (RAS)</strong>.</p>
+      <div class="hero-actions">
+        <a href="#projects" class="btn-paper primary">Explore My Work <span>&rarr;</span></a>
+        <a href="#contact" class="btn-paper ghost">Let's Talk</a>
+      </div>
+      <span class="scribble" aria-hidden="true">
+        <svg viewBox="0 0 60 30"><path d="M2 25 C20 5 40 30 58 4" stroke="#2b2420" stroke-width="2" fill="none" stroke-linecap="round"/></svg>
+      </span>
+    </div>
+
+    <div class="hero-scene" aria-hidden="true">
+      <div class="scene-frame">
+        <svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMax slice" class="scene-mountains">
+          <defs>
+            <linearGradient id="mtnBack" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#578a72"/><stop offset="1" stop-color="#3f6b57"/></linearGradient>
+            <linearGradient id="mtnFront" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#65a186"/><stop offset="1" stop-color="#517d68"/></linearGradient>
+          </defs>
+          <polygon points="0,100 0,55 20,35 38,60 55,25 78,55 100,40 100,100" fill="url(#mtnBack)"/>
+          <polygon points="20,35 38,60 29,52" fill="#31543f" opacity=".5"/>
+          <polygon points="55,25 78,55 66,47" fill="#31543f" opacity=".5"/>
+          <polygon points="0,100 0,70 25,50 45,72 65,45 85,68 100,58 100,100" fill="url(#mtnFront)"/>
+          <polygon points="25,50 45,72 35,64" fill="#3d6552" opacity=".55"/>
+          <polygon points="65,45 85,68 75,60" fill="#3d6552" opacity=".55"/>
+        </svg>
+        <svg class="scene-sun" viewBox="0 0 40 40">
+          <defs><linearGradient id="sunGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f7cf6a"/><stop offset="1" stop-color="#d69a1f"/></linearGradient></defs>
+          <polygon points="20,0 24,14 38,10 27,20 38,30 24,26 20,40 16,26 2,30 13,20 2,10 16,14" fill="url(#sunGrad)"/>
+          <polygon points="20,0 24,14 20,20" fill="#fff" opacity=".35"/>
+          <polygon points="20,20 24,26 20,40" fill="#b87e17" opacity=".4"/>
+        </svg>
+        <div class="scene-cloud sc1"></div>
+        <div class="scene-cloud sc2"></div>
+        <svg class="scene-plane" viewBox="0 0 60 40">
+          <defs><linearGradient id="planeGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fbf6e9"/><stop offset="1" stop-color="#dccaa2"/></linearGradient></defs>
+          <polygon points="2,25 58,8 30,25 58,38" fill="url(#planeGrad)" stroke="#b7a679" stroke-width="1"/>
+          <polygon points="30,25 58,8 58,38" fill="#c9bd9c" opacity=".55"/>
+          <path d="M2,25 L30,25" stroke="#a9987a" stroke-width=".8"/>
+        </svg>
+        <svg class="scene-tree" viewBox="0 0 40 90">
+          <defs>
+            <linearGradient id="treeA" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4a8f5e"/><stop offset="1" stop-color="#356945"/></linearGradient>
+            <linearGradient id="treeB" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5aa46e"/><stop offset="1" stop-color="#3f7a52"/></linearGradient>
+            <linearGradient id="treeC" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6bb87f"/><stop offset="1" stop-color="#4c9060"/></linearGradient>
+          </defs>
+          <rect x="17" y="55" width="6" height="30" fill="#8a6a45"/>
+          <rect x="20" y="55" width="3" height="30" fill="#6f5334" opacity=".6"/>
+          <polygon points="20,0 38,40 2,40" fill="url(#treeA)"/>
+          <polygon points="20,0 38,40 20,40" fill="#2f5b3d" opacity=".4"/>
+          <polygon points="20,15 36,52 4,52" fill="url(#treeB)"/>
+          <polygon points="20,15 36,52 20,52" fill="#345c44" opacity=".35"/>
+          <polygon points="20,32 34,62 6,62" fill="url(#treeC)"/>
+          <polygon points="20,32 34,62 20,62" fill="#3d7050" opacity=".3"/>
+        </svg>
+        <svg class="scene-bird" viewBox="0 0 30 20">
+          <defs><linearGradient id="birdGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d1584d"/><stop offset="1" stop-color="#a83b32"/></linearGradient></defs>
+          <polygon points="0,10 15,0 30,10 15,6" fill="url(#birdGrad)"/>
+          <polygon points="15,6 30,10 15,20" fill="#8f332b"/>
+          <polygon points="15,0 15,6 8,6" fill="#e17569" opacity=".6"/>
+        </svg>
+      </div>
+      <span class="sign-tags">
+        <span>Creative</span><span>Reliable</span><span>Detail‑Oriented</span><span>Problem Solver</span>
+      </span>
+    </div>
+  </div>
+
+  <div class="preview-row">
+    <a href="#about" class="preview-card tilt-l" data-tilt>
+      <span class="tape tape-red"></span>
+      <span class="p-icon icon-home">
+        <svg viewBox="0 0 24 24"><polygon points="12,3 22,12 19,12 19,21 5,21 5,12 2,12" fill="#c0463c"/></svg>
+      </span>
+      <h3>About Me</h3>
+      <p>Get to know me, my journey, and what drives me.</p>
+      <span class="go-arrow">&rarr;</span>
+    </a>
+    <a href="#skills" class="preview-card" data-tilt>
+      <span class="tape tape-gold"></span>
+      <span class="p-icon icon-star">
+        <svg viewBox="0 0 24 24"><polygon points="12,1 15,9 24,9 17,14 19,22 12,17 5,22 7,14 0,9 9,9" fill="#e8b339"/></svg>
+      </span>
+      <h3>Skills</h3>
+      <p>Technologies and tools I use to bring ideas to life.</p>
+      <span class="go-arrow">&rarr;</span>
+    </a>
+    <a href="#projects" class="preview-card" data-tilt>
+      <span class="tape tape-blue"></span>
+      <span class="p-icon icon-folder">
+        <svg viewBox="0 0 24 24"><path d="M2 5h8l2 2h10v14H2z" fill="#3f6d99"/></svg>
+      </span>
+      <h3>Projects</h3>
+      <p>A collection of work I'm proud of and passionate about.</p>
+      <span class="go-arrow">&rarr;</span>
+    </a>
+    <a href="#experience" class="preview-card" data-tilt>
+      <span class="tape tape-green"></span>
+      <span class="p-icon icon-brief">
+        <svg viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="12" fill="#3f7a52"/><rect x="8" y="4" width="8" height="5" fill="none" stroke="#3f7a52" stroke-width="2"/></svg>
+      </span>
+      <h3>Experience</h3>
+      <p>My professional journey and impact so far.</p>
+      <span class="go-arrow">&rarr;</span>
+    </a>
+    <a href="#contact" class="preview-card tilt-r" data-tilt>
+      <span class="tape tape-purple"></span>
+      <span class="p-icon icon-plane">
+        <svg viewBox="0 0 24 24"><polygon points="2,12 22,3 13,12 22,21" fill="#8f6aa8"/></svg>
+      </span>
+      <h3>Contact</h3>
+      <p>Let's collaborate and build something amazing together.</p>
+      <span class="go-arrow">&rarr;</span>
+    </a>
+  </div>
+
+  <div class="quote-strip">
+    <span class="pin"></span>
+    <p>&ldquo;Code is not just what I write, it's how <strong>I bring ideas to life.</strong>&rdquo;</p>
+  </div>
+
+  <svg class="scroll-cue" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M6 14l6 6 6-6" stroke="#2b2420" stroke-width="2" fill="none" stroke-linecap="round"/></svg>
+</section>
+
+<!-- ============ ABOUT ============ -->
+<section id="about" class="section about-section">
+  <div class="fold-edge top" aria-hidden="true"></div>
+  <div class="section-head">
+    <span class="tab-label">01 &mdash; ABOUT ME</span>
+    <h2 class="section-title">Who I Am</h2>
+  </div>
+
+  <div class="about-grid">
+    <div class="about-bio paper-sheet" data-tilt>
+      <p>Hello! I'm <strong>Ralph Anthony Segador</strong>, a Full-Stack Developer, AI Automation Specialist, and the founder of <strong>Reliable Automation Solutions (RAS)</strong>.</p>
+      <p>I specialize in designing and developing modern digital solutions that help businesses streamline operations, automate repetitive tasks, and improve overall efficiency through technology. My passion lies in transforming complex business processes into intuitive, scalable, and high-performing applications that deliver real value.</p>
+      <p>Through RAS, I provide end-to-end software development services — from planning and UI/UX design to full-stack development, deployment, and long-term support — helping startups, entrepreneurs, and growing businesses embrace digital transformation with reliable, secure, and future-ready solutions.</p>
+      <p>My expertise spans custom web applications, inventory and sales management systems, AI-powered automation, business process automation, responsive websites, API integrations, cloud-based applications, and intelligent business tools — every solution built with clean architecture, scalable code, and a strong focus on user experience and performance.</p>
+      <p>I believe great software should not only function flawlessly but also feel exceptional to use. Whether automating workflows or integrating AI into everyday operations, my mission is simple: help businesses work smarter, save time, and unlock new opportunities through technology.</p>
+    </div>
+
+    <div class="about-side">
+      <div class="brand-card paper-sheet" data-tilt>
+        <span class="stamp">EST.</span>
+        <span class="tab-label small">THE BRAND</span>
+        <h3>Reliable Automation Solutions <em>(RAS)</em></h3>
+        <p>RAS is my personal technology brand — the business behind every solution showcased in this portfolio. It specializes in modern digital solutions for businesses, from custom web platforms and business management systems to AI-driven automation and mobile apps, built with clean engineering, scalability, and premium UX in mind.</p>
+      </div>
+
+      <div class="services-list paper-sheet" data-tilt>
+        <span class="tab-label small">CORE SERVICES</span>
+        <ul class="check-list">
+          <li>Custom Web Applications</li>
+          <li>Business Management Systems</li>
+          <li>Inventory &amp; POS Systems</li>
+          <li>Booking &amp; Reservation Systems</li>
+          <li>AI Chatbots &amp; Automation</li>
+          <li>Mobile Application Development</li>
+          <li>UI/UX Design</li>
+          <li>API Integration</li>
+          <li>Business Process Automation</li>
+          <li>Cloud-Based Solutions</li>
+          <li>Website Development</li>
+          <li>Technical Consulting &amp; Support</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="services-head">
+    <span class="tab-label">WHAT I OFFER</span>
+    <h2 class="section-title small-title">Services</h2>
+  </div>
+
+  <div class="services-grid">
+    <!-- service cards injected via JS to keep markup tidy -->
+  </div>
+</section>
+
+<!-- ============ SKILLS ============ -->
+<section id="skills" class="section skills-section">
+  <div class="fold-edge top" aria-hidden="true"></div>
+  <div class="section-head">
+    <span class="tab-label">02 &mdash; MY STACK</span>
+    <h2 class="section-title">Skills</h2>
+  </div>
+
+  <div class="skills-grid" id="skillsGrid">
+    <!-- injected -->
+  </div>
+</section>
+
+<!-- ============ PROJECTS ============ -->
+<section id="projects" class="section projects-section">
+  <div class="fold-edge top" aria-hidden="true"></div>
+  <div class="section-head">
+    <span class="tab-label">03 &mdash; SHOWCASE</span>
+    <h2 class="section-title">Products</h2>
+  </div>
+
+  <div class="projects-stack" id="projectsStack">
+    <!-- injected -->
+  </div>
+</section>
+
+<!-- ============ EXPERIENCE ============ -->
+<section id="experience" class="section experience-section">
+  <div class="fold-edge top" aria-hidden="true"></div>
+  <div class="section-head">
+    <span class="tab-label">04 &mdash; JOURNEY</span>
+    <h2 class="section-title">Timeline</h2>
+  </div>
+
+  <div class="timeline" id="timeline">
+    <!-- injected -->
+  </div>
+</section>
+
+<!-- ============ CONTACT ============ -->
+<section id="contact" class="section contact-section">
+  <div class="fold-edge top" aria-hidden="true"></div>
+  <div class="section-head center">
+    <span class="tab-label">05 &mdash; GET IN TOUCH</span>
+    <h2 class="section-title">Let's Build Something</h2>
+    <p class="contact-sub">Have a project in mind, or just want to say hello? Send a paper plane my way.</p>
+  </div>
+
+  <div class="contact-wrap">
+    <div class="contact-links" id="contactLinks"><!-- injected --></div>
+
+    <a class="send-plane" href="mailto:ralph.segador03@gmail.com" data-tilt>
+      <svg viewBox="0 0 100 70" class="plane-svg"><polygon points="4,35 96,8 46,35 96,62" fill="#f4ede0" stroke="#2b2420" stroke-width="1.5"/><polygon points="46,35 96,8 96,62" fill="#e4d7bb"/></svg>
+      <span>Send me an email</span>
+    </a>
+  </div>
+
+  <footer class="site-footer">
+    <div class="footer-tear"></div>
+    <p>&copy; <span id="year"></span> Ralph Anthony Segador &mdash; Reliable Automation Solutions. Made with code &amp; folded paper.</p>
+  </footer>
+</section>
+
+</main>
+
+<!-- floating origami decorations, positioned via CSS across the whole page -->
+<div class="float-deco crane1" aria-hidden="true">
+  <svg viewBox="0 0 60 60">
+    <defs>
+      <linearGradient id="craneBody" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d1584d"/><stop offset="1" stop-color="#a83b32"/></linearGradient>
+    </defs>
+    <polygon points="30,2 55,30 40,30 30,58 20,30 5,30" fill="url(#craneBody)"/>
+    <polygon points="30,2 40,30 30,30" fill="#8f332b"/>
+    <polygon points="30,2 20,30 30,30" fill="#e17569" opacity=".55"/>
+    <polygon points="30,30 40,30 30,58" fill="#93352c" opacity=".7"/>
+    <polygon points="30,30 20,30 30,58" fill="#c14e42" opacity=".5"/>
+    <path d="M30,2 L30,58 M30,2 L55,30 M30,2 L5,30" stroke="#7a2921" stroke-width=".6" opacity=".5" fill="none"/>
+  </svg>
+</div>
+<div class="float-deco boat1" aria-hidden="true">
+  <svg viewBox="0 0 60 40">
+    <defs>
+      <linearGradient id="boatHull" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4d81ac"/><stop offset="1" stop-color="#3f6d99"/></linearGradient>
+      <linearGradient id="boatSail" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#79a8cf"/><stop offset="1" stop-color="#5487b4"/></linearGradient>
+    </defs>
+    <polygon points="5,25 55,25 45,38 15,38" fill="url(#boatHull)"/>
+    <polygon points="5,25 30,25 15,38" fill="#3a6389" opacity=".5"/>
+    <polygon points="20,25 20,4 40,25" fill="url(#boatSail)"/>
+    <polygon points="20,25 20,4 30,25" fill="#8fbadd" opacity=".55"/>
+    <path d="M20,4 L20,25 M20,4 L40,25" stroke="#2f567a" stroke-width=".6" opacity=".5" fill="none"/>
+  </svg>
+</div>
+<div class="float-deco star1" aria-hidden="true">
+  <svg viewBox="0 0 40 40">
+    <defs><linearGradient id="starGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f2c559"/><stop offset="1" stop-color="#d8981f"/></linearGradient></defs>
+    <polygon points="20,1 25,15 40,15 28,24 32,39 20,30 8,39 12,24 0,15 15,15" fill="url(#starGrad)"/>
+    <polygon points="20,1 25,15 20,15" fill="#fbe3a0" opacity=".7"/>
+    <polygon points="20,15 40,15 28,24 20,24" fill="#b87a17" opacity=".4"/>
+    <polygon points="20,24 32,39 20,30" fill="#c78619" opacity=".35"/>
+    <polygon points="20,24 8,39 20,30" fill="#e6ac33" opacity=".3"/>
+    <polygon points="20,15 0,15 12,24 20,24" fill="#f0bd4b" opacity=".35"/>
+  </svg>
+</div>
+<div class="float-deco flower1" aria-hidden="true">
+  <svg viewBox="0 0 60 60">
+    <defs>
+      <linearGradient id="petalV" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b088ba"/><stop offset="1" stop-color="#8a5f95"/></linearGradient>
+      <linearGradient id="petalH" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#b088ba"/><stop offset="1" stop-color="#8a5f95"/></linearGradient>
+    </defs>
+    <ellipse cx="30" cy="14" rx="10" ry="14" fill="url(#petalV)"/>
+    <ellipse cx="30" cy="46" rx="10" ry="14" fill="url(#petalV)"/>
+    <ellipse cx="14" cy="30" rx="14" ry="10" fill="url(#petalH)"/>
+    <ellipse cx="46" cy="30" rx="14" ry="10" fill="url(#petalH)"/>
+    <path d="M30,4 L30,26 M30,34 L30,56 M4,30 L26,30 M34,30 L56,30" stroke="#6d4877" stroke-width=".7" opacity=".4"/>
+    <circle cx="30" cy="30" r="7" fill="#f4ede0"/>
+    <circle cx="30" cy="30" r="7" fill="none" stroke="#d9c9a3" stroke-width="1"/>
+  </svg>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+<script src="content.js"></script>
+<script src="script.js"></script>
+</body>
+</html>
