@@ -1,231 +1,236 @@
 /* ============================================================
-   PAPER PORTFOLIO — INTERACTIONS & ANIMATIONS
+   RALPH ANTHONY — scroll choreography
+   1. The name sits centered in two lines.
+   2. On scroll, the letters glide into a list.
+   3. Each letter opens out into its word, one after another.
    ============================================================ */
 
-document.getElementById('year').textContent = new Date().getFullYear();
+(() => {
+  const $ = (s, el = document) => el.querySelector(s);
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (!reduceMotion) document.documentElement.classList.add("js");
 
-/* ---------- inject dynamic content ---------- */
-(function renderContent(){
-  // Services
-  const servicesGrid = document.querySelector('.services-grid');
-  servicesGrid.innerHTML = SERVICES.map(s => `
-    <div class="service-card">
-      <span class="service-icon"><svg viewBox="0 0 24 24" width="22" height="22">${ICONS[s.icon]||''}</svg></span>
-      <h4>${s.title}</h4>
-      <p>${s.desc}</p>
-      <div class="tag-row">${s.tags.map(t=>`<span class="tag-chip">${t}</span>`).join('')}</div>
-    </div>
-  `).join('');
+  /* ---------------- build the intro DOM ---------------- */
+  const nameGhost = $("#nameGhost");
+  const list = $("#list");
+  const movers = $("#movers");
+  const flat = NAME.flat();
+  const listInner = document.createElement("div");
+  listInner.className = "list-inner";
+  list.appendChild(listInner);
 
-  // Skills
-  const skillsGrid = document.getElementById('skillsGrid');
-  skillsGrid.innerHTML = SKILL_GROUPS.map(g => `
-    <div class="skill-card c-${g.color}">
-      <h4>${g.title}</h4>
-      ${g.skills.map(([name,pct]) => `
-        <div class="skill-row">
-          <div class="skill-label"><span>${name}</span><b>${pct}%</b></div>
-          <div class="skill-track"><div class="skill-fill" data-pct="${pct}"></div></div>
-        </div>
-      `).join('')}
-    </div>
-  `).join('');
+  NAME.forEach((line) => {
+    const ghostLine = document.createElement("div");
+    ghostLine.className = "name-line";
+    const col = document.createElement("div");
+    col.className = "list-col";
 
-  // Projects
-  const projectsStack = document.getElementById('projectsStack');
-  projectsStack.innerHTML = PROJECTS.map(p => `
-    <div class="project-card ${p.color}">
-      <span class="project-tag">${p.tag}</span>
-      <h3>${p.name}</h3>
-      <h4>${p.subtitle}</h4>
-      <p class="desc">${p.desc}</p>
-      <div class="feature-tags">${p.features.map(f=>`<span>${f}</span>`).join('')}</div>
-      <div class="project-meta">
-        <div><span class="k">TECHNOLOGIES</span><span class="v tech-pills">${p.tech.map(t=>`<span>${t}</span>`).join('')}</span></div>
-        <div><span class="k">PLATFORMS</span><span class="v">${p.platforms}</span></div>
+    line.forEach(({ letter, rest }) => {
+      const g = document.createElement("span");
+      g.className = "glyph";
+      g.textContent = letter;
+      ghostLine.appendChild(g);
+
+      const row = document.createElement("div");
+      row.className = "row";
+      row.innerHTML = `<span class="row-initial">${letter}</span><span class="row-rest">${rest}</span>`;
+      col.appendChild(row);
+
+      const m = document.createElement("span");
+      m.className = "mover";
+      m.innerHTML = `<span class="mover-in">${letter}</span>`;
+      movers.appendChild(m);
+    });
+
+    nameGhost.appendChild(ghostLine);
+    listInner.appendChild(col);
+  });
+
+  const glyphs = [...nameGhost.querySelectorAll(".glyph")];
+  const initials = [...list.querySelectorAll(".row-initial")];
+  const rests = [...list.querySelectorAll(".row-rest")];
+  const moverEls = [...movers.querySelectorAll(".mover")];
+  const moverIns = [...movers.querySelectorAll(".mover-in")];
+
+  /* ---------------- build the sections below ---------------- */
+  $("#projects").innerHTML = PROJECTS.map((p) => `
+    <a class="project reveal" href="${p.link}" target="_blank" rel="noopener">
+      <span class="project-index">${p.index}</span>
+      <div class="project-body">
+        <h3 class="project-name">${p.name}</h3>
+        <p class="project-kind">${p.kind}</p>
       </div>
-      <a class="project-link" href="${p.link}" target="_blank" rel="noopener">View Live Project <span>&rarr;</span></a>
-    </div>
-  `).join('');
-
-  // Timeline
-  const timeline = document.getElementById('timeline');
-  timeline.innerHTML = TIMELINE.map(t => `
-    <div class="tl-item">
-      <div class="tl-year">${t.year}</div>
-      <span class="tl-dot"></span>
-      <div class="tl-card">
-        <h4>${t.title}</h4>
-        <p>${t.desc}</p>
+      <div class="project-detail">
+        <p class="project-desc">${p.desc}</p>
+        <p class="project-meta"><b>${p.tech.join(" · ")}</b><br>${p.platforms}</p>
       </div>
-    </div>
-  `).join('');
+      <span class="project-arrow" aria-hidden="true">↗</span>
+    </a>`).join("");
 
-  // Contacts
-  const contactLinks = document.getElementById('contactLinks');
-  contactLinks.innerHTML = CONTACTS.map(c => `
-    <a class="contact-card" href="${c.href}" target="_blank" rel="noopener">
-      <span class="c-icon"><svg viewBox="0 0 24 24" width="18" height="18">${ICONS[c.icon]||''}</svg></span>
-      <span>
-        <span class="c-label">${c.label}</span>
-        <span class="c-value">${c.value}</span>
-      </span>
-    </a>
-  `).join('');
-})();
+  $("#caps").innerHTML = CAPABILITIES.map((c) => `
+    <div class="cap reveal">
+      <h3>${c.title}</h3>
+      <ul>${c.items.map((i) => `<li>${i}</li>`).join("")}</ul>
+    </div>`).join("");
 
-/* ---------- loader ---------- */
-window.addEventListener('load', () => {
-  const loader = document.getElementById('loader');
-  setTimeout(() => loader.classList.add('hide'), 500);
-});
+  $("#stack").innerHTML = STACK.map((s) => `<span class="stack-item">${s}</span>`).join(' <span class="sep">/</span> ');
 
-/* ---------- mobile nav ---------- */
-const hamburger = document.getElementById('hamburger');
-const navLinks = document.querySelector('.nav-links');
-hamburger.addEventListener('click', () => {
-  navLinks.classList.toggle('open');
-  if(navLinks.classList.contains('open')){
-    navLinks.style.display='flex';
-    navLinks.style.position='absolute';
-    navLinks.style.top='64px';
-    navLinks.style.left='16px';
-    navLinks.style.right='16px';
-    navLinks.style.background='var(--paper-0)';
-    navLinks.style.flexDirection='column';
-    navLinks.style.padding='10px';
-    navLinks.style.borderRadius='8px';
-    navLinks.style.boxShadow='var(--shadow-lift)';
-  } else {
-    navLinks.style.display='';
+  const email = $("#email");
+  email.textContent = EMAIL;
+  email.href = `mailto:${EMAIL}`;
+
+  $("#contactLinks").innerHTML = CONTACTS.map((c) =>
+    `<li><a href="${c.href}" target="_blank" rel="noopener">${c.label}</a></li>`).join("");
+
+  $("#year").textContent = new Date().getFullYear();
+
+  if (reduceMotion || !window.gsap || !window.ScrollTrigger) return;
+
+  /* ---------------- motion ---------------- */
+  gsap.registerPlugin(ScrollTrigger);
+
+  // smooth scrolling
+  let lenis = null;
+  if (window.Lenis) {
+    lenis = new Lenis({ duration: 1.15, easing: (t) => 1 - Math.pow(1 - t, 3), smoothWheel: true });
+    lenis.on("scroll", ScrollTrigger.update);
+    gsap.ticker.add((time) => lenis.raf(time * 1000));
+    gsap.ticker.lagSmoothing(0);
   }
-});
-navLinks.querySelectorAll('a').forEach(a => a.addEventListener('click', () => {
-  navLinks.classList.remove('open'); navLinks.style.display='';
-}));
 
-/* ---------- active nav link on scroll ---------- */
-const sections = document.querySelectorAll('.section');
-const tapeLinks = document.querySelectorAll('.tape-link');
-function setActiveLink(){
-  let current = sections[0].id;
-  const y = window.scrollY + window.innerHeight * 0.35;
-  sections.forEach(sec => { if (y >= sec.offsetTop) current = sec.id; });
-  tapeLinks.forEach(l => l.classList.toggle('active-link', l.getAttribute('href') === '#'+current));
-}
-window.addEventListener('scroll', setActiveLink, {passive:true});
-setActiveLink();
-
-/* ---------- GSAP scroll animations ---------- */
-gsap.registerPlugin(ScrollTrigger);
-
-// section headers unfold
-document.querySelectorAll('.section-head').forEach(head => {
-  gsap.from(head.children, {
-    scrollTrigger:{trigger:head, start:'top 82%'},
-    y:36, opacity:0, duration:.8, stagger:.12, ease:'power3.out'
+  // in-page links glide instead of jumping
+  document.querySelectorAll('a[href^="#"]').forEach((a) => {
+    a.addEventListener("click", (e) => {
+      const id = a.getAttribute("href");
+      const target = id === "#top" ? 0 : $(id);
+      if (target === null) return;
+      e.preventDefault();
+      if (lenis) lenis.scrollTo(target, { duration: 1.6 });
+      else window.scrollTo({ top: target === 0 ? 0 : target.offsetTop, behavior: "smooth" });
+    });
   });
-});
 
-// hero note drop-in
-gsap.from('.hero-note', {y:60, opacity:0, rotate:-8, duration:1, ease:'power3.out', delay:.3});
-gsap.from('.hero-scene', {y:60, opacity:0, rotate:6, duration:1, ease:'power3.out', delay:.5});
-gsap.from('.paperclip', {y:-40, opacity:0, duration:.7, delay:1.1, ease:'bounce.out'});
+  const stage = $("#stage");
+  const caption = $("#caption");
+  const captionKey = $(".caption-key", caption);
+  const captionText = $(".caption-text", caption);
+  const MUTED = "#5c5c5c";
+  const FG = "#f5f5f5";
 
-// preview cards "placed down" stagger
-gsap.from('.preview-card', {
-  scrollTrigger:{trigger:'.preview-row', start:'top 88%'},
-  y:70, opacity:0, rotate:(i)=> (i%2===0? -10:10), duration:.85, stagger:.12, ease:'back.out(1.6)'
-});
+  // positions of every letter in the name layout and in the list layout,
+  // measured from static elements that never move
+  let from = [];
+  let to = [];
+  const measure = () => {
+    const s = stage.getBoundingClientRect();
+    from = glyphs.map((g) => {
+      const r = g.getBoundingClientRect();
+      return { x: r.left - s.left, y: r.top - s.top, h: r.height };
+    });
+    to = initials.map((el, i) => {
+      const r = el.getBoundingClientRect();
+      return { x: r.left - s.left, y: r.top - s.top, scale: r.height / from[i].h };
+    });
+  };
 
-gsap.from('.quote-strip', {
-  scrollTrigger:{trigger:'.quote-strip', start:'top 92%'},
-  scale:.85, opacity:0, duration:.7, ease:'back.out(2)'
-});
+  const start = () => {
+    measure();
+    ScrollTrigger.addEventListener("refreshInit", measure);
 
-// about
-gsap.from('.about-bio', {scrollTrigger:{trigger:'.about-bio', start:'top 85%'}, x:-60, opacity:0, duration:.9, ease:'power3.out'});
-gsap.from('.brand-card', {scrollTrigger:{trigger:'.brand-card', start:'top 88%'}, x:60, opacity:0, duration:.9, ease:'power3.out'});
-gsap.from('.services-list', {scrollTrigger:{trigger:'.services-list', start:'top 90%'}, x:60, opacity:0, duration:.9, delay:.1, ease:'power3.out'});
+    gsap.set(moverEls, { x: (i) => from[i].x, y: (i) => from[i].y });
+    movers.classList.add("on");
 
-gsap.from('.service-card', {
-  scrollTrigger:{trigger:'.services-grid', start:'top 85%'},
-  y:50, opacity:0, duration:.7, stagger:{each:.08, from:'start'}, ease:'power3.out'
-});
+    // load-in: letters rise into place
+    gsap.from(moverIns, {
+      yPercent: 105, opacity: 0, duration: 1.1, ease: "power4.out",
+      stagger: 0.045, delay: 0.1,
+    });
+    gsap.from("#heroPhoto img", { opacity: 0, yPercent: 4, duration: 1.6, ease: "power3.out" });
+    gsap.from("#hint", { opacity: 0, duration: 1, delay: 0.9 });
+    gsap.from(".nav", { opacity: 0, duration: 1, delay: 0.6 });
 
-// skills: card pop + bar fill
-gsap.from('.skill-card', {
-  scrollTrigger:{trigger:'.skills-grid', start:'top 85%'},
-  y:60, opacity:0, rotate:-3, duration:.8, stagger:.1, ease:'power3.out'
-});
-document.querySelectorAll('.skill-fill').forEach(fill => {
-  const pct = fill.dataset.pct;
-  gsap.to(fill, {
-    width: pct+'%',
-    scrollTrigger:{trigger:fill, start:'top 92%'},
-    duration:1.3, ease:'power2.out'
-  });
-});
+    // timeline units: 0 → 1.4 letters travel; then 0.6 per word
+    const MOVE_END = 1.4;
+    const STEP = 0.6;
+    const WORDS_START = MOVE_END + 0.2;
+    const WORDS_END = WORDS_START + flat.length * STEP;
 
-// projects: unfold like paper opening
-gsap.utils.toArray('.project-card').forEach((card,i) => {
-  gsap.from(card, {
-    scrollTrigger:{trigger:card, start:'top 85%'},
-    scaleY:.15, opacity:0, transformOrigin:'top center', duration:1, ease:'power4.out'
-  });
-});
+    const tl = gsap.timeline({ defaults: { ease: "none" } });
 
-// timeline items slide in from side, alternating
-gsap.utils.toArray('.tl-item').forEach((item,i) => {
-  gsap.from(item, {
-    scrollTrigger:{trigger:item, start:'top 88%'},
-    x: i%2===0 ? -50 : 50, opacity:0, duration:.8, ease:'power3.out'
-  });
-  gsap.from(item.querySelector('.tl-dot'), {
-    scrollTrigger:{trigger:item, start:'top 88%'},
-    scale:0, duration:.5, delay:.3, ease:'back.out(3)'
-  });
-});
+    tl.to("#hint", { opacity: 0, duration: 0.3 }, 0);
+    tl.to("#heroPhoto", { opacity: 0, y: "8svh", scale: 0.94, duration: 0.9, ease: "power2.in" }, 0);
 
-// contact cards
-gsap.from('.contact-card', {
-  scrollTrigger:{trigger:'.contact-links', start:'top 88%'},
-  y:40, opacity:0, duration:.6, stagger:.06, ease:'power3.out'
-});
-gsap.from('.send-plane', {
-  scrollTrigger:{trigger:'.send-plane', start:'top 92%'},
-  x:80, opacity:0, rotate:20, duration:.9, ease:'power3.out'
-});
+    tl.fromTo(moverEls,
+      { x: (i) => from[i].x, y: (i) => from[i].y, scale: 1 },
+      {
+        x: (i) => to[i].x, y: (i) => to[i].y, scale: (i) => to[i].scale,
+        duration: 1.1, ease: "power3.inOut",
+        stagger: { each: 0.025 },
+        immediateRender: false,
+      }, 0.05);
 
-// floating origami decorations gentle parallax + rotation on scroll
-gsap.utils.toArray('.float-deco').forEach((el,i) => {
-  gsap.to(el, {
-    y: '+=40', rotate: i%2===0 ? 12 : -12,
-    scrollTrigger:{trigger:el, start:'top bottom', end:'bottom top', scrub:1.4}
-  });
-});
+    tl.to(caption, { opacity: 1, duration: 0.3 }, MOVE_END - 0.1);
 
-/* ---------- subtle 3D tilt on pointer for data-tilt elements ---------- */
-document.querySelectorAll('[data-tilt]').forEach(el => {
-  el.addEventListener('mousemove', (e) => {
-    const r = el.getBoundingClientRect();
-    const px = (e.clientX - r.left)/r.width - .5;
-    const py = (e.clientY - r.top)/r.height - .5;
-    gsap.to(el, {rotateY: px*6, rotateX: -py*6, transformPerspective:800, duration:.4, ease:'power2.out'});
-  });
-  el.addEventListener('mouseleave', () => {
-    gsap.to(el, {rotateY:0, rotateX:0, duration:.5, ease:'power2.out'});
-  });
-});
+    flat.forEach((_, i) => {
+      const t = WORDS_START + i * STEP;
+      tl.fromTo(rests[i],
+        { clipPath: "inset(0 100% 0 0)", opacity: 0, x: "-0.25em" },
+        { clipPath: "inset(0 0% 0 0)", opacity: 1, x: 0, duration: STEP * 0.85, ease: "power2.out" }, t);
+      if (i > 0) {
+        tl.to([rests[i - 1], moverEls[i - 1]], { color: MUTED, duration: STEP * 0.5 }, t);
+      }
+    });
 
-/* ---------- smooth-scroll between sections on nav click ---------- */
-document.querySelectorAll('a[href^="#"]').forEach(link => {
-  link.addEventListener('click', (e) => {
-    const id = link.getAttribute('href');
-    const target = document.querySelector(id);
-    if(!target) return;
-    e.preventDefault();
-    const y = target.getBoundingClientRect().top + window.scrollY - 70;
-    window.scrollTo({top:y, behavior:'smooth'});
-  });
-});
+    // finale: the whole list lights up and reads as one statement
+    tl.to([...rests, ...moverEls], { color: FG, duration: 0.5, stagger: 0.02 }, WORDS_END);
+    tl.to(caption, { opacity: 0, duration: 0.4 }, WORDS_END);
+    tl.to({}, { duration: 0.6 }); // hold
+
+    // caption follows the word that is opening
+    let active = -2;
+    const setCaption = (idx) => {
+      if (idx === active) return;
+      active = idx;
+      const item = flat[Math.max(0, idx)];
+      gsap.fromTo(caption.children, { opacity: 0, y: 6 }, { opacity: 1, y: 0, duration: 0.35, ease: "power2.out", overwrite: true });
+      captionKey.textContent = item.letter + item.rest;
+      captionText.textContent = item.line;
+    };
+
+    ScrollTrigger.create({
+      trigger: stage,
+      start: "top top",
+      end: () => "+=" + Math.round(window.innerHeight * 6.5),
+      pin: true,
+      scrub: 0.6,
+      animation: tl,
+      invalidateOnRefresh: true,
+    });
+    // follows the scrubbed timeline itself, so it never lags behind the words
+    tl.eventCallback("onUpdate", () => {
+      const idx = Math.floor((tl.time() - WORDS_START) / STEP);
+      setCaption(Math.max(0, Math.min(flat.length - 1, idx)));
+    });
+    setCaption(0);
+
+    // page progress line
+    gsap.to("#progressBar", {
+      scaleY: 1, ease: "none",
+      scrollTrigger: { start: 0, end: "max", scrub: 0.3 },
+    });
+
+    // gentle reveals for everything below the intro
+    gsap.utils.toArray(".reveal").forEach((el) => {
+      gsap.to(el, {
+        opacity: 1, y: 0, duration: 1.1, ease: "power3.out",
+        scrollTrigger: { trigger: el, start: "top 88%", once: true },
+      });
+    });
+
+    ScrollTrigger.refresh();
+  };
+
+  // wait for the display font so the letters are measured at their real size
+  const ready = document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve();
+  Promise.race([ready, new Promise((r) => setTimeout(r, 2500))]).then(start);
+})();
