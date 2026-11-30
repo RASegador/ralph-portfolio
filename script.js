@@ -1,8 +1,9 @@
 /* ============================================================
-   RALPH ANTHONY — scroll choreography
-   1. The name sits centered in two lines.
-   2. On scroll, the letters glide into a list.
-   3. Each letter opens out into its word, one after another.
+   RALPH ANTHONY SEGADOR — scroll choreography
+   1. Photo with the name in two equal-width lines.
+   2. On scroll, everything but R, A and S fades away.
+   3. R, A and S glide together into RAS.
+   4. RAS opens out into Reliable Automation Solutions.
    ============================================================ */
 
 (() => {
@@ -11,53 +12,54 @@
   if (!reduceMotion) document.documentElement.classList.add("js");
 
   /* ---------------- build the intro DOM ---------------- */
-  const nameGhost = $("#nameGhost");
-  const list = $("#list");
-  const movers = $("#movers");
-  const flat = NAME.flat();
-  const listInner = document.createElement("div");
-  listInner.className = "list-inner";
-  list.appendChild(listInner);
-
-  NAME.forEach((line) => {
-    const ghostLine = document.createElement("div");
-    ghostLine.className = "name-line";
-    const col = document.createElement("div");
-    col.className = "list-col";
-
-    line.forEach(({ letter, rest }) => {
-      const g = document.createElement("span");
-      g.className = "glyph";
-      g.textContent = letter;
-      ghostLine.appendChild(g);
-
-      const row = document.createElement("div");
-      row.className = "row";
-      row.innerHTML = `<span class="row-initial">${letter}</span><span class="row-rest">${rest}</span>`;
-      col.appendChild(row);
-
-      const m = document.createElement("span");
-      m.className = "mover";
-      m.innerHTML = `<span class="mover-in">${letter}</span>`;
-      movers.appendChild(m);
-    });
-
-    nameGhost.appendChild(ghostLine);
-    listInner.appendChild(col);
+  const nameEl = $("#name");
+  const lineEls = [$("#nameL1"), $("#nameL2")];
+  // the first letter of every word in the name is an initial (R, A, S)
+  NAME_LINES.forEach((text, li) => {
+    let wordStart = true;
+    lineEls[li].innerHTML = [...text].map((ch) => {
+      if (ch === " ") { wordStart = true; return '<span class="ch space"></span>'; }
+      const cls = wordStart ? "ch ini" : "ch";
+      wordStart = false;
+      return `<span class="${cls}"><span class="chi">${ch}</span></span>`;
+    }).join("");
   });
+  const iniEls = [...nameEl.querySelectorAll(".ch.ini")];
+  const restEls = [...nameEl.querySelectorAll(".ch:not(.ini):not(.space)")];
+
+  const rasGhost = $("#rasGhost");
+  rasGhost.innerHTML = BRAND.map((b) => `<span class="rg">${b.initial}</span>`).join("");
+  const ghostEls = [...rasGhost.querySelectorAll(".rg")];
+
+  const movers = $("#movers");
+  movers.innerHTML = iniEls.map((el) => `<span class="mover"><span class="mover-in">${el.textContent}</span></span>`).join("");
+  const moverEls = [...movers.querySelectorAll(".mover")];
+  const moverIns = [...movers.querySelectorAll(".mover-in")];
 
   const acro = $("#acro");
   acro.innerHTML = BRAND.map((b, i) =>
     (i ? '<span class="asp"></span>' : "") +
-    `<span class="ag"><span class="ai">${b.initial}</span><span class="an">${b.name}</span><span class="aw">${b.word}</span></span>`
+    `<span class="ag"><span class="ai">${b.initial}</span><span class="aw">${b.word}</span></span>`
   ).join("");
   const acroGroups = [...acro.querySelectorAll(".ag")];
 
-  const glyphs = [...nameGhost.querySelectorAll(".glyph")];
-  const initials = [...list.querySelectorAll(".row-initial")];
-  const rests = [...list.querySelectorAll(".row-rest")];
-  const moverEls = [...movers.querySelectorAll(".mover")];
-  const moverIns = [...movers.querySelectorAll(".mover-in")];
+  // width of an element in em, whatever its current size
+  const emWidth = (el, unclip) => {
+    if (unclip) el.style.maxWidth = "none";
+    const w = el.getBoundingClientRect().width / parseFloat(getComputedStyle(el).fontSize);
+    if (unclip) el.style.maxWidth = "";
+    return w;
+  };
+
+  // size the two name lines so they are exactly the same width
+  const sizeName = () => {
+    const vw = window.innerWidth, vh = window.innerHeight;
+    const w1 = emWidth(lineEls[0]), w2 = emWidth(lineEls[1]);
+    const share = vw < 760 ? 0.84 : 0.6;
+    const fb = Math.min((vw * share) / w2, vh * 0.2);
+    nameEl.style.setProperty("--fb", fb + "px");
+    nameEl.style.setProperty("--fa", (fb * w2) / w1 + "px");
+  };
 
   /* ---------------- build the sections below ---------------- */
   $("#projects").innerHTML = PROJECTS.map((p) => `
@@ -102,7 +104,14 @@
 
   $("#year").textContent = new Date().getFullYear();
 
-  if (reduceMotion || !window.gsap || !window.ScrollTrigger) return;
+  const fontsReady = document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve();
+  const whenFonts = Promise.race([fontsReady, new Promise((r) => setTimeout(r, 2500))]);
+
+  if (reduceMotion || !window.gsap || !window.ScrollTrigger) {
+    whenFonts.then(sizeName);
+    window.addEventListener("resize", sizeName);
+    return;
+  }
 
   /* ---------------- motion ---------------- */
   gsap.registerPlugin(ScrollTrigger);
@@ -129,142 +138,86 @@
   });
 
   const stage = $("#stage");
-  const caption = $("#caption");
-  const captionKey = $(".caption-key", caption);
-  const captionText = $(".caption-text", caption);
-  const MUTED = "#5c5c5c";
-  const FG = "#f5f5f5";
 
-  // positions of every letter in the name layout and in the list layout,
-  // measured from static elements that never move
-  let from = [];
-  let to = [];
+  // measure everything from layouts that never move, so a resize only needs a re-measure
   const measure = () => {
+    sizeName();
     const s = stage.getBoundingClientRect();
-    from = glyphs.map((g) => {
-      const r = g.getBoundingClientRect();
-      return { x: r.left - s.left, y: r.top - s.top, h: r.height };
-    });
-    to = initials.map((el, i) => {
-      const r = el.getBoundingClientRect();
-      return { x: r.left - s.left, y: r.top - s.top, scale: r.height / from[i].h };
-    });
-    // resting place of each letter is set directly, so it is always right after a resize;
-    // the scroll animation only moves letters relative to it
-    // final act: each part's width in em (independent of size), then the three
-    // font sizes that make the full name, RAS and the brand fit the screen
-    const em = (el) => {
-      el.style.maxWidth = "none";
-      const w = el.getBoundingClientRect().width / parseFloat(getComputedStyle(el).fontSize);
-      el.style.maxWidth = "";
-      return w;
-    };
-    let nameEm = 0.56, rasEm = 0, brandEm = 0.56;
-    acroGroups.forEach((g) => {
-      const ini = em($(".ai", g)), nm = em($(".an", g)), wd = em($(".aw", g));
-      $(".an", g).style.setProperty("--w", nm + "em");
-      $(".aw", g).style.setProperty("--w", wd + "em");
-      nameEm += ini + nm; rasEm += ini; brandEm += ini + wd;
-    });
     const vw = s.width, vh = s.height;
-    acro.style.setProperty("--f1", Math.min((vw * 0.88) / nameEm, vh * 0.14) + "px");
-    acro.style.setProperty("--f2", Math.min((vw * 0.62) / rasEm, vh * 0.34) + "px");
-    acro.style.setProperty("--f3", Math.min((vw * 0.88) / brandEm, vh * 0.13) + "px");
 
-    moverEls.forEach((el, i) => {
-      const st = el.style;
-      st.setProperty("--fx", from[i].x + "px");
-      st.setProperty("--fy", from[i].y + "px");
-      st.setProperty("--dx", (to[i].x - from[i].x) + "px");
-      st.setProperty("--dy", (to[i].y - from[i].y) + "px");
-      st.setProperty("--s", to[i].scale);
+    // RAS size and brand-line size
+    let rasEm = 0, brandEm = 0.56;
+    acroGroups.forEach((g) => {
+      const ini = emWidth($(".ai", g));
+      const aw = $(".aw", g);
+      const wd = emWidth(aw, true);
+      aw.style.setProperty("--w", wd + "em");
+      rasEm += ini; brandEm += ini + wd;
+    });
+    const f2 = Math.min((vw * (vw < 760 ? 0.8 : 0.6)) / rasEm, vh * 0.34);
+    const f3 = Math.min((vw * 0.9) / brandEm, vh * 0.13);
+    [rasGhost, acro].forEach((el) => {
+      el.style.setProperty("--f2", f2 + "px");
+      el.style.setProperty("--f3", f3 + "px");
+    });
+
+    // each initial: where it sits in the name, and where it lands in RAS
+    iniEls.forEach((src, i) => {
+      const a = src.getBoundingClientRect();
+      const b = ghostEls[i].getBoundingClientRect();
+      const st = moverEls[i].style;
+      st.fontSize = getComputedStyle(src).fontSize;
+      st.setProperty("--fx", a.left - s.left + "px");
+      st.setProperty("--fy", a.top - s.top + "px");
+      st.setProperty("--dx", b.left - a.left + "px");
+      st.setProperty("--dy", b.top - a.top + "px");
+      st.setProperty("--s", b.height / a.height);
     });
   };
 
   const start = () => {
     measure();
-
     movers.classList.add("on");
 
-    // load-in: letters rise into place
-    gsap.from(moverIns, {
-      yPercent: 105, opacity: 0, duration: 1.1, ease: "power4.out",
-      stagger: 0.045, delay: 0.1,
-    });
+    // load-in: photo settles, letters rise into place
     gsap.from("#heroPhoto img", { opacity: 0, yPercent: 4, duration: 1.6, ease: "power3.out" });
-    gsap.from("#hint", { opacity: 0, duration: 1, delay: 0.9 });
+    gsap.from([...nameEl.querySelectorAll(".chi"), ...moverIns].sort(() => 0), {
+      yPercent: 110, opacity: 0, duration: 1.1, ease: "power4.out", stagger: 0.03, delay: 0.15,
+    });
+    gsap.from("#hint", { opacity: 0, duration: 1, delay: 1 });
     gsap.from(".nav", { opacity: 0, duration: 1, delay: 0.6 });
-
-    // timeline units: 0 → 1.4 letters travel; then 0.6 per word
-    const MOVE_END = 1.4;
-    const STEP = 0.5;
-    const WORDS_START = MOVE_END + 0.2;
-    const WORDS_END = WORDS_START + flat.length * STEP;
 
     const tl = gsap.timeline({ defaults: { ease: "none" } });
 
+    // 1. photo and the non-initial letters fade away
     tl.to("#hint", { opacity: 0, duration: 0.3 }, 0);
     tl.to("#heroPhoto", { opacity: 0, y: "8svh", scale: 0.94, duration: 0.9, ease: "power2.in" }, 0);
+    tl.to(restEls, {
+      opacity: 0, yPercent: -40, duration: 0.6, ease: "power2.in",
+      stagger: { each: 0.025, from: "random" },
+    }, 0.1);
 
-    // each letter's journey is a single 0→1 value (--p); the CSS turns it into
-    // movement using the measured distances, so a resize only has to re-measure
-    tl.fromTo(moverEls,
-      { "--p": 0 },
-      { "--p": 1, duration: 1.1, ease: "power3.inOut", stagger: { each: 0.025 } }, 0.05);
+    // 2. R, A, S glide together into RAS
+    tl.fromTo(moverEls, { "--p": 0 }, { "--p": 1, duration: 1.2, ease: "power3.inOut", stagger: 0.08 }, 0.45);
 
-    tl.to(caption, { opacity: 1, duration: 0.3 }, MOVE_END - 0.1);
+    // 3. hand over to the brand line, which starts out looking exactly like RAS
+    tl.set(movers, { autoAlpha: 0 }, 1.9);
+    tl.set(acro, { autoAlpha: 1 }, 1.9);
 
-    flat.forEach((_, i) => {
-      const t = WORDS_START + i * STEP;
-      tl.fromTo(rests[i],
-        { clipPath: "inset(0 100% 0 0)", opacity: 0, x: "-0.25em" },
-        { clipPath: "inset(0 0% 0 0)", opacity: 1, x: 0, duration: STEP * 0.85, ease: "power2.out" }, t);
-      if (i > 0) {
-        tl.to([rests[i - 1], moverEls[i - 1]], { color: MUTED, duration: STEP * 0.5 }, t);
-      }
-    });
-
-    // finale: the whole list lights up and reads as one statement
-    tl.to([...rests, ...moverEls], { color: FG, duration: 0.5, stagger: 0.02 }, WORDS_END);
-    tl.to(caption, { opacity: 0, duration: 0.4 }, WORDS_END);
-
-    // final act: list gives way to the full name, which folds into RAS,
-    // and RAS opens out into Reliable Automation Solutions
-    const ACT = WORDS_END + 1.1;
-    tl.to(["#list", "#movers"], { opacity: 0, y: "-4svh", duration: 0.5, ease: "power2.in" }, ACT);
-    tl.fromTo(acro, { opacity: 0, y: "4svh" }, { opacity: 1, y: 0, duration: 0.5, ease: "power2.out" }, ACT + 0.6);
-    tl.to(acro, { "--a": 1, duration: 1.1, ease: "power3.inOut" }, ACT + 1.1);
-    tl.to(acroGroups, { "--ga": 1, duration: 0.9, ease: "power3.inOut", stagger: 0.1 }, ACT + 1.1);
-    tl.to(acro, { "--b": 1, duration: 1.3, ease: "power3.inOut" }, ACT + 2.6);
-    tl.to(acroGroups, { "--gb": 1, duration: 1.0, ease: "power3.out", stagger: 0.15 }, ACT + 2.75);
-    tl.to({}, { duration: 0.7 }); // hold
-
-    // caption follows the word that is opening
-    let active = -2;
-    const setCaption = (idx) => {
-      if (idx === active) return;
-      active = idx;
-      const item = flat[Math.max(0, idx)];
-      gsap.fromTo(caption.children, { opacity: 0, y: 6 }, { opacity: 1, y: 0, duration: 0.35, ease: "power2.out", overwrite: true });
-      captionKey.textContent = item.letter + item.rest;
-      captionText.textContent = item.line;
-    };
+    // 4. RAS opens out into Reliable Automation Solutions
+    // the type shrinks early and the words open late, so the line always fits the screen
+    tl.to(acro, { "--b": 1, duration: 1.3, ease: "power3.out" }, 2.2);
+    tl.to(acroGroups, { "--gb": 1, duration: 1.2, ease: "power2.in", stagger: 0.05 }, 2.2);
+    tl.to({}, { duration: 0.6 }); // hold
 
     ScrollTrigger.create({
       trigger: stage,
       start: "top top",
-      end: () => "+=" + Math.round(window.innerHeight * tl.duration() * 0.62),
+      end: () => "+=" + Math.round(window.innerHeight * tl.duration() * 0.75),
       pin: true,
       scrub: 0.6,
       animation: tl,
-      invalidateOnRefresh: true,
     });
-    // follows the scrubbed timeline itself, so it never lags behind the words
-    tl.eventCallback("onUpdate", () => {
-      const idx = Math.floor((tl.time() - WORDS_START) / STEP);
-      setCaption(Math.max(0, Math.min(flat.length - 1, idx)));
-    });
-    setCaption(0);
 
     // after every resize ScrollTrigger re-lays out the pinned stage; measure again then
     ScrollTrigger.addEventListener("refresh", measure);
@@ -287,6 +240,5 @@
   };
 
   // wait for the display font so the letters are measured at their real size
-  const ready = document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve();
-  Promise.race([ready, new Promise((r) => setTimeout(r, 2500))]).then(start);
+  whenFonts.then(start);
 })();

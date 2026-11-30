@@ -23,11 +23,6 @@
   --line: #1f1f1f;
   --font: "Inter Tight", "Helvetica Neue", Arial, sans-serif;
 
-  /* display line-height is shared by the name, the moving letters and the list rows,
-     so letters scale cleanly from one layout to the other */
-  --lh: 0.92;
-  --name-size: min(16.5vw, 23svh);
-  --row-size: min(7.4svh, 3.9vw);
   --pad: clamp(20px, 5vw, 64px);
 }
 
@@ -87,13 +82,7 @@ a { color: inherit; text-decoration: none; }
   overflow: hidden;
 }
 
-.name-ghost,
-.list {
-  position: absolute; inset: 0;
-  display: flex; align-items: center; justify-content: center;
-}
-
-/* portrait behind the name */
+/* portrait */
 .hero-photo {
   position: absolute; inset: 0; z-index: 0;
   display: flex; justify-content: center; align-items: flex-end;
@@ -106,38 +95,48 @@ a { color: inherit; text-decoration: none; }
   -webkit-mask-image: linear-gradient(to bottom, #000 55%, transparent 97%);
           mask-image: linear-gradient(to bottom, #000 55%, transparent 97%);
 }
-.name-ghost, .list, .movers, .caption, .hint { z-index: 1; }
 
-/* the name as it first appears: low on the page, across the chest */
-.name-ghost {
-  flex-direction: column;
-  justify-content: flex-end;
-  padding-bottom: 11svh;
-  visibility: hidden;
-  font-size: var(--name-size);
+/* the name: two lines of equal width, low on the page across the chest.
+   --fa / --fb are set in script.js so both lines match; these are fallbacks */
+.name {
+  --fb: min(15vw, 19svh);
+  --fa: calc(var(--fb) * .52);
+  position: absolute; inset: 0; z-index: 1;
+  display: flex; align-items: flex-end; justify-content: center;
+  padding-bottom: 9svh;
+  pointer-events: none;
 }
-.name-line { display: flex; }
+.name-block { display: flex; flex-direction: column; align-items: flex-start; }
+.name-line {
+  display: flex; white-space: nowrap;
+  font-weight: 800; line-height: .9; letter-spacing: -0.02em;
+  color: var(--fg);
+}
+.name-line.l1 { font-size: var(--fa); margin-bottom: .06em; }
+.name-line.l2 { font-size: var(--fb); }
+.ch, .chi { display: inline-block; }
+.ch.space { width: .26em; }
 
-/* shared glyph styling for name letters, moving letters and row initials */
-.glyph,
-.mover,
-.row-initial,
-.row-rest {
+/* RAS target + travelling initials + brand line share one type style */
+.ras-ghost, .acro {
+  position: absolute; inset: 0; z-index: 1;
+  display: flex; align-items: center; justify-content: center;
+  white-space: nowrap; pointer-events: none;
+}
+.ras-ghost { visibility: hidden; font-size: var(--f2, 200px); }
+.rg, .ai, .mover {
   display: inline-block;
-  font-weight: 800;
-  line-height: var(--lh);
-  letter-spacing: -0.035em;
+  font-weight: 800; line-height: .9; letter-spacing: -0.035em;
 }
 
-/* the moving letters */
-.movers { position: absolute; inset: 0; pointer-events: none; }
+.movers { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
 .js .movers { visibility: hidden; }
 .js .movers.on { visibility: visible; }
+.js .ch.ini { visibility: hidden; }
 .mover-in { display: inline-block; }
 .mover {
   --p: 0; --fx: 0px; --fy: 0px; --dx: 0px; --dy: 0px; --s: 1;
   position: absolute; left: var(--fx); top: var(--fy);
-  font-size: var(--name-size);
   color: var(--fg);
   transform-origin: 0 0;
   transform: translate(calc(var(--dx) * var(--p)), calc(var(--dy) * var(--p)))
@@ -145,64 +144,22 @@ a { color: inherit; text-decoration: none; }
   will-change: transform;
 }
 
-/* the final list */
-.list {
-  font-size: var(--row-size);
-  gap: 0 clamp(32px, 6vw, 110px);
-  align-items: center;
-}
-.list-inner { display: flex; align-items: flex-start; gap: inherit; }
-.list-col { display: flex; flex-direction: column; gap: .14em; }
-.row { display: flex; white-space: nowrap; }
-.row-initial { visibility: hidden; }
-.row-rest {
-  color: var(--fg);
-  font-weight: 400;
-  letter-spacing: -0.02em;
-  /* extra room below the line so the reveal doesn't cut off g, y, p descenders;
-     the negative margin keeps the row spacing unchanged */
-  padding: 0 .08em .28em 0;
-  margin: 0 -.08em -.28em 0;
-  clip-path: inset(0 100% 0 0);
-  opacity: 0;
-}
-
-/* final act: name → RAS → Reliable Automation Solutions.
-   Two values drive it: --a (name folds into RAS) and --b (RAS opens into the words).
-   Sizes --f1/--f2/--f3 are measured in script.js to fit the screen. */
+/* brand line: --b goes 0 → 1 as RAS opens into the words */
 .acro {
-  --a: 0; --b: 0; --f1: 80px; --f2: 200px; --f3: 60px;
-  position: absolute; inset: 0; z-index: 1;
-  display: flex; align-items: center; justify-content: center;
-  white-space: nowrap; pointer-events: none;
-  opacity: 0;
-  font-size: calc(var(--f1) + (var(--f2) - var(--f1)) * var(--a) + (var(--f3) - var(--f2)) * var(--b));
-  line-height: 1.12; letter-spacing: -0.035em;
+  --b: 0; --f2: 200px; --f3: 60px;
+  visibility: hidden; opacity: 0;
+  font-size: calc(var(--f2) + (var(--f3) - var(--f2)) * var(--b));
 }
-.ag { --ga: 0; --gb: 0; display: inline-flex; align-items: flex-start; }
-.ai, .an, .aw { display: inline-block; }
-.ai, .an { font-weight: 800; }
-.an, .aw { overflow: hidden; }
-.an { max-width: calc(var(--w, 3em) * (1 - var(--ga))); opacity: calc(1 - var(--ga)); }
+.ag { --gb: 0; display: inline-flex; align-items: flex-start; }
 .aw {
-  font-weight: 400; letter-spacing: -0.02em;
+  display: inline-block; overflow: hidden;
+  font-weight: 400; line-height: .9; letter-spacing: -0.02em;
   max-width: calc(var(--w, 5em) * var(--gb)); opacity: var(--gb);
 }
-.asp { display: inline-block; width: calc(.28em * (1 - var(--a) + var(--b))); }
-
-.caption {
-  position: absolute; left: 50%; bottom: clamp(28px, 7svh, 64px);
-  transform: translateX(-50%);
-  width: min(90vw, 560px);
-  margin: 0; text-align: center;
-  font-size: clamp(14px, 1.15vw, 17px); line-height: 1.5;
-  color: var(--muted);
-  opacity: 0;
-}
-.caption-key { color: var(--fg); font-weight: 800; margin-right: .6em; }
+.asp { display: inline-block; width: calc(.28em * var(--b)); }
 
 .hint {
-  position: absolute; left: 50%; bottom: 3svh;
+  position: absolute; left: 50%; bottom: 3svh; z-index: 2;
   transform: translateX(-50%);
   margin: 0; display: flex; align-items: center; gap: 12px;
   font-size: 12px; letter-spacing: .2em; text-transform: uppercase; color: var(--muted);
@@ -348,14 +305,8 @@ a { color: inherit; text-decoration: none; }
 
 /* ---------------- RESPONSIVE ---------------- */
 @media (max-width: 760px) {
-  :root { --row-size: min(5.2svh, 8.6vw); }
-  .list { justify-content: flex-start; padding-left: var(--pad); }
-  .list-inner { flex-direction: column; }
-  .list-col { gap: .1em; }
-  .list-col + .list-col { margin-top: .1em; }
-  .caption { bottom: 22px; font-size: 14px; }
   .hero-photo img { height: 76svh; width: auto; }
-  .name-ghost { padding-bottom: 14svh; }
+  .name { padding-bottom: 13svh; }
 
   .project { grid-template-columns: 1fr 28px; gap: 10px 16px; }
   .project-index { grid-column: 1 / -1; padding: 0; }
@@ -368,11 +319,7 @@ a { color: inherit; text-decoration: none; }
 
 /* ---------------- REDUCED MOTION ---------------- */
 @media (prefers-reduced-motion: reduce) {
-  .stage { height: auto; min-height: 100svh; padding: 110px 0 80px; }
-  .name-ghost, .movers, .hint, .caption, .hero-photo, .acro { display: none; }
-  .list { position: relative; inset: auto; min-height: calc(100svh - 190px); }
-  .row-initial { visibility: visible; }
-  .row-rest { clip-path: none; opacity: 1; }
+  .movers, .hint, .acro, .ras-ghost { display: none; }
   .js .reveal { opacity: 1; transform: none; }
   .hint-line { animation: none; }
 }
