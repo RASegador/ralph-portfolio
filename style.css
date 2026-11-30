@@ -184,6 +184,37 @@ a { color: inherit; text-decoration: none; }
 }
 
 /* ---------------- SECTIONS ---------------- */
+/* promo video */
+.promo {
+  max-width: 1280px; margin: 0 auto;
+  padding: clamp(64px, 12vh, 140px) var(--pad) 0;
+}
+.promo-frame {
+  position: relative; overflow: hidden;
+  aspect-ratio: 16 / 9;
+  border: 1px solid var(--line); border-radius: 14px;
+  background: #050505;
+}
+.promo-frame video { display: block; width: 100%; height: 100%; object-fit: cover; }
+.promo-toggle {
+  position: absolute; right: 16px; bottom: 16px;
+  width: 42px; height: 42px; border-radius: 50%;
+  display: grid; place-items: center;
+  background: rgba(0,0,0,.55); border: 1px solid rgba(255,255,255,.25);
+  color: var(--fg); cursor: pointer;
+  opacity: .7; transition: opacity .25s, background .25s;
+  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+}
+.promo-frame:hover .promo-toggle, .promo-toggle:focus-visible { opacity: 1; }
+.promo-toggle:hover { background: rgba(0,0,0,.8); }
+.i-pause { width: 12px; height: 14px; border-left: 4px solid currentColor; border-right: 4px solid currentColor; }
+.promo-toggle.is-paused .i-pause {
+  width: 0; height: 0; border: 0;
+  border-left: 13px solid currentColor;
+  border-top: 8px solid transparent; border-bottom: 8px solid transparent;
+  margin-left: 4px;
+}
+
 .block {
   max-width: 1280px; margin: 0 auto;
   padding: clamp(96px, 16vh, 180px) var(--pad);
@@ -385,6 +416,8 @@ a { color: inherit; text-decoration: none; }
   .project-shot { aspect-ratio: 4 / 3; }
   .caps { grid-template-columns: 1fr; gap: 28px; }
   .contact-grid { grid-template-columns: 1fr; }
+  .promo-frame { border-radius: 10px; }
+  .promo-toggle { width: 36px; height: 36px; right: 10px; bottom: 10px; }
   .field-row { grid-template-columns: 1fr; }
   .inquiry { padding-top: 0; }
   .step { grid-template-columns: 1fr; gap: 6px; padding: 22px 0; }

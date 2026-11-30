@@ -99,6 +99,31 @@
   email.textContent = EMAIL;
   email.href = `mailto:${EMAIL}`;
 
+  /* ---------------- promo video ---------------- */
+  // plays silently while on screen, pauses when scrolled away; the button lets
+  // visitors pause it. With reduced motion it waits for the visitor to press play.
+  const video = $("#promoVideo");
+  const toggle = $("#promoToggle");
+  let userPaused = reduceMotion;
+  const showState = () => {
+    const playing = !video.paused;
+    toggle.classList.toggle("is-paused", !playing);
+    toggle.setAttribute("aria-label", playing ? "Pause video" : "Play video");
+  };
+  video.addEventListener("play", showState);
+  video.addEventListener("pause", showState);
+  toggle.addEventListener("click", () => {
+    if (video.paused) { userPaused = false; video.play().catch(() => {}); }
+    else { userPaused = true; video.pause(); }
+  });
+  if ("IntersectionObserver" in window) {
+    new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting && !userPaused) video.play().catch(() => {});
+      else if (!entry.isIntersecting) video.pause();
+    }, { threshold: 0.35 }).observe(video);
+  }
+  showState();
+
   /* ---------------- inquiry form ---------------- */
   const form = $("#inquiry");
   const status = $("#formStatus");
