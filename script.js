@@ -118,7 +118,7 @@
   // smooth scrolling
   let lenis = null;
   if (window.Lenis) {
-    lenis = new Lenis({ duration: 1.15, easing: (t) => 1 - Math.pow(1 - t, 3), smoothWheel: true });
+    lenis = new Lenis({ lerp: 0.085, smoothWheel: true, wheelMultiplier: 0.9 });
     lenis.on("scroll", ScrollTrigger.update);
     gsap.ticker.add((time) => lenis.raf(time * 1000));
     gsap.ticker.lagSmoothing(0);
@@ -139,38 +139,36 @@
   const stage = $("#stage");
 
   // measure everything from layouts that never move, so a resize only needs a re-measure
+  const brandIni = [...acro.querySelectorAll(".ai")];
   const measure = () => {
     sizeName();
     const s = stage.getBoundingClientRect();
     const vw = s.width, vh = s.height;
 
-    // RAS size and brand-line size
-    let rasEm = 0, brandEm = 0.56;
-    acroGroups.forEach((g) => {
-      const ini = emWidth($(".ai", g));
-      const aw = $(".aw", g);
-      const wd = emWidth(aw, true);
-      aw.style.setProperty("--w", wd + "em");
-      rasEm += ini; brandEm += ini + wd;
-    });
+    // RAS size, and brand-line size that fits the screen
+    const rasEm = ghostEls.reduce((t, el) => t + emWidth(el), 0);
+    let bEm = 0;
+    [...acro.children].forEach((el) => { bEm += emWidth(el); });
     const f2 = Math.min((vw * (vw < 760 ? 0.8 : 0.6)) / rasEm, vh * 0.34);
-    const f3 = Math.min((vw * 0.9) / brandEm, vh * 0.13);
-    [rasGhost, acro].forEach((el) => {
-      el.style.setProperty("--f2", f2 + "px");
-      el.style.setProperty("--f3", f3 + "px");
-    });
+    const f3 = Math.min((vw * 0.9) / bEm, vh * 0.13);
+    rasGhost.style.setProperty("--f2", f2 + "px");
+    acro.style.setProperty("--f3", f3 + "px");
+    movers.style.setProperty("--f2", f2 + "px");
 
-    // each initial: where it sits in the name, and where it lands in RAS
+    // each initial rests in RAS; offsets place it over the name and over the brand line
     iniEls.forEach((src, i) => {
-      const a = src.getBoundingClientRect();
-      const b = ghostEls[i].getBoundingClientRect();
+      const n = src.getBoundingClientRect();
+      const r = ghostEls[i].getBoundingClientRect();
+      const b = brandIni[i].getBoundingClientRect();
       const st = moverEls[i].style;
-      st.fontSize = getComputedStyle(src).fontSize;
-      st.setProperty("--fx", a.left - s.left + "px");
-      st.setProperty("--fy", a.top - s.top + "px");
-      st.setProperty("--dx", b.left - a.left + "px");
-      st.setProperty("--dy", b.top - a.top + "px");
-      st.setProperty("--s", b.height / a.height);
+      st.setProperty("--rx", r.left - s.left + "px");
+      st.setProperty("--ry", r.top - s.top + "px");
+      st.setProperty("--nx", n.left - r.left + "px");
+      st.setProperty("--ny", n.top - r.top + "px");
+      st.setProperty("--ns", n.height / r.height);
+      st.setProperty("--bx", b.left - r.left + "px");
+      st.setProperty("--by", b.top - r.top + "px");
+      st.setProperty("--bs", b.height / r.height);
     });
   };
 
@@ -187,34 +185,32 @@
     gsap.from(".nav", { opacity: 0, duration: 1, delay: 0.6 });
 
     const tl = gsap.timeline({ defaults: { ease: "none" } });
+    const words = [...acro.querySelectorAll(".aw")];
 
-    // 1. photo and the non-initial letters fade away
+    // 1. the photo and every letter except R, A, S drift away
     tl.to("#hint", { opacity: 0, duration: 0.3 }, 0);
-    tl.to("#heroPhoto", { opacity: 0, y: "8svh", scale: 0.94, duration: 0.9, ease: "power2.in" }, 0);
+    tl.to("#heroPhoto", { opacity: 0, y: "6svh", scale: 0.96, duration: 1.0, ease: "power1.inOut" }, 0);
     tl.to(restEls, {
-      opacity: 0, yPercent: -40, duration: 0.6, ease: "power2.in",
-      stagger: { each: 0.025, from: "random" },
-    }, 0.1);
+      opacity: 0, yPercent: -25, duration: 0.7, ease: "power1.in",
+      stagger: { each: 0.02, from: "edges" },
+    }, 0.05);
 
     // 2. R, A, S glide together into RAS
-    tl.fromTo(moverEls, { "--p": 0 }, { "--p": 1, duration: 1.2, ease: "power3.inOut", stagger: 0.08 }, 0.45);
+    tl.to(moverEls, { "--p1": 1, duration: 1.3, ease: "power2.inOut", stagger: 0.06 }, 0.3);
 
-    // 3. hand over to the brand line, which starts out looking exactly like RAS
-    tl.set(movers, { autoAlpha: 0 }, 1.9);
-    tl.set(acro, { autoAlpha: 1 }, 1.9);
-
-    // 4. RAS opens out into Reliable Automation Solutions
-    // the type shrinks early and the words open late, so the line always fits the screen
-    tl.to(acro, { "--b": 1, duration: 1.3, ease: "power3.out" }, 2.2);
-    tl.to(acroGroups, { "--gb": 1, duration: 1.2, ease: "power2.in", stagger: 0.05 }, 2.2);
+    // 3. RAS spreads into place and the words wipe in behind each initial
+    tl.to(moverEls, { "--p2": 1, duration: 1.2, ease: "power2.inOut", stagger: 0.05 }, 2.0);
+    tl.fromTo(words,
+      { clipPath: "inset(0 100% 0 0)", opacity: 0 },
+      { clipPath: "inset(0 0% 0 0)", opacity: 1, duration: 0.9, ease: "power2.out", stagger: 0.12 }, 2.9);
     tl.to({}, { duration: 0.6 }); // hold
 
     ScrollTrigger.create({
       trigger: stage,
       start: "top top",
-      end: () => "+=" + Math.round(window.innerHeight * tl.duration() * 0.75),
+      end: () => "+=" + Math.round(window.innerHeight * tl.duration() * 0.8),
       pin: true,
-      scrub: 0.6,
+      scrub: 1,
       animation: tl,
     });
 
