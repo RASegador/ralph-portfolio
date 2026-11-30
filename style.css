@@ -60,7 +60,9 @@ a { color: inherit; text-decoration: none; }
   background: linear-gradient(to bottom, #000 45%, rgba(0,0,0,0));
   font-size: 13px; letter-spacing: .08em; text-transform: uppercase;
 }
-.nav-mark { font-weight: 800; letter-spacing: .12em; }
+.nav-mark { display: block; line-height: 0; }
+.nav-mark img { display: block; height: 24px; width: auto; transition: opacity .25s; }
+.nav-mark:hover img { opacity: .75; }
 .nav-links { display: flex; gap: clamp(16px, 3vw, 36px); }
 .nav-links a { color: var(--muted); transition: color .25s; }
 .nav-links a:hover { color: var(--fg); }
