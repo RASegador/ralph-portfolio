@@ -62,6 +62,7 @@
       </div>
       <div class="project-detail">
         <p class="project-desc">${p.desc}</p>
+        <ul class="project-features">${p.features.map((f) => `<li>${f}</li>`).join("")}</ul>
         <p class="project-meta"><b>${p.tech.join(" · ")}</b><br>${p.platforms}</p>
       </div>
       <span class="project-arrow" aria-hidden="true">↗</span>
@@ -70,8 +71,18 @@
   $("#caps").innerHTML = CAPABILITIES.map((c) => `
     <div class="cap reveal">
       <h3>${c.title}</h3>
+      <p class="cap-intro">${c.intro}</p>
       <ul>${c.items.map((i) => `<li>${i}</li>`).join("")}</ul>
     </div>`).join("");
+
+  $("#aboutCopy").innerHTML = ABOUT.map((p) => `<p>${p}</p>`).join("");
+
+  $("#journeyList").innerHTML = JOURNEY.map((s) => `
+    <li class="step reveal">
+      <span class="step-year">${s.year}</span>
+      <h3 class="step-title">${s.title}</h3>
+      <p class="step-desc">${s.desc}</p>
+    </li>`).join("");
 
   $("#stack").innerHTML = STACK.map((s) => `<span class="stack-item">${s}</span>`).join(' <span class="sep">/</span> ');
 
