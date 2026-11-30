@@ -64,7 +64,6 @@
   /* ---------------- build the sections below ---------------- */
   $("#projects").innerHTML = PROJECTS.map((p) => `
     <a class="project reveal" href="${p.link}" target="_blank" rel="noopener">
-      <span class="project-index">${p.index}</span>
       <div class="project-body">
         <h3 class="project-name">${p.name}</h3>
         <p class="project-kind">${p.kind}</p>

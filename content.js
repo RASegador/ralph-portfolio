@@ -15,7 +15,6 @@ const BRAND = [
 
 const PROJECTS = [
   {
-    index: "01",
     name: "Stock IT",
     kind: "Inventory & Sales Management",
     desc: "Inventory, POS, and warehouse platform for retail and distribution — barcode-driven stock control, purchase orders, supplier management, and multi-location reporting.",
@@ -25,7 +24,6 @@ const PROJECTS = [
     link: "https://ras-inventory-sales.vercel.app/",
   },
   {
-    index: "02",
     name: "Obsidian Ink",
     kind: "Tattoo Studio Booking & Management",
     desc: "Booking and studio management prototype with an AI chatbot for instant quotations, a public gallery, artist profiles, and an admin dashboard for daily operations.",

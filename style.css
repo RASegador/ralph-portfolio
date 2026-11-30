@@ -197,12 +197,11 @@ a { color: inherit; text-decoration: none; }
 .projects { border-top: 1px solid var(--line); }
 .project {
   display: grid;
-  grid-template-columns: 70px minmax(0, 1.1fr) minmax(0, 1.4fr) 40px;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.4fr) 40px;
   gap: 24px; align-items: start;
   padding: clamp(32px, 5vh, 52px) 0;
   border-bottom: 1px solid var(--line);
 }
-.project-index { color: var(--muted); font-size: 14px; padding-top: .55em; }
 .project-name {
   margin: 0 0 8px;
   font-weight: 800; letter-spacing: -0.03em; line-height: 1;
@@ -309,10 +308,9 @@ a { color: inherit; text-decoration: none; }
   .name { padding-bottom: 13svh; }
 
   .project { grid-template-columns: 1fr 28px; gap: 10px 16px; }
-  .project-index { grid-column: 1 / -1; padding: 0; }
   .project-body { grid-column: 1; }
   .project-detail { grid-column: 1 / -1; }
-  .project-arrow { grid-column: 2; grid-row: 2; }
+  .project-arrow { grid-column: 2; grid-row: 1; }
   .caps { grid-template-columns: 1fr; gap: 28px; }
   .step { grid-template-columns: 1fr; gap: 6px; padding: 22px 0; }
 }
