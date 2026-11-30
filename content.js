@@ -82,4 +82,12 @@ const ICONS = {
   facebook: '<path d="M15 4h-2a4 4 0 00-4 4v3H6v4h3v7h4v-7h3l1-4h-4V8a1 1 0 011-1h3z" fill="none" stroke="currentColor" stroke-width="1.6"/>',
 };
 
+/* Inquiry form. Messages are delivered to your inbox by Web3Forms (web3forms.com).
+   Paste the access key they email you between the quotes. Until then, the form
+   opens a ready-to-send email instead. */
+const CONTACT_FORM = {
+  accessKey: "c39bb650-b328-4cf4-8675-c49e79af1332",
+  services: ["Web application", "Mobile app", "AI chatbot / automation", "Inventory or POS system", "Booking system", "Website", "Something else"],
+};
+
 const EMAIL = "ralph.segador03@gmail.com";

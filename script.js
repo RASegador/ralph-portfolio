@@ -99,6 +99,69 @@
   email.textContent = EMAIL;
   email.href = `mailto:${EMAIL}`;
 
+  /* ---------------- inquiry form ---------------- */
+  const form = $("#inquiry");
+  const status = $("#formStatus");
+  $("#serviceSelect").innerHTML = '<option value="" disabled selected>Choose one</option>' +
+    CONTACT_FORM.services.map((s) => `<option>${s}</option>`).join("");
+
+  const setStatus = (msg, kind) => {
+    status.textContent = msg;
+    status.dataset.kind = kind || "";
+  };
+
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (!form.checkValidity()) {
+      form.classList.add("tried");
+      setStatus("Please fill in every field with a valid email.", "error");
+      const bad = form.querySelector(":invalid");
+      if (bad) bad.focus();
+      return;
+    }
+    const data = Object.fromEntries(new FormData(form));
+    if (data.botcheck) return; // spam trap ticked: silently ignore
+
+    const subject = `New inquiry: ${data.service} (from ${data.name})`;
+
+    // no key yet: hand the message to the visitor's email app instead
+    if (!CONTACT_FORM.accessKey) {
+      const body = `${data.message}\n\n— ${data.name} (${data.email})`;
+      window.location.href = `mailto:${EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+      setStatus("Opening your email app to send this…", "ok");
+      return;
+    }
+
+    const btn = form.querySelector(".send");
+    btn.disabled = true;
+    setStatus("Sending…");
+    try {
+      const res = await fetch("https://api.web3forms.com/submit", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({
+          access_key: CONTACT_FORM.accessKey,
+          subject,
+          from_name: "Portfolio inquiry",
+          replyto: data.email,
+          name: data.name,
+          email: data.email,
+          service: data.service,
+          message: data.message,
+        }),
+      });
+      const out = await res.json().catch(() => ({}));
+      if (!res.ok || out.success === false) throw new Error(out.message || "Send failed");
+      form.reset();
+      form.classList.remove("tried");
+      setStatus("Thanks! Your message is on its way. I'll get back to you soon.", "ok");
+    } catch (err) {
+      setStatus(`Sorry, that didn't go through. Please email me at ${EMAIL}.`, "error");
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
   $("#contactLinks").innerHTML = CONTACTS.map((c) =>
     `<li><a href="${c.href}" target="_blank" rel="noopener"><svg class="link-icon" viewBox="0 0 24 24" aria-hidden="true">${ICONS[c.icon] || ""}</svg>${c.label}</a></li>`).join("");
 

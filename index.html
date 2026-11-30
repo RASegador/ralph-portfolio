@@ -86,11 +86,42 @@
 
   <!-- ============ CONTACT ============ -->
   <section class="block contact" id="contact">
-    <span class="kicker reveal">Contact</span>
-    <h2 class="contact-title reveal">Have a project in mind?</h2>
-    <p class="contact-sub reveal">Tell me what you're trying to fix or build, and let's talk it through.</p>
-    <a class="contact-email reveal" id="email" href="#"></a>
-    <ul class="contact-links reveal" id="contactLinks"></ul>
+    <div class="contact-grid">
+      <div class="contact-info">
+        <span class="kicker reveal">Contact</span>
+        <h2 class="contact-title reveal">Have a project in mind?</h2>
+        <p class="contact-sub reveal">Tell me what you're trying to fix or build, and let's talk it through.</p>
+        <a class="contact-email reveal" id="email" href="#"></a>
+        <ul class="contact-links reveal" id="contactLinks"></ul>
+      </div>
+
+      <form class="inquiry reveal" id="inquiry" novalidate>
+        <div class="field-row">
+          <label class="field">
+            <span>Name</span>
+            <input type="text" name="name" autocomplete="name" required maxlength="120">
+          </label>
+          <label class="field">
+            <span>Email</span>
+            <input type="email" name="email" autocomplete="email" required maxlength="160">
+          </label>
+        </div>
+        <label class="field">
+          <span>What do you need?</span>
+          <select name="service" id="serviceSelect" required></select>
+        </label>
+        <label class="field">
+          <span>Message</span>
+          <textarea name="message" rows="5" required maxlength="4000" placeholder="A few lines about your project, goals, and timeline."></textarea>
+        </label>
+        <!-- spam trap: real people never see or fill this -->
+        <input type="checkbox" name="botcheck" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+        <div class="form-foot">
+          <button type="submit" class="send">Send inquiry <span aria-hidden="true">→</span></button>
+          <p class="form-status" id="formStatus" role="status" aria-live="polite"></p>
+        </div>
+      </form>
+    </div>
   </section>
 </main>
 
