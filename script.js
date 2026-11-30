@@ -131,13 +131,21 @@
       const r = el.getBoundingClientRect();
       return { x: r.left - s.left, y: r.top - s.top, scale: r.height / from[i].h };
     });
+    // resting place of each letter is set directly, so it is always right after a resize;
+    // the scroll animation only moves letters relative to it
+    moverEls.forEach((el, i) => {
+      const st = el.style;
+      st.setProperty("--fx", from[i].x + "px");
+      st.setProperty("--fy", from[i].y + "px");
+      st.setProperty("--dx", (to[i].x - from[i].x) + "px");
+      st.setProperty("--dy", (to[i].y - from[i].y) + "px");
+      st.setProperty("--s", to[i].scale);
+    });
   };
 
   const start = () => {
     measure();
-    ScrollTrigger.addEventListener("refreshInit", measure);
 
-    gsap.set(moverEls, { x: (i) => from[i].x, y: (i) => from[i].y });
     movers.classList.add("on");
 
     // load-in: letters rise into place
@@ -160,14 +168,11 @@
     tl.to("#hint", { opacity: 0, duration: 0.3 }, 0);
     tl.to("#heroPhoto", { opacity: 0, y: "8svh", scale: 0.94, duration: 0.9, ease: "power2.in" }, 0);
 
+    // each letter's journey is a single 0→1 value (--p); the CSS turns it into
+    // movement using the measured distances, so a resize only has to re-measure
     tl.fromTo(moverEls,
-      { x: (i) => from[i].x, y: (i) => from[i].y, scale: 1 },
-      {
-        x: (i) => to[i].x, y: (i) => to[i].y, scale: (i) => to[i].scale,
-        duration: 1.1, ease: "power3.inOut",
-        stagger: { each: 0.025 },
-        immediateRender: false,
-      }, 0.05);
+      { "--p": 0 },
+      { "--p": 1, duration: 1.1, ease: "power3.inOut", stagger: { each: 0.025 } }, 0.05);
 
     tl.to(caption, { opacity: 1, duration: 0.3 }, MOVE_END - 0.1);
 
@@ -212,6 +217,9 @@
       setCaption(Math.max(0, Math.min(flat.length - 1, idx)));
     });
     setCaption(0);
+
+    // after every resize ScrollTrigger re-lays out the pinned stage; measure again then
+    ScrollTrigger.addEventListener("refresh", measure);
 
     // page progress line
     gsap.to("#progressBar", {
