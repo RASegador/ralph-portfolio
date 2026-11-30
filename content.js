@@ -16,8 +16,8 @@ const BRAND = [
 const PROJECTS = [
   {
     name: "Stock IT",
-    // screenshot: save it into the img/projects folder with exactly this name
-    image: "img/projects/stock-it.png",
+    // screenshot shown above the project (img/projects folder)
+    image: "img/projects/stock-it.webp",
     kind: "Inventory & Sales Management",
     desc: "Inventory, POS, and warehouse platform for retail and distribution — barcode-driven stock control, purchase orders, supplier management, and multi-location reporting.",
     features: ["POS & sales tracking", "Barcode scanner & generator", "Multi-user access", "Profit monitoring", "Purchase orders & suppliers", "Reports & analytics"],
@@ -27,7 +27,7 @@ const PROJECTS = [
   },
   {
     name: "Obsidian Ink",
-    image: "img/projects/obsidian-ink.png",
+    image: "img/projects/obsidian-ink.webp",
     kind: "Tattoo Studio Booking & Management",
     desc: "Booking and studio management prototype with an AI chatbot for instant quotations, a public gallery, artist profiles, and an admin dashboard for daily operations.",
     features: ["Online booking & scheduling", "AI chatbot quotations", "Email notifications", "Gallery & artist profiles", "Client reviews", "Admin dashboard"],
