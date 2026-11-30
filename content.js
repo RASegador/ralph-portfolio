@@ -63,11 +63,20 @@ const STACK = [
 ];
 
 const CONTACTS = [
-  { label: "GitHub",    href: "https://github.com/RASegador" },
-  { label: "LinkedIn",  href: "https://www.linkedin.com/in/ralph-anthony-segador-3bbbb4419/" },
-  { label: "WhatsApp",  href: "https://wa.me/639941475924" },
-  { label: "Messenger", href: "https://m.me/61591894373850" },
-  { label: "Facebook",  href: "https://www.facebook.com/profile.php?id=61591894373850" },
+  { label: "GitHub",    icon: "github",    href: "https://github.com/RASegador" },
+  { label: "LinkedIn",  icon: "linkedin",  href: "https://www.linkedin.com/in/ralph-anthony-segador-3bbbb4419/" },
+  { label: "WhatsApp",  icon: "whatsapp",  href: "https://wa.me/639941475924" },
+  { label: "Messenger", icon: "messenger", href: "https://m.me/61591894373850" },
+  { label: "Facebook",  icon: "facebook",  href: "https://www.facebook.com/profile.php?id=61591894373850" },
 ];
+
+/* Link icons (24×24, drawn in the current text colour) — carried over from the previous site. */
+const ICONS = {
+  github: '<path d="M12 2a10 10 0 00-3.2 19.5c.5.1.7-.2.7-.5v-1.8c-2.8.6-3.4-1.3-3.4-1.3-.5-1.1-1.1-1.4-1.1-1.4-.9-.6.1-.6.1-.6 1 .1 1.5 1 1.5 1 .9 1.5 2.3 1.1 2.9.8.1-.7.4-1.1.6-1.3-2.2-.3-4.6-1.1-4.6-4.9 0-1.1.4-1.9 1-2.6-.1-.3-.4-1.4.1-2.8 0 0 .8-.3 2.7 1a9.4 9.4 0 015 0c1.9-1.3 2.7-1 2.7-1 .5 1.4.2 2.5.1 2.8.6.7 1 1.6 1 2.6 0 3.8-2.3 4.6-4.6 4.9.4.3.7.9.7 1.9v2.8c0 .3.2.6.7.5A10 10 0 0012 2z" fill="currentColor"/>',
+  linkedin: '<rect x="3" y="3" width="18" height="18" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M7 10v7M7 7v.01M11 17v-4.5c0-1.4 1-2.5 2.3-2.5S15.5 11.1 15.5 12.5V17" stroke="currentColor" stroke-width="1.6" fill="none"/>',
+  whatsapp: '<path d="M4 20l1.4-4.1A8 8 0 1112 20a8 8 0 01-4-1.1z" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5" stroke="currentColor" stroke-width="1.6" fill="none"/>',
+  messenger: '<path d="M12 3C6.9 3 3 6.6 3 11.4c0 2.7 1.3 5.1 3.4 6.7V22l3.1-1.7c.8.2 1.7.3 2.5.3 5.1 0 9-3.6 9-8.4C21 6.6 17.1 3 12 3z" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M7 13l3.2-3.4L13 12l3.8-4" fill="none" stroke="currentColor" stroke-width="1.6"/>',
+  facebook: '<path d="M15 4h-2a4 4 0 00-4 4v3H6v4h3v7h4v-7h3l1-4h-4V8a1 1 0 011-1h3z" fill="none" stroke="currentColor" stroke-width="1.6"/>',
+};
 
 const EMAIL = "ralph.segador03@gmail.com";

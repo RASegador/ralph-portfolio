@@ -99,7 +99,7 @@
   email.href = `mailto:${EMAIL}`;
 
   $("#contactLinks").innerHTML = CONTACTS.map((c) =>
-    `<li><a href="${c.href}" target="_blank" rel="noopener">${c.label}</a></li>`).join("");
+    `<li><a href="${c.href}" target="_blank" rel="noopener"><svg class="link-icon" viewBox="0 0 24 24" aria-hidden="true">${ICONS[c.icon] || ""}</svg>${c.label}</a></li>`).join("");
 
   $("#year").textContent = new Date().getFullYear();
 
