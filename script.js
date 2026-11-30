@@ -64,6 +64,7 @@
   /* ---------------- build the sections below ---------------- */
   $("#projects").innerHTML = PROJECTS.map((p) => `
     <a class="project reveal" href="${p.link}" target="_blank" rel="noopener">
+      ${p.image ? `<figure class="project-shot"><img src="${p.image}" alt="${p.name} screenshot" loading="lazy" onerror="this.parentNode.remove()"></figure>` : ""}
       <div class="project-body">
         <h3 class="project-name">${p.name}</h3>
         <p class="project-kind">${p.kind}</p>

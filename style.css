@@ -214,6 +214,22 @@ a { color: inherit; text-decoration: none; }
   font-size: clamp(30px, 4vw, 56px);
   transition: transform .45s cubic-bezier(.2,.7,.2,1);
 }
+/* screenshot across the top of each project; hidden automatically if the file is missing */
+.project-shot {
+  grid-column: 1 / -1;
+  margin: 0 0 clamp(8px, 2vh, 20px);
+  aspect-ratio: 16 / 9; overflow: hidden;
+  border: 1px solid var(--line); border-radius: 10px;
+  background: #0b0b0b;
+}
+.project-shot img {
+  display: block; width: 100%; height: 100%;
+  object-fit: cover; object-position: top center;
+  filter: grayscale(.35) brightness(.88);
+  transform: scale(1.001);
+  transition: transform .9s cubic-bezier(.2,.7,.2,1), filter .5s;
+}
+.project:hover .project-shot img { transform: scale(1.03); filter: none; }
 .project-kind { margin: 0; color: var(--muted); font-size: 15px; }
 .project-desc { margin: .4em 0 18px; font-size: 17px; line-height: 1.6; color: #cfcfcf; max-width: 52ch; }
 .project-meta { margin: 0; font-size: 13px; color: var(--muted); letter-spacing: .02em; line-height: 1.7; }
@@ -320,6 +336,8 @@ a { color: inherit; text-decoration: none; }
   .project-body { grid-column: 1; }
   .project-detail { grid-column: 1 / -1; }
   .project-arrow { grid-column: 2; grid-row: 1; }
+  .project:has(.project-shot) .project-arrow { grid-row: 2; }
+  .project-shot { aspect-ratio: 4 / 3; }
   .caps { grid-template-columns: 1fr; gap: 28px; }
   .step { grid-template-columns: 1fr; gap: 6px; padding: 22px 0; }
 }
