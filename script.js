@@ -46,6 +46,13 @@
     listInner.appendChild(col);
   });
 
+  const acro = $("#acro");
+  acro.innerHTML = BRAND.map((b, i) =>
+    (i ? '<span class="asp"></span>' : "") +
+    `<span class="ag"><span class="ai">${b.initial}</span><span class="an">${b.name}</span><span class="aw">${b.word}</span></span>`
+  ).join("");
+  const acroGroups = [...acro.querySelectorAll(".ag")];
+
   const glyphs = [...nameGhost.querySelectorAll(".glyph")];
   const initials = [...list.querySelectorAll(".row-initial")];
   const rests = [...list.querySelectorAll(".row-rest")];
@@ -144,6 +151,26 @@
     });
     // resting place of each letter is set directly, so it is always right after a resize;
     // the scroll animation only moves letters relative to it
+    // final act: each part's width in em (independent of size), then the three
+    // font sizes that make the full name, RAS and the brand fit the screen
+    const em = (el) => {
+      el.style.maxWidth = "none";
+      const w = el.getBoundingClientRect().width / parseFloat(getComputedStyle(el).fontSize);
+      el.style.maxWidth = "";
+      return w;
+    };
+    let nameEm = 0.56, rasEm = 0, brandEm = 0.56;
+    acroGroups.forEach((g) => {
+      const ini = em($(".ai", g)), nm = em($(".an", g)), wd = em($(".aw", g));
+      $(".an", g).style.setProperty("--w", nm + "em");
+      $(".aw", g).style.setProperty("--w", wd + "em");
+      nameEm += ini + nm; rasEm += ini; brandEm += ini + wd;
+    });
+    const vw = s.width, vh = s.height;
+    acro.style.setProperty("--f1", Math.min((vw * 0.88) / nameEm, vh * 0.14) + "px");
+    acro.style.setProperty("--f2", Math.min((vw * 0.62) / rasEm, vh * 0.34) + "px");
+    acro.style.setProperty("--f3", Math.min((vw * 0.88) / brandEm, vh * 0.13) + "px");
+
     moverEls.forEach((el, i) => {
       const st = el.style;
       st.setProperty("--fx", from[i].x + "px");
@@ -170,7 +197,7 @@
 
     // timeline units: 0 → 1.4 letters travel; then 0.6 per word
     const MOVE_END = 1.4;
-    const STEP = 0.6;
+    const STEP = 0.5;
     const WORDS_START = MOVE_END + 0.2;
     const WORDS_END = WORDS_START + flat.length * STEP;
 
@@ -200,7 +227,17 @@
     // finale: the whole list lights up and reads as one statement
     tl.to([...rests, ...moverEls], { color: FG, duration: 0.5, stagger: 0.02 }, WORDS_END);
     tl.to(caption, { opacity: 0, duration: 0.4 }, WORDS_END);
-    tl.to({}, { duration: 0.6 }); // hold
+
+    // final act: list gives way to the full name, which folds into RAS,
+    // and RAS opens out into Reliable Automation Solutions
+    const ACT = WORDS_END + 1.1;
+    tl.to(["#list", "#movers"], { opacity: 0, y: "-4svh", duration: 0.5, ease: "power2.in" }, ACT);
+    tl.fromTo(acro, { opacity: 0, y: "4svh" }, { opacity: 1, y: 0, duration: 0.5, ease: "power2.out" }, ACT + 0.6);
+    tl.to(acro, { "--a": 1, duration: 1.1, ease: "power3.inOut" }, ACT + 1.1);
+    tl.to(acroGroups, { "--ga": 1, duration: 0.9, ease: "power3.inOut", stagger: 0.1 }, ACT + 1.1);
+    tl.to(acro, { "--b": 1, duration: 1.3, ease: "power3.inOut" }, ACT + 2.6);
+    tl.to(acroGroups, { "--gb": 1, duration: 1.0, ease: "power3.out", stagger: 0.15 }, ACT + 2.75);
+    tl.to({}, { duration: 0.7 }); // hold
 
     // caption follows the word that is opening
     let active = -2;
@@ -216,7 +253,7 @@
     ScrollTrigger.create({
       trigger: stage,
       start: "top top",
-      end: () => "+=" + Math.round(window.innerHeight * 6.5),
+      end: () => "+=" + Math.round(window.innerHeight * tl.duration() * 0.62),
       pin: true,
       scrub: 0.6,
       animation: tl,

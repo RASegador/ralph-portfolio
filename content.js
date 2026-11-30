@@ -24,6 +24,13 @@ const NAME = [
   ],
 ];
 
+/* Final act: the initials of the full name form RAS, then RAS opens out. */
+const BRAND = [
+  { initial: "R", name: "ALPH",   word: "eliable" },
+  { initial: "A", name: "NTHONY", word: "utomation" },
+  { initial: "S", name: "EGADOR", word: "olutions" },
+];
+
 const PROJECTS = [
   {
     index: "01",
