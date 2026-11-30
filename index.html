@@ -55,13 +55,19 @@
   <!-- ============ PROMO VIDEO ============ -->
   <section class="promo" id="promo" aria-label="RAS promo video">
     <div class="promo-frame reveal">
-      <video id="promoVideo" muted loop playsinline preload="metadata"
+      <video id="promoVideo" muted playsinline preload="auto"
              poster="video/ras-promo-poster.webp" aria-label="Reliable Automation Solutions — 15-second promo">
         <source src="video/ras-promo.mp4" type="video/mp4">
       </video>
-      <button class="promo-toggle" id="promoToggle" type="button" aria-label="Pause video">
-        <span class="i-pause" aria-hidden="true"></span>
+      <!-- appears only after the video has played through -->
+      <button class="promo-play" id="promoPlay" type="button" hidden>
+        <span class="i-play" aria-hidden="true"></span><span>Play again</span>
       </button>
+      <button class="promo-sound" id="promoSound" type="button" aria-pressed="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path class="w-on" d="M16 8.5a5 5 0 010 7M18.5 6a8.5 8.5 0 010 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path class="w-off" d="M16.5 9.5l5 5M21.5 9.5l-5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        <span class="promo-sound-label">Sound on</span>
+      </button>
+      <div class="promo-progress" aria-hidden="true"><span id="promoBar"></span></div>
     </div>
   </section>
 

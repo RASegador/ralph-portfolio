@@ -100,29 +100,85 @@
   email.href = `mailto:${EMAIL}`;
 
   /* ---------------- promo video ---------------- */
-  // plays silently while on screen, pauses when scrolled away; the button lets
-  // visitors pause it. With reduced motion it waits for the visitor to press play.
+  // First time it comes into view, scrolling pauses while it plays once.
+  // Afterwards a play button appears so it can be watched again.
   const video = $("#promoVideo");
-  const toggle = $("#promoToggle");
-  let userPaused = reduceMotion;
-  const showState = () => {
-    const playing = !video.paused;
-    toggle.classList.toggle("is-paused", !playing);
-    toggle.setAttribute("aria-label", playing ? "Pause video" : "Play video");
-  };
-  video.addEventListener("play", showState);
-  video.addEventListener("pause", showState);
-  toggle.addEventListener("click", () => {
-    if (video.paused) { userPaused = false; video.play().catch(() => {}); }
-    else { userPaused = true; video.pause(); }
+  const playBtn = $("#promoPlay");
+  const soundBtn = $("#promoSound");
+  const soundLabel = $(".promo-sound-label", soundBtn);
+  const bar = $("#promoBar");
+  let promoDone = false;                  // has the first full viewing finished?
+
+  const showPlay = () => { playBtn.hidden = !(promoDone && video.paused); };
+  video.addEventListener("play", showPlay);
+  video.addEventListener("pause", showPlay);
+  video.addEventListener("timeupdate", () => {
+    bar.style.transform = `scaleX(${video.duration ? video.currentTime / video.duration : 0})`;
   });
-  if ("IntersectionObserver" in window) {
-    new IntersectionObserver(([entry]) => {
-      if (entry.isIntersecting && !userPaused) video.play().catch(() => {});
-      else if (!entry.isIntersecting) video.pause();
-    }, { threshold: 0.35 }).observe(video);
-  }
-  showState();
+  playBtn.addEventListener("click", () => {
+    if (video.ended) video.currentTime = 0;
+    video.play().catch(() => {});
+  });
+
+  // browsers only allow videos to start silently, so sound is the visitor's choice
+  const showSound = () => {
+    const on = !video.muted;
+    soundBtn.classList.toggle("is-on", on);
+    soundBtn.setAttribute("aria-pressed", String(on));
+    soundLabel.textContent = on ? "Sound off" : "Sound on";
+  };
+  soundBtn.addEventListener("click", () => { video.muted = !video.muted; showSound(); });
+  video.addEventListener("volumechange", showSound);
+  showSound();
+
+  // set up after smooth scrolling exists (or without it for reduced motion)
+  const setupPromo = (lenis) => {
+    const finish = () => {
+      promoDone = true;
+      document.documentElement.classList.remove("promo-lock");
+      window.removeEventListener("keydown", blockKeys, true);
+      if (lenis) lenis.start();
+      showPlay();
+    };
+    const scrollKeys = ["ArrowDown", "ArrowUp", "PageDown", "PageUp", "Home", "End", " "];
+    function blockKeys(e) { if (scrollKeys.includes(e.key) && e.target === document.body) e.preventDefault(); }
+
+    if (!lenis) { finish(); return; }     // reduced motion: no lock, just the play button
+
+    video.addEventListener("ended", () => { if (!promoDone) finish(); });
+
+    let lastY = window.scrollY, goingDown = true, jumping = false;
+    lenis.on("scroll", ({ scroll }) => { goingDown = scroll >= lastY; lastY = scroll; });
+    // menu links glide past the video without stopping
+    document.querySelectorAll('a[href^="#"]').forEach((a) =>
+      a.addEventListener("click", () => { jumping = true; setTimeout(() => (jumping = false), 1800); }));
+
+    const frame = video.parentElement;
+    const io = new IntersectionObserver(([entry]) => {
+      if (promoDone) {                    // later visits: pause when it leaves the screen
+        if (!entry.isIntersecting) video.pause();
+        return;
+      }
+      if (!entry.isIntersecting || !goingDown || jumping) return;
+      // centre the video, hold scrolling, play it through once
+      // centre it in the space below the menu bar
+      const nav = document.querySelector(".nav").offsetHeight * 0.7;
+      const room = window.innerHeight - nav - frame.offsetHeight;
+      const offset = -(room > 0 ? nav + room / 2 : Math.max(0, (window.innerHeight - frame.offsetHeight) / 2));
+      lenis.scrollTo(frame, {
+        offset, duration: 0.9, force: true, lock: true,
+        onComplete: () => {
+          lenis.stop();
+          document.documentElement.classList.add("promo-lock");
+          window.addEventListener("keydown", blockKeys, true);
+          video.currentTime = 0;
+          video.play().catch(finish);     // if the browser refuses to play, never trap the visitor
+          setTimeout(() => { if (!promoDone) finish(); }, ((video.duration || 15) + 3) * 1000);
+        },
+      });
+    }, { threshold: 0.55 });
+    io.observe(frame);
+  };
 
   /* ---------------- inquiry form ---------------- */
   const form = $("#inquiry");
@@ -196,6 +252,7 @@
   const whenFonts = Promise.race([fontsReady, new Promise((r) => setTimeout(r, 2500))]);
 
   if (reduceMotion || !window.gsap || !window.ScrollTrigger) {
+    setupPromo(null);
     whenFonts.then(sizeName);
     window.addEventListener("resize", sizeName);
     return;
@@ -212,6 +269,8 @@
     gsap.ticker.add((time) => lenis.raf(time * 1000));
     gsap.ticker.lagSmoothing(0);
   }
+
+  setupPromo(lenis);
 
   // in-page links glide instead of jumping
   document.querySelectorAll('a[href^="#"]').forEach((a) => {
