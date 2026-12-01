@@ -93,22 +93,21 @@
       <p class="step-desc">${s.desc}</p>
     </li>`).join("");
 
-  $("#stack").innerHTML = STACK.map((s) => `<span class="stack-item">${s}</span>`).join(' <span class="sep">/</span> ');
+  $("#stack").innerHTML = STACK.map((g) =>
+    `<div class="stack-group"><dt>${g.label}</dt><dd>${g.items.map((s) => `<span class="stack-item">${s}</span>`).join("")}</dd></div>`
+  ).join("");
 
   const email = $("#email");
   email.textContent = EMAIL;
   email.href = `mailto:${EMAIL}`;
 
   /* ---------------- opening film ---------------- */
-  // Plays full screen on arrival, sound on where the browser allows it.
-  // When it ends (or is skipped) it fades away and the hero animates in.
+  // Plays full screen on arrival as the complete intro, with sound wherever the
+  // browser allows it. When it ends it fades away and the hero animates in.
   const intro = {};
   intro.done = new Promise((resolve) => (intro.resolve = resolve));
   const filmEl = $("#introFilm");
   const filmVideo = $("#introVideo");
-  const filmSound = $("#filmSound");
-  const filmLabel = $(".film-sound-label", filmSound);
-
   const filmOn = document.documentElement.classList.contains("film-on");
   if (!filmOn) {
     filmVideo.removeAttribute("src");
@@ -116,18 +115,9 @@
     intro.resolve();
   } else {
     let finished = false;
-    const showSound = () => {
-      filmSound.classList.toggle("is-muted", filmVideo.muted);
-      filmSound.setAttribute("aria-pressed", String(filmVideo.muted));
-      filmLabel.textContent = filmVideo.muted ? "Unmute" : "Mute";
-    };
     // browsers may refuse sound until the visitor interacts; the first click,
     // tap or key press anywhere then turns it on
-    const unmuteOnGesture = (e) => {
-      if (e.target.closest && e.target.closest("#filmSound, #filmSkip")) return;
-      filmVideo.muted = false;
-      showSound();
-    };
+    const unmuteOnGesture = () => { filmVideo.muted = false; };
     const cleanup = () => {
       ["pointerdown", "keydown", "touchstart"].forEach((t) => document.removeEventListener(t, unmuteOnGesture, true));
     };
@@ -152,18 +142,14 @@
     });
     filmVideo.addEventListener("ended", finish);
     filmVideo.addEventListener("error", finish);
-    $("#filmSkip").addEventListener("click", finish);
-    filmSound.addEventListener("click", () => { filmVideo.muted = !filmVideo.muted; showSound(); });
 
     // try with sound first; if the browser says no, play silently and wait for a gesture
     filmVideo.muted = false;
-    filmVideo.play().then(showSound).catch(() => {
+    filmVideo.play().catch(() => {
       filmVideo.muted = true;
-      showSound();
       ["pointerdown", "keydown", "touchstart"].forEach((t) => document.addEventListener(t, unmuteOnGesture, true));
       filmVideo.play().catch(finish);       // can't play at all (e.g. power saving): go straight to the site
     });
-    showSound();
     // never keep anyone waiting if the video stalls
     setTimeout(finish, 20000);
   }

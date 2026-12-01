@@ -59,10 +59,17 @@ const JOURNEY = [
   { year: "2026", title: "Products & partnerships", desc: "Shipping products like Stock IT and Obsidian Ink, and building long-term client partnerships." },
 ];
 
+/* Skills & tools, grouped. Shown in the About section. */
 const STACK = [
-  "JavaScript","React", "Node.js", "PHP", "Laravel", "Python", "C#", ".NET", "SQL",
-  "PostgreSQL", "Firebase", "Tailwind CSS", "Vite", "React Native", "WordPress", "Shopify",
-  "Vercel", "Netlify", "GitHub Actions", "Figma", "Claude", "OpenAI",
+  { label: "Languages",          items: ["JavaScript", "Python", "PHP", "C#", "C++", "SQL"] },
+  { label: "Frontend & mobile",  items: ["React.js", "React Native", "HTML5", "CSS3", "Tailwind CSS", "Vite", "three.js"] },
+  { label: "Backend",            items: ["Node.js", "Laravel", "CakePHP", ".NET", "REST APIs", "Formspree"] },
+  { label: "Databases",          items: ["PostgreSQL", "MongoDB", "Firebase", "Firestore"] },
+  { label: "Testing & QA",       items: ["Postman", "Playwright (API)", "Apache JMeter", "Katalon", "Applitools", "Jira"] },
+  { label: "AI & automation",    items: ["LangChain", "LangGraph", "n8n", "Zapier", "ChatGPT", "Claude Code", "Rovo"] },
+  { label: "Cloud & DevOps",     items: ["Vercel", "Netlify", "Render", "Git", "GitHub", "GitHub Actions"] },
+  { label: "CMS",                items: ["WordPress", "Shopify"] },
+  { label: "Design & docs",      items: ["Figma", "Lunacy", "Canva", "Confluence", "Scribe"] },
 ];
 
 const CONTACTS = [

@@ -17,11 +17,6 @@
   <video id="introVideo" playsinline preload="auto" poster="video/ras-promo-poster.webp">
     <source src="video/ras-promo.mp4" type="video/mp4">
   </video>
-  <button class="film-btn film-skip" id="filmSkip" type="button">Skip <span aria-hidden="true">→</span></button>
-  <button class="film-btn film-sound" id="filmSound" type="button" aria-pressed="false">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path class="w-on" d="M16 8.5a5 5 0 010 7M18.5 6a8.5 8.5 0 010 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path class="w-off" d="M16.5 9.5l5 5M21.5 9.5l-5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-    <span class="film-sound-label">Mute</span>
-  </button>
   <div class="film-progress" aria-hidden="true"><span id="filmBar"></span></div>
 </div>
 <script>
@@ -86,8 +81,8 @@
     <div class="about-copy reveal" id="aboutCopy"></div>
     <div class="caps" id="caps"></div>
     <div class="stack reveal">
-      <span class="kicker">Stack</span>
-      <p id="stack"></p>
+      <span class="kicker">Skills &amp; tools</span>
+      <dl class="stack-grid" id="stack"></dl>
     </div>
   </section>
 
