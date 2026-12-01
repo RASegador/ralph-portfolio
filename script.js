@@ -99,86 +99,74 @@
   email.textContent = EMAIL;
   email.href = `mailto:${EMAIL}`;
 
-  /* ---------------- promo video ---------------- */
-  // First time it comes into view, scrolling pauses while it plays once.
-  // Afterwards a play button appears so it can be watched again.
-  const video = $("#promoVideo");
-  const playBtn = $("#promoPlay");
-  const soundBtn = $("#promoSound");
-  const soundLabel = $(".promo-sound-label", soundBtn);
-  const bar = $("#promoBar");
-  let promoDone = false;                  // has the first full viewing finished?
+  /* ---------------- opening film ---------------- */
+  // Plays full screen on arrival, sound on where the browser allows it.
+  // When it ends (or is skipped) it fades away and the hero animates in.
+  const intro = {};
+  intro.done = new Promise((resolve) => (intro.resolve = resolve));
+  const filmEl = $("#introFilm");
+  const filmVideo = $("#introVideo");
+  const filmSound = $("#filmSound");
+  const filmLabel = $(".film-sound-label", filmSound);
 
-  const showPlay = () => { playBtn.hidden = !(promoDone && video.paused); };
-  video.addEventListener("play", showPlay);
-  video.addEventListener("pause", showPlay);
-  video.addEventListener("timeupdate", () => {
-    bar.style.transform = `scaleX(${video.duration ? video.currentTime / video.duration : 0})`;
-  });
-  playBtn.addEventListener("click", () => {
-    if (video.ended) video.currentTime = 0;
-    video.play().catch(() => {});
-  });
-
-  // browsers only allow videos to start silently, so sound is the visitor's choice
-  const showSound = () => {
-    const on = !video.muted;
-    soundBtn.classList.toggle("is-on", on);
-    soundBtn.setAttribute("aria-pressed", String(on));
-    soundLabel.textContent = on ? "Sound off" : "Sound on";
-  };
-  soundBtn.addEventListener("click", () => { video.muted = !video.muted; showSound(); });
-  video.addEventListener("volumechange", showSound);
-  showSound();
-
-  // set up after smooth scrolling exists (or without it for reduced motion)
-  const setupPromo = (lenis) => {
-    const finish = () => {
-      promoDone = true;
-      document.documentElement.classList.remove("promo-lock");
-      window.removeEventListener("keydown", blockKeys, true);
-      if (lenis) lenis.start();
-      showPlay();
+  const filmOn = document.documentElement.classList.contains("film-on");
+  if (!filmOn) {
+    filmVideo.removeAttribute("src");
+    filmVideo.preload = "none";
+    intro.resolve();
+  } else {
+    let finished = false;
+    const showSound = () => {
+      filmSound.classList.toggle("is-muted", filmVideo.muted);
+      filmSound.setAttribute("aria-pressed", String(filmVideo.muted));
+      filmLabel.textContent = filmVideo.muted ? "Unmute" : "Mute";
     };
-    const scrollKeys = ["ArrowDown", "ArrowUp", "PageDown", "PageUp", "Home", "End", " "];
-    function blockKeys(e) { if (scrollKeys.includes(e.key) && e.target === document.body) e.preventDefault(); }
+    // browsers may refuse sound until the visitor interacts; the first click,
+    // tap or key press anywhere then turns it on
+    const unmuteOnGesture = (e) => {
+      if (e.target.closest && e.target.closest("#filmSound, #filmSkip")) return;
+      filmVideo.muted = false;
+      showSound();
+    };
+    const cleanup = () => {
+      ["pointerdown", "keydown", "touchstart"].forEach((t) => document.removeEventListener(t, unmuteOnGesture, true));
+    };
+    const finish = () => {
+      if (finished) return;
+      finished = true;
+      cleanup();
+      try { sessionStorage.setItem("rasIntroSeen", "1"); } catch (e) {}
+      document.documentElement.classList.remove("film-on");
+      intro.resolve();                     // hero starts animating in underneath
+      const hide = () => { filmEl.hidden = true; filmVideo.pause(); };
+      if (window.gsap) {
+        gsap.to(filmEl, { opacity: 0, scale: 1.04, duration: 1.1, ease: "power2.inOut", onComplete: hide });
+        gsap.to(filmVideo, { volume: 0, duration: 0.9 });
+      } else hide();
+    };
 
-    if (!lenis) { finish(); return; }     // reduced motion: no lock, just the play button
+    filmVideo.addEventListener("timeupdate", () => {
+      const d = filmVideo.duration || 15;
+      $("#filmBar").style.transform = `scaleX(${filmVideo.currentTime / d})`;
+      if (filmVideo.currentTime > d - 0.9) finish();   // start the fade just before the last frame
+    });
+    filmVideo.addEventListener("ended", finish);
+    filmVideo.addEventListener("error", finish);
+    $("#filmSkip").addEventListener("click", finish);
+    filmSound.addEventListener("click", () => { filmVideo.muted = !filmVideo.muted; showSound(); });
 
-    video.addEventListener("ended", () => { if (!promoDone) finish(); });
-
-    let lastY = window.scrollY, goingDown = true, jumping = false;
-    lenis.on("scroll", ({ scroll }) => { goingDown = scroll >= lastY; lastY = scroll; });
-    // menu links glide past the video without stopping
-    document.querySelectorAll('a[href^="#"]').forEach((a) =>
-      a.addEventListener("click", () => { jumping = true; setTimeout(() => (jumping = false), 1800); }));
-
-    const frame = video.parentElement;
-    const io = new IntersectionObserver(([entry]) => {
-      if (promoDone) {                    // later visits: pause when it leaves the screen
-        if (!entry.isIntersecting) video.pause();
-        return;
-      }
-      if (!entry.isIntersecting || !goingDown || jumping) return;
-      // centre the video, hold scrolling, play it through once
-      // centre it in the space below the menu bar
-      const nav = document.querySelector(".nav").offsetHeight * 0.7;
-      const room = window.innerHeight - nav - frame.offsetHeight;
-      const offset = -(room > 0 ? nav + room / 2 : Math.max(0, (window.innerHeight - frame.offsetHeight) / 2));
-      lenis.scrollTo(frame, {
-        offset, duration: 0.9, force: true, lock: true,
-        onComplete: () => {
-          lenis.stop();
-          document.documentElement.classList.add("promo-lock");
-          window.addEventListener("keydown", blockKeys, true);
-          video.currentTime = 0;
-          video.play().catch(finish);     // if the browser refuses to play, never trap the visitor
-          setTimeout(() => { if (!promoDone) finish(); }, ((video.duration || 15) + 3) * 1000);
-        },
-      });
-    }, { threshold: 0.55 });
-    io.observe(frame);
-  };
+    // try with sound first; if the browser says no, play silently and wait for a gesture
+    filmVideo.muted = false;
+    filmVideo.play().then(showSound).catch(() => {
+      filmVideo.muted = true;
+      showSound();
+      ["pointerdown", "keydown", "touchstart"].forEach((t) => document.addEventListener(t, unmuteOnGesture, true));
+      filmVideo.play().catch(finish);       // can't play at all (e.g. power saving): go straight to the site
+    });
+    showSound();
+    // never keep anyone waiting if the video stalls
+    setTimeout(finish, 20000);
+  }
 
   /* ---------------- inquiry form ---------------- */
   const form = $("#inquiry");
@@ -252,7 +240,6 @@
   const whenFonts = Promise.race([fontsReady, new Promise((r) => setTimeout(r, 2500))]);
 
   if (reduceMotion || !window.gsap || !window.ScrollTrigger) {
-    setupPromo(null);
     whenFonts.then(sizeName);
     window.addEventListener("resize", sizeName);
     return;
@@ -270,7 +257,8 @@
     gsap.ticker.lagSmoothing(0);
   }
 
-  setupPromo(lenis);
+  // the page stays still while the opening film plays
+  if (lenis && filmOn) { lenis.stop(); intro.done.then(() => lenis.start()); }
 
   // in-page links glide instead of jumping
   document.querySelectorAll('a[href^="#"]').forEach((a) => {
@@ -324,13 +312,15 @@
     measure();
     movers.classList.add("on");
 
-    // load-in: photo settles, letters rise into place
-    gsap.from("#heroPhoto img", { opacity: 0, yPercent: 4, duration: 1.6, ease: "power3.out" });
-    gsap.from([...nameEl.querySelectorAll(".chi"), ...moverIns].sort(() => 0), {
-      yPercent: 110, opacity: 0, duration: 1.1, ease: "power4.out", stagger: 0.03, delay: 0.15,
-    });
-    gsap.from("#hint", { opacity: 0, duration: 1, delay: 1 });
-    gsap.from(".nav", { opacity: 0, duration: 1, delay: 0.6 });
+    // load-in: photo settles, letters rise into place — after the opening film
+    const heroIn = gsap.timeline({ paused: true });
+    heroIn.from("#heroPhoto img", { opacity: 0, yPercent: 4, scale: 1.04, duration: 1.8, ease: "power3.out" }, 0);
+    heroIn.from([...nameEl.querySelectorAll(".chi"), ...moverIns], {
+      yPercent: 110, opacity: 0, duration: 1.1, ease: "power4.out", stagger: 0.03,
+    }, 0.35);
+    heroIn.from("#hint", { opacity: 0, duration: 1 }, 1.2);
+    heroIn.from(".nav", { opacity: 0, duration: 1 }, 0.8);
+    intro.done.then(() => heroIn.play());
 
     const tl = gsap.timeline({ defaults: { ease: "none" } });
     const words = [...acro.querySelectorAll(".aw")];
