@@ -13,6 +13,51 @@ const BRAND = [
   { initial: "S", word: "olutions" },
 ];
 
+/* My Services: the three service categories and their promo videos.
+   Videos are used exactly as supplied (1920×1080, 16:9). `form` pre-selects the
+   matching option in the inquiry form when someone clicks "Start a project". */
+const SERVICES = [
+  {
+    id: "ai-automation",
+    num: "01",
+    title: "AI Automation",
+    short: "n8n workflows, AI agents and integrations",
+    description: "Transform repetitive business processes into intelligent, automated workflows using AI, n8n, and seamless system integrations.",
+    tags: ["AI-powered automation", "n8n workflow development", "AI agents", "API integrations", "Business process automation"],
+    video: "video/services/n8n-AI-Automation-Explainer.mp4",
+    poster: "img/services/ai-automation.webp",
+    duration: "0:40",
+    ratio: "16 / 9",
+    form: "AI automation / n8n workflows",
+  },
+  {
+    id: "web-software",
+    num: "02",
+    title: "Web Development & Custom Software Solutions",
+    short: "Websites, web apps and business systems",
+    description: "From responsive websites to custom software solutions, I build scalable, secure, and reliable digital products designed to solve real business problems.",
+    tags: ["Full-stack development", "Website creation", "Custom web applications", "Business management systems"],
+    video: "video/services/RAS-Commercial-Web-FullStack-Systems.mp4",
+    poster: "img/services/web-software.webp",
+    duration: "0:44",
+    ratio: "16 / 9",
+    form: "Web application",
+  },
+  {
+    id: "creative-design",
+    num: "03",
+    title: "Creative Design & AI-Powered Content",
+    short: "Video, prompts, graphics and digital content",
+    description: "Combine creativity and AI technology to produce engaging videos, compelling visuals, professional designs, and high-quality digital content.",
+    tags: ["Video editing", "Prompt engineering", "Graphic design", "Digital content creation"],
+    video: "video/services/Creative-Studio-Video-Prompt-Design.mp4",
+    poster: "img/services/creative-design.webp",
+    duration: "0:48",
+    ratio: "16 / 9",
+    form: "Video, design or AI content",
+  },
+];
+
 const PROJECTS = [
   {
     name: "Stock IT",
@@ -94,7 +139,7 @@ const ICONS = {
    opens a ready-to-send email instead. */
 const CONTACT_FORM = {
   accessKey: "c39bb650-b328-4cf4-8675-c49e79af1332",
-  services: ["Web application", "Mobile app", "AI chatbot / automation", "Inventory or POS system", "Booking system", "Website", "Something else"],
+  services: ["AI automation / n8n workflows", "Web application", "Website", "Mobile app", "Inventory or POS system", "Booking system", "Video, design or AI content", "Something else"],
 };
 
 const EMAIL = "ralph.segador03@gmail.com";

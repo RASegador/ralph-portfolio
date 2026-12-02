@@ -62,6 +62,196 @@
   };
 
   /* ---------------- build the sections below ---------------- */
+  /* ---------------- my services ---------------- */
+  const fmt = (s) => {
+    s = Math.max(0, Math.floor(s || 0));
+    return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+  };
+  const ICON = {
+    play: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg>',
+    pause: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="currentColor"/></svg>',
+    vol: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path d="M16 8.5a5 5 0 010 7M18.5 6a8.5 8.5 0 010 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
+    mute: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path d="M16.5 9.5l5 5M21.5 9.5l-5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
+    full: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    exit: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  };
+
+  $("#svcIndex").innerHTML = SERVICES.map((s) => `
+    <a class="svc-card reveal" href="#svc-${s.id}" data-id="${s.id}">
+      <span class="svc-card-thumb"><img src="${s.poster}" alt="" loading="lazy" decoding="async"></span>
+      <span class="svc-card-body">
+        <span class="svc-card-num">${s.num}</span>
+        <span class="svc-card-title">${s.title}</span>
+        <span class="svc-card-short">${s.short}</span>
+      </span>
+      <span class="svc-card-go" aria-hidden="true">↓</span>
+    </a>`).join("");
+
+  $("#svcList").innerHTML = SERVICES.map((s) => `
+    <article class="svc" id="svc-${s.id}" data-id="${s.id}" aria-labelledby="svc-${s.id}-title">
+      <div class="svc-media">
+        <div class="svc-tilt">
+          <div class="player" style="--ratio:${s.ratio}" tabindex="-1">
+            <video preload="none" playsinline aria-label="${s.title} — promo video">
+              <source src="${s.video}" type="video/mp4">
+            </video>
+            <img class="player-poster" src="${s.poster}" alt="" loading="lazy" decoding="async">
+            <div class="player-shade" aria-hidden="true"></div>
+            <button class="player-big" type="button" aria-label="Play ${s.title} video">
+              <span class="player-big-icon">${ICON.play}</span>
+              <span class="player-big-label">Watch <span class="player-big-time">${s.duration}</span></span>
+            </button>
+            <div class="player-bar">
+              <button class="pb-btn pb-play" type="button" aria-label="Play">${ICON.play}</button>
+              <span class="pb-time"><span class="pb-cur">0:00</span> / <span class="pb-dur">${s.duration}</span></span>
+              <div class="pb-track" role="slider" tabindex="0" aria-label="Seek" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                <span class="pb-buf"></span><span class="pb-fill"></span><span class="pb-knob"></span>
+              </div>
+              <button class="pb-btn pb-mute" type="button" aria-label="Mute">${ICON.vol}</button>
+              <button class="pb-btn pb-full" type="button" aria-label="Full screen">${ICON.full}</button>
+            </div>
+            <span class="player-glare" aria-hidden="true"></span>
+          </div>
+        </div>
+      </div>
+      <div class="svc-copy">
+        <span class="svc-num" aria-hidden="true">${s.num}</span>
+        <h3 class="svc-title" id="svc-${s.id}-title">${s.title}</h3>
+        <p class="svc-desc">${s.description}</p>
+        <ul class="svc-tags">${s.tags.map((t) => `<li>${t}</li>`).join("")}</ul>
+        <a class="svc-cta" href="#contact" data-form="${s.form}">Start a project <span aria-hidden="true">→</span></a>
+      </div>
+    </article>`).join("");
+
+  // "Start a project" pre-selects the matching service in the inquiry form
+  document.querySelectorAll(".svc-cta").forEach((a) => a.addEventListener("click", () => {
+    const sel = $("#serviceSelect");
+    if (sel) sel.value = a.dataset.form;
+  }));
+
+  // ---- video players: one plays at a time, pause when scrolled away ----
+  const players = [...document.querySelectorAll(".player")];
+  const pauseOthers = (except) => players.forEach((p) => { if (p !== except) p.querySelector("video").pause(); });
+
+  players.forEach((pl) => {
+    const v = pl.querySelector("video");
+    const big = pl.querySelector(".player-big");
+    const playBtn = pl.querySelector(".pb-play");
+    const muteBtn = pl.querySelector(".pb-mute");
+    const fullBtn = pl.querySelector(".pb-full");
+    const track = pl.querySelector(".pb-track");
+    const fill = pl.querySelector(".pb-fill");
+    const knob = pl.querySelector(".pb-knob");
+    const buf = pl.querySelector(".pb-buf");
+    const cur = pl.querySelector(".pb-cur");
+    const dur = pl.querySelector(".pb-dur");
+    let hideTimer;
+
+    const toggle = () => {
+      if (v.paused || v.ended) {
+        pauseOthers(pl);
+        if (v.ended) v.currentTime = 0;
+        pl.classList.add("started");
+        v.play().catch(() => {});
+      } else v.pause();
+    };
+    const wake = () => {                  // show controls, hide again after a moment while playing
+      pl.classList.add("awake");
+      clearTimeout(hideTimer);
+      hideTimer = setTimeout(() => { if (!v.paused) pl.classList.remove("awake"); }, 2400);
+    };
+    const paint = () => {
+      const p = v.duration ? v.currentTime / v.duration : 0;
+      fill.style.transform = `scaleX(${p})`;
+      knob.style.left = `${p * 100}%`;
+      cur.textContent = fmt(v.currentTime);
+      track.setAttribute("aria-valuenow", Math.round(p * 100));
+    };
+
+    big.addEventListener("click", toggle);
+    playBtn.addEventListener("click", toggle);
+    v.addEventListener("click", toggle);
+    v.addEventListener("play", () => {
+      pl.classList.add("playing", "started");
+      pl.closest(".svc").classList.add("is-playing");
+      playBtn.innerHTML = ICON.pause; playBtn.setAttribute("aria-label", "Pause");
+      wake();
+    });
+    v.addEventListener("pause", () => {
+      pl.classList.remove("playing");
+      pl.closest(".svc").classList.remove("is-playing");
+      pl.classList.add("awake");
+      playBtn.innerHTML = ICON.play; playBtn.setAttribute("aria-label", "Play");
+    });
+    v.addEventListener("ended", () => { pl.classList.remove("started"); });
+    v.addEventListener("timeupdate", paint);
+    v.addEventListener("loadedmetadata", () => { dur.textContent = fmt(v.duration); });
+    v.addEventListener("progress", () => {
+      if (v.duration && v.buffered.length) buf.style.transform = `scaleX(${v.buffered.end(v.buffered.length - 1) / v.duration})`;
+    });
+    v.addEventListener("waiting", () => pl.classList.add("loading"));
+    v.addEventListener("playing", () => pl.classList.remove("loading"));
+
+    muteBtn.addEventListener("click", () => {
+      v.muted = !v.muted;
+      muteBtn.innerHTML = v.muted ? ICON.mute : ICON.vol;
+      muteBtn.setAttribute("aria-label", v.muted ? "Unmute" : "Mute");
+    });
+
+    // full screen: the whole player (keeps the controls); iPhone falls back to its own player
+    fullBtn.addEventListener("click", () => {
+      if (document.fullscreenElement === pl) document.exitFullscreen();
+      else if (pl.requestFullscreen) pl.requestFullscreen().catch(() => {});
+      else if (v.webkitEnterFullscreen) v.webkitEnterFullscreen();
+    });
+    document.addEventListener("fullscreenchange", () => {
+      const fs = document.fullscreenElement === pl;
+      pl.classList.toggle("is-full", fs);
+      fullBtn.innerHTML = fs ? ICON.exit : ICON.full;
+      fullBtn.setAttribute("aria-label", fs ? "Exit full screen" : "Full screen");
+    });
+
+    // seeking: click or drag along the bar, or arrow keys
+    const seekTo = (clientX) => {
+      const r = track.getBoundingClientRect();
+      const p = Math.min(1, Math.max(0, (clientX - r.left) / r.width));
+      if (v.duration) { v.currentTime = p * v.duration; paint(); }
+    };
+    track.addEventListener("pointerdown", (e) => {
+      if (v.preload === "none" && !v.duration) { pl.classList.add("started"); v.preload = "metadata"; v.load(); }
+      track.setPointerCapture(e.pointerId);
+      seekTo(e.clientX);
+      const move = (ev) => seekTo(ev.clientX);
+      const up = () => { track.removeEventListener("pointermove", move); track.removeEventListener("pointerup", up); };
+      track.addEventListener("pointermove", move);
+      track.addEventListener("pointerup", up);
+    });
+    track.addEventListener("keydown", (e) => {
+      if (!v.duration) return;
+      if (e.key === "ArrowRight") { v.currentTime = Math.min(v.duration, v.currentTime + 5); e.preventDefault(); }
+      if (e.key === "ArrowLeft") { v.currentTime = Math.max(0, v.currentTime - 5); e.preventDefault(); }
+    });
+
+    // keyboard shortcuts when the player has focus: space/K play, M mute, F full screen
+    pl.addEventListener("keydown", (e) => {
+      if (e.target.closest("button") && (e.key === " " || e.key === "Enter")) return;
+      const k = e.key.toLowerCase();
+      if (k === " " || k === "k") { toggle(); e.preventDefault(); }
+      else if (k === "m") muteBtn.click();
+      else if (k === "f") fullBtn.click();
+    });
+    pl.addEventListener("pointermove", wake);
+    pl.addEventListener("focusin", wake);
+  });
+
+  // pause any video that scrolls mostly out of view
+  if ("IntersectionObserver" in window) {
+    const io = new IntersectionObserver((entries) => entries.forEach((en) => {
+      if (!en.isIntersecting && !document.fullscreenElement) en.target.querySelector("video").pause();
+    }), { threshold: 0.5 });
+    players.forEach((p) => io.observe(p));
+  }
+
   $("#projects").innerHTML = PROJECTS.map((p) => `
     <a class="project reveal" href="${p.link}" target="_blank" rel="noopener">
       ${p.image ? `<figure class="project-shot"><img src="${p.image}" alt="${p.name} screenshot" loading="lazy" onerror="this.parentNode.remove()"></figure>` : ""}
@@ -340,6 +530,48 @@
 
     // after every resize ScrollTrigger re-lays out the pinned stage; measure again then
     ScrollTrigger.addEventListener("refresh", measure);
+
+    // ---- My Services motion: card highlight, parallax numbers, gentle 3D tilt ----
+    const cards = [...document.querySelectorAll(".svc-card")];
+    document.querySelectorAll(".svc").forEach((art) => {
+      const id = art.dataset.id;
+      ScrollTrigger.create({
+        trigger: art, start: "top 60%", end: "bottom 40%",
+        onToggle: (st) => cards.forEach((c) => c.classList.toggle("active", st.isActive && c.dataset.id === id)),
+      });
+      gsap.fromTo(art.querySelector(".svc-num"), { yPercent: 30 }, {
+        yPercent: -30, ease: "none",
+        scrollTrigger: { trigger: art, start: "top bottom", end: "bottom top", scrub: true },
+      });
+      gsap.fromTo(art.querySelector(".svc-media"), { y: 40 }, {
+        y: -40, ease: "none",
+        scrollTrigger: { trigger: art, start: "top bottom", end: "bottom top", scrub: true },
+      });
+      gsap.from([...art.querySelectorAll(".svc-title, .svc-desc, .svc-tags li, .svc-cta")], {
+        opacity: 0, y: 24, duration: 0.9, ease: "power3.out", stagger: 0.05,
+        scrollTrigger: { trigger: art, start: "top 72%", once: true },
+      });
+      gsap.from(art.querySelector(".svc-tilt"), {
+        opacity: 0, scale: 0.94, duration: 1.2, ease: "power3.out",
+        scrollTrigger: { trigger: art, start: "top 80%", once: true },
+      });
+
+      // tilt + light that follows the mouse (desktop, paused while the video plays)
+      const tilt = art.querySelector(".svc-tilt");
+      const player = art.querySelector(".player");
+      if (!window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
+      const rx = gsap.quickTo(tilt, "rotationX", { duration: 0.6, ease: "power3.out" });
+      const ry = gsap.quickTo(tilt, "rotationY", { duration: 0.6, ease: "power3.out" });
+      tilt.addEventListener("pointermove", (e) => {
+        const r = tilt.getBoundingClientRect();
+        const x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5;
+        player.style.setProperty("--gx", `${(x + 0.5) * 100}%`);
+        player.style.setProperty("--gy", `${(y + 0.5) * 100}%`);
+        if (art.classList.contains("is-playing") || document.fullscreenElement) { rx(0); ry(0); return; }
+        rx(-y * 5); ry(x * 7);
+      });
+      tilt.addEventListener("pointerleave", () => { rx(0); ry(0); });
+    });
 
     // page progress line
     gsap.to("#progressBar", {
