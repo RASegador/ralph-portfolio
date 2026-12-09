@@ -252,9 +252,22 @@
     players.forEach((p) => io.observe(p));
   }
 
-  $("#projects").innerHTML = PROJECTS.map((p) => `
-    <a class="project reveal" href="${p.link}" target="_blank" rel="noopener">
-      ${p.image ? `<figure class="project-shot"><img src="${p.image}" alt="${p.name} screenshot" loading="lazy" onerror="this.parentNode.remove()"></figure>` : ""}
+  // a project without a link (private client work) is a plain card, not a link
+  $("#projects").innerHTML = PROJECTS.map((p) => {
+    const tag = p.link ? "a" : "div";
+    const attrs = p.link ? ` href="${p.link}" target="_blank" rel="noopener"` : "";
+    const media = p.image
+      ? `<figure class="project-shot"><img src="${p.image}" alt="${p.name} screenshot" loading="lazy"${p.imagePos ? ` style="object-position:${p.imagePos}"` : ""} onerror="this.parentNode.remove()"></figure>`
+      : p.private
+        ? `<figure class="project-shot project-private" aria-hidden="true">
+             <svg viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 10.5V8a4 4 0 018 0v2.5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
+             <span class="pp-name">Private client system</span>
+             <span class="pp-note">Screenshots available on request</span>
+           </figure>`
+        : "";
+    return `
+    <${tag} class="project reveal${p.link ? "" : " no-link"}"${attrs}>
+      ${media}
       <div class="project-body">
         <h3 class="project-name">${p.name}</h3>
         <p class="project-kind">${p.kind}</p>
@@ -264,8 +277,9 @@
         <ul class="project-features">${p.features.map((f) => `<li>${f}</li>`).join("")}</ul>
         <p class="project-meta"><b>${p.tech.join(" · ")}</b><br>${p.platforms}</p>
       </div>
-      <span class="project-arrow" aria-hidden="true">↗</span>
-    </a>`).join("");
+      ${p.link ? '<span class="project-arrow" aria-hidden="true">↗</span>' : '<span class="project-badge">Private</span>'}
+    </${tag}>`;
+  }).join("");
 
   $("#caps").innerHTML = CAPABILITIES.map((c) => `
     <div class="cap reveal">

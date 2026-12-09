@@ -71,6 +71,19 @@ const PROJECTS = [
     link: "https://ras-inventory-sales.vercel.app/",
   },
   {
+    name: "Motolite IMS",
+    // private client system: no public link, but a dashboard screenshot (demo data)
+    private: true,
+    image: "img/projects/motolite-ims.webp",
+    imagePos: "left top",   // keep the app's logo and menu in view
+    kind: "Multi-Branch Inventory & POS · Private client system",
+    desc: "Private, Stock IT-style system built for a Motolite battery franchise owner — one real-time stock record across a warehouse and every branch, barcode checkout at the counter, and an owner dashboard comparing every location.",
+    features: ["Multi-branch inventory", "Barcode POS (Cash, GCash, Card)", "Purchase orders & receiving", "Branch transfers & restock approvals", "Warranty & serial lookup", "Day-end cash & stock counts"],
+    tech: ["React", "Vite", "Firebase"],
+    platforms: "Web · Desktop, tablet & phone · Offline-resilient checkout",
+    link: null,
+  },
+  {
     name: "Obsidian Ink",
     image: "img/projects/obsidian-ink.webp",
     kind: "Tattoo Studio Booking & Management",
