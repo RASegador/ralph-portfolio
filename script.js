@@ -505,6 +505,7 @@
     heroIn.from("#heroPortrait", { y: 80, opacity: 0, duration: 1.6, ease: "power3.out" }, 0.25);
     heroIn.from("#heroCard", { x: 40, opacity: 0, duration: 1.2, ease: "power3.out" }, 0.45);
     heroIn.from(".hero-bottom > *, .code-tag", { y: 20, opacity: 0, duration: 1, stagger: 0.08, ease: "power3.out" }, 0.7);
+    heroIn.eventCallback("onComplete", () => ScrollTrigger.refresh());   // re-measure once the hero letters have landed
     intro.done.then(() => {
       heroIn.play();
       setTimeout(() => document.documentElement.classList.add("nav-ready"), 600);
@@ -512,8 +513,7 @@
 
     // ---- hero slides off to the right, then the name breaks down into RAS ----
     sizeRas(); measureRas();
-    ScrollTrigger.addEventListener("refreshInit", () => { sizeRas(); });
-    ScrollTrigger.addEventListener("refresh", measureRas);
+    ScrollTrigger.addEventListener("refreshInit", () => { sizeRas(); measureRas(); });
     const movers = $$(".ras-mover");
     const rnd = gsap.utils.random;
     const breakdown = (tl, t0) => {
@@ -546,12 +546,49 @@
         defaults: { ease: "none" },
         scrollTrigger: { trigger: wrap, start: "top top", end: "+=420%", pin: true, scrub: 1, invalidateOnRefresh: true, anticipatePin: 1 },
       });
-      tl.fromTo(".hero", { xPercent: 0 }, { xPercent: 100, duration: 1.3, ease: "power2.inOut" }, 0);
-      tl.fromTo("#heroPanel", { opacity: 1 }, { opacity: 0.35, duration: 1.3, ease: "power1.in" }, 0);
-      tl.fromTo("#rasName .ras-li", { yPercent: 70, opacity: 0 }, { yPercent: 0, opacity: 1, duration: 0.6, stagger: 0.03, ease: "power3.out" }, 0.8);
-      tl.fromTo("#rasKicker", { opacity: 0 }, { opacity: 1, duration: 0.5 }, 0.9);
-      breakdown(tl, 1.7);
-      return () => { wrap.classList.remove("layered"); gsap.set(".hero", { clearProps: "transform" }); };
+      // where each hero letter sits compared with its twin in the full name (RALPH stays behind)
+      const twins = $$("#rasName .ras-line:first-child .ras-li");
+      const twinBoxes = $$("#rasName .ras-line:first-child .ras-l");
+      const heroLetters = $$("#heroName .nli");
+      const F = { d: [] };
+      const measureTwins = () => {
+        const base = ras.getBoundingClientRect();
+        const rf = parseFloat(getComputedStyle(ras).getPropertyValue("--rf"));
+        const fh = parseFloat(getComputedStyle(heroName).fontSize);
+        F.d = twinBoxes.map((tb, i) => {
+          const h = heroLetters[i] ? heroLetters[i].getBoundingClientRect() : null;
+          const r = tb.getBoundingClientRect();
+          if (!h) return { x: 0, y: 0, k: 1 };
+          return { x: h.left - r.left, y: (h.top - base.top) - (r.top - base.top) - 0.04 * fh, k: fh / rf };
+        });
+      };
+      measureTwins();
+      ScrollTrigger.addEventListener("refreshInit", measureTwins);
+      const sameName = twins.length === heroLetters.length;
+      gsap.set(twins, { transformOrigin: "0 0" });
+
+      // 1. photo, card and buttons are wiped away from left to right, a blue light riding the edge
+      tl.fromTo(".hero", { clipPath: "inset(0% 0% 0% 0%)" }, { clipPath: "inset(0% 0% 0% 100%)", duration: 1.4, ease: "power2.inOut" }, 0);
+      tl.fromTo(".hero-stage, .hero-card", { x: 0 }, { x: 120, duration: 1.4, ease: "power2.in" }, 0);
+      tl.fromTo("#wipeLine", { left: "0%", opacity: 0 }, { left: "100%", opacity: 1, duration: 1.4, ease: "power2.inOut" }, 0);
+      tl.to("#wipeLine", { opacity: 0, duration: 0.2 }, 1.25);
+      // 2. RALPH stays behind: its twin takes over the hero letters, then settles into the full name
+      if (sameName) {
+        tl.set("#heroName", { opacity: 0 }, 0.001);
+        tl.fromTo(twins, { opacity: 0 }, { opacity: 1, duration: 0.001 }, 0.001);
+        twins.forEach((t, i) => {
+          tl.fromTo(t, { x: () => F.d[i].x, y: () => F.d[i].y, scale: () => F.d[i].k },
+            { x: 0, y: 0, scale: 1, duration: 1.2, ease: "power3.inOut", immediateRender: true }, 0.3);
+        });
+      } else {
+        tl.fromTo(twins, { yPercent: 70, opacity: 0 }, { yPercent: 0, opacity: 1, duration: 0.6, stagger: 0.03 }, 0.6);
+      }
+      // 3. ANTHONY and SEGADOR rise in underneath
+      tl.fromTo("#rasName .ras-line:not(:first-child) .ras-li", { yPercent: 80, opacity: 0 },
+        { yPercent: 0, opacity: 1, duration: 0.6, stagger: 0.035, ease: "power3.out" }, 1.05);
+      tl.fromTo("#rasKicker", { opacity: 0 }, { opacity: 1, duration: 0.5 }, 1.3);
+      breakdown(tl, 2.1);
+      return () => { wrap.classList.remove("layered"); gsap.set([".hero", ".hero-stage", ".hero-card", "#heroName"], { clearProps: "all" }); ScrollTrigger.removeEventListener("refreshInit", measureTwins); };
     });
     introMM.add("(max-width: 860px)", () => {
       const tl = gsap.timeline({

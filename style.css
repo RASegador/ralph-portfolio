@@ -934,3 +934,13 @@ html:not(.js) .ras-row .ri { color: var(--accent); }
 .char-rim { display: none; }
 .char-sheen { mix-blend-mode: normal; opacity: .55; }
 .hero-portrait .char > img, .hero-portrait img { filter: none; }
+
+/* the blue light that rides the left-to-right wipe of the hero */
+.wipe-line { display: none; }
+.js .intro-wrap.layered .wipe-line {
+  display: block; position: absolute; top: 0; bottom: 0; left: 0; width: 2px; z-index: 4; pointer-events: none; opacity: 0;
+  background: linear-gradient(180deg, transparent, #6aa3ff 20%, #fff 50%, #6aa3ff 80%, transparent);
+  box-shadow: 0 0 24px 6px rgba(37,119,255,.55), 0 0 80px 20px rgba(37,119,255,.25);
+}
+/* the full name uses the same white-to-ice finish as the hero name, so RALPH hands over seamlessly */
+.ras-li { background: linear-gradient(180deg, #fff 0%, #fff 55%, #c9d6ee 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
