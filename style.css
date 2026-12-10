@@ -929,3 +929,8 @@ html:not(.js) .ras-row .ri { color: var(--accent); }
 
 /* buttons without arrow badges */
 .footer-email::after { content: none; }
+
+/* no outline or box around the photo: drop the rim light, the screen blend and the box-wide shadow */
+.char-rim { display: none; }
+.char-sheen { mix-blend-mode: normal; opacity: .55; }
+.hero-portrait .char > img, .hero-portrait img { filter: none; }
