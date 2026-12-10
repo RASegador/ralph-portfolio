@@ -9,13 +9,13 @@
 @font-face { font-family: "JetBrains Mono"; src: url("fonts/jetbrains-mono-latin-400-normal.woff2") format("woff2"); font-weight: 400; font-display: swap; }
 
 :root {
-  --bg: #000;
+  --bg: #02050c;
   --fg: #f5f5f5;
   --muted: #8f8f96;
   --dim: #3a3a3a;
-  --line: #1f1f22;
-  --card: #0e0f12;
-  --card-2: #141519;
+  --line: #172034;
+  --card: #0a0e18;
+  --card-2: #0f1522;
   --accent: #2577ff;        /* RAS blue */
   --accent-soft: #6aa3ff;   /* lighter blue for small text on black */
   --font: "Inter Tight", "Helvetica Neue", Arial, sans-serif;
@@ -187,7 +187,7 @@ html.film-on .nav, html.film-on .progress { opacity: 0; }
   position: relative; z-index: 5; margin: 12px;
   display: flex; flex-direction: column;
   padding: clamp(80px, 11vh, 110px) clamp(20px, 2vw, 28px) clamp(18px, 2.4vh, 26px);
-  border-radius: 16px; background: rgba(12,13,17,.82);
+  border-radius: 16px; background: rgba(8,12,22,.78);
   box-shadow: inset 0 0 0 1px rgba(255,255,255,.07);
   -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
 }
@@ -275,7 +275,7 @@ html.film-on .nav, html.film-on .progress { opacity: 0; }
 }
 .svc-card:hover, .svc-card.active { border-color: #3a3a3a; background: rgba(255,255,255,.035); }
 .svc-card:hover { transform: translateY(-6px); }
-.svc-card-thumb { display: block; aspect-ratio: 16 / 9; overflow: hidden; background: #070707; }
+.svc-card-thumb { display: block; aspect-ratio: 16 / 9; overflow: hidden; background: #050913; }
 .svc-card-thumb img {
   width: 100%; height: 100%; object-fit: cover; display: block;
   filter: grayscale(.6) brightness(.7);
@@ -473,7 +473,7 @@ html.film-on .nav, html.film-on .progress { opacity: 0; }
   font-size: 13px; font-weight: 800; color: #cfcfd6; border: 1px solid rgba(255,255,255,.16);
 }
 .wcard-private svg { width: 15px; height: 15px; }
-.wcard-media { position: relative; overflow: hidden; border-radius: 16px; background: #050505; min-height: 280px; }
+.wcard-media { position: relative; overflow: hidden; border-radius: 16px; background: #050913; min-height: 280px; }
 .wcard-media img {
   position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
   transition: transform 1.2s var(--ease);
@@ -836,3 +836,43 @@ html.has-cursor input, html.has-cursor textarea, html.has-cursor select { cursor
   .char, .char-aura, .char-rim, .char-sheen, .grain { animation: none !important; }
   .char-sheen { display: none; }
 }
+
+/* ============================================================
+   AMBIENT BACKGROUND — deep navy with slow RAS-blue aurora.
+   Sits behind the particle lights; drifts as you scroll (--sp).
+   ============================================================ */
+.ambient { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden;
+  background:
+    radial-gradient(120% 80% at 50% -10%, rgba(37,119,255,.10), transparent 60%),
+    linear-gradient(180deg, #030713 0%, #02050c 45%, #020409 100%);
+}
+.ambient::after { /* vignette keeps edges dark and text readable */
+  content: ""; position: absolute; inset: 0;
+  background: radial-gradient(140% 100% at 50% 50%, transparent 55%, rgba(0,0,0,.65) 100%);
+}
+.aura { position: absolute; border-radius: 50%; opacity: .6; will-change: transform; }
+.aura-1 { width: 60vw; height: 60vw; left: -18vw; top: -10vw;
+  background: radial-gradient(closest-side, rgba(37,119,255,.55), transparent);
+  animation: auraA 26s ease-in-out infinite alternate;
+  transform: translate3d(0, calc(var(--sp, 0) * 40vh), 0); }
+.aura-2 { width: 52vw; height: 52vw; right: -16vw; top: 30vh;
+  background: radial-gradient(closest-side, rgba(70,90,230,.45), transparent);
+  animation: auraB 32s ease-in-out infinite alternate; }
+.aura-3 { width: 46vw; height: 46vw; left: 25vw; bottom: -22vw;
+  background: radial-gradient(closest-side, rgba(40,170,255,.30), transparent);
+  animation: auraC 38s ease-in-out infinite alternate; }
+@keyframes auraA { from { translate: 0 0; scale: 1; } to { translate: 14vw 18vh; scale: 1.15; } }
+@keyframes auraB { from { translate: 0 0; scale: 1.1; } to { translate: -18vw -12vh; scale: .9; } }
+@keyframes auraC { from { translate: 0 0; scale: .95; } to { translate: 10vw -20vh; scale: 1.2; } }
+/* the glows lean to a different side as you move down the page */
+.aura-2 { transform: translate3d(calc(var(--sp, 0) * -20vw), calc(var(--sp, 0) * -30vh), 0); }
+.aura-3 { transform: translate3d(calc(var(--sp, 0) * 15vw), calc(var(--sp, 0) * -50vh), 0); }
+/* faint horizontal light lines for depth */
+.ambient-grid { position: absolute; inset: 0; opacity: .5;
+  background-image: linear-gradient(rgba(106,163,255,.045) 1px, transparent 1px);
+  background-size: 100% 120px;
+  -webkit-mask-image: radial-gradient(80% 60% at 50% 40%, #000, transparent 75%);
+          mask-image: radial-gradient(80% 60% at 50% 40%, #000, transparent 75%);
+}
+@media (max-width: 760px) { .aura { opacity: .5; } .aura-1 { width: 110vw; height: 110vw; } .aura-2 { width: 90vw; height: 90vw; } .aura-3 { width: 90vw; height: 90vw; } }
+@media (prefers-reduced-motion: reduce) { .aura { animation: none !important; } }

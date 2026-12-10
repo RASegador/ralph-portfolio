@@ -553,6 +553,9 @@
       });
     });
 
+    // background glows drift as you move down the page
+    ScrollTrigger.create({ start: 0, end: "max", onUpdate: (st) => document.documentElement.style.setProperty("--sp", st.progress.toFixed(4)) });
+
     gsap.to("#progressBar", { scaleY: 1, ease: "none", scrollTrigger: { start: 0, end: "max", scrub: 0.3 } });
 
     $$(".reveal").forEach((el) => {
