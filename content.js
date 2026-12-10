@@ -21,6 +21,12 @@ const STATEMENT = {
   lead: "Software is where your customers and your team meet your business.",
   end: "I make sure it works.",
 };
+// the name that breaks down into the RAS brand, right after the hero
+const BRAND = {
+  name: ["RALPH", "ANTHONY", "SEGADOR"],
+  words: ["Reliable", "Automation", "Solutions"],
+  tagline: "You ideate. We automate.",
+};
 const MARQUEE = {
   a: ["AI Automation", "Web Applications", "Business Systems", "Creative Design"],
   b: ["n8n Workflows", "Inventory & POS", "Full-Stack Builds", "Video & Graphics"],

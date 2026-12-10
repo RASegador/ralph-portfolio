@@ -420,14 +420,55 @@
   // cards that get a glowing border following the mouse
   $$(".hero-card, .wcard, .brand-card, .trio-item, .fact-group, .inquiry").forEach((el) => el.classList.add("glow"));
 
+  /* ================= RAS SEQUENCE ================= */
+  const ras = $("#ras");
+  $("#rasName").innerHTML = BRAND.name.map((line) =>
+    `<span class="ras-line">${[...line].map((ch, i) =>
+      `<span class="ras-l${i === 0 ? " ini" : ""}"><span class="ras-li">${ch}</span></span>`).join("")}</span>`).join("");
+  $("#rasGhost").innerHTML = BRAND.words.map((w) => `<span>${w[0]}</span>`).join("");
+  $("#rasFinal").innerHTML = BRAND.words.map((w) =>
+    `<div class="ras-row"><span class="ri">${w[0]}</span><span class="rw">${w.slice(1)}</span></div>`).join("");
+  $("#rasTag").textContent = BRAND.tagline;
+  $("#rasMovers").innerHTML = BRAND.words.map((w) => `<span class="ras-mover">${w[0]}</span>`).join("");
+
+  // size the three layouts (full name, RAS, the acronym) to fit the screen
+  const sizeRas = () => {
+    const probe = document.createElement("span");
+    probe.style.cssText = "position:absolute;visibility:hidden;white-space:nowrap;font-family:var(--display);text-transform:uppercase;font-size:100px;line-height:.9";
+    ras.appendChild(probe);
+    const w = (txt, ls) => { probe.style.letterSpacing = ls; probe.textContent = txt; return probe.getBoundingClientRect().width; };
+    const W = ras.clientWidth, H = ras.clientHeight;
+    const wName = Math.max(...BRAND.name.map((l) => w(l, ".01em")));
+    const wRas = w(BRAND.words.map((x) => x[0]).join(""), ".02em");
+    const wFin = Math.max(...BRAND.words.map((x) => w(x, "0")));
+    probe.remove();
+    ras.style.setProperty("--rf", Math.min((W * 0.86) / wName * 100, H * 0.25) + "px");
+    ras.style.setProperty("--rb", Math.min((W * 0.5) / wRas * 100, H * 0.48) + "px");
+    ras.style.setProperty("--rc", Math.min((W * 0.8) / wFin * 100, H * 0.19) + "px");
+  };
+  // where each initial sits in each layout, relative to the stage
+  const M = { A: [], B: [], C: [], kB: 1, kC: 1 };
+  const measureRas = () => {
+    const base = ras.getBoundingClientRect();
+    const rel = (el) => { const r = el.getBoundingClientRect(); return { x: r.left - base.left, y: r.top - base.top }; };
+    M.A = $$("#rasName .ras-l.ini").map(rel);
+    M.B = $$("#rasGhost span").map(rel);
+    M.C = $$("#rasFinal .ri").map(rel);
+    const cs = getComputedStyle(ras);
+    const rf = parseFloat(cs.getPropertyValue("--rf"));
+    M.kB = parseFloat(cs.getPropertyValue("--rb")) / rf;
+    M.kC = parseFloat(cs.getPropertyValue("--rc")) / rf;
+  };
+
   const fontsReady = document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve();
   const whenFonts = Promise.race([fontsReady, new Promise((r) => setTimeout(r, 2500))]);
 
   // no motion: everything shown as-is
   if (reduceMotion || !window.gsap || !window.ScrollTrigger) {
     $$("#statementText .w").forEach((w) => w.classList.add("lit"));
-    whenFonts.then(sizeName);
-    window.addEventListener("resize", sizeName);
+    const fit = () => { sizeName(); sizeRas(); };
+    whenFonts.then(fit);
+    window.addEventListener("resize", fit);
     return;
   }
 
@@ -469,10 +510,57 @@
       setTimeout(() => document.documentElement.classList.add("nav-ready"), 600);
     });
 
-    // ---- hero parallax as it scrolls away ----
-    const hp = { trigger: "#heroPanel", start: "top top", end: "bottom top", scrub: true };
-    gsap.to("#heroPortrait", { yPercent: -10, ease: "none", scrollTrigger: hp });
-    gsap.to("#heroName", { y: 90, ease: "none", scrollTrigger: hp });
+    // ---- hero slides off to the right, then the name breaks down into RAS ----
+    sizeRas(); measureRas();
+    ScrollTrigger.addEventListener("refreshInit", () => { sizeRas(); });
+    ScrollTrigger.addEventListener("refresh", measureRas);
+    const movers = $$(".ras-mover");
+    const rnd = gsap.utils.random;
+    const breakdown = (tl, t0) => {
+      // the other letters drift away
+      tl.fromTo("#rasName .ras-l:not(.ini) .ras-li", { opacity: 1, y: 0, rotation: 0, filter: "blur(0px)" }, {
+        opacity: 0, y: () => rnd(60, 170), rotation: () => rnd(-28, 28), filter: "blur(6px)",
+        duration: 0.8, ease: "power2.in", stagger: { each: 0.025, from: "random" },
+      }, t0);
+      // the three initials take over as movers, light up blue and gather into RAS
+      tl.set("#rasName .ras-l.ini .ras-li", { opacity: 0 }, t0 + 0.3);
+      tl.set(movers, { opacity: 1 }, t0 + 0.3);
+      movers.forEach((m, i) => {
+        tl.fromTo(m, { x: () => M.A[i].x, y: () => M.A[i].y, scale: 1 },
+          { x: () => M.B[i].x, y: () => M.B[i].y, scale: () => M.kB, duration: 1.1, ease: "power3.inOut", immediateRender: true }, t0 + 0.4);
+        tl.to(m, { x: () => M.C[i].x, y: () => M.C[i].y, scale: () => M.kC, duration: 1.1, ease: "power3.inOut" }, t0 + 2.0);
+      });
+      tl.fromTo(movers, { color: "#ffffff", textShadow: "0 0 0px rgba(37,119,255,0), 0 0 0px rgba(106,163,255,0)" }, { color: "#2577ff", textShadow: "0 0 60px rgba(37,119,255,.55), 0 0 18px rgba(106,163,255,.45)", duration: 0.7 }, t0 + 0.7);
+      // the rest of each word unrolls beside its initial
+      tl.fromTo("#rasFinal .rw", { clipPath: "inset(0 100% 0 0)", x: -20 },
+        { clipPath: "inset(0 0% 0 0)", x: 0, duration: 0.9, stagger: 0.18, ease: "power2.out" }, t0 + 2.95);
+      tl.fromTo("#rasTag", { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.6 }, t0 + 3.4);
+      tl.to({}, { duration: 0.7 });                 // hold the finished brand for a moment
+    };
+    const introMM = gsap.matchMedia();
+    introMM.add("(min-width: 861px)", () => {
+      const wrap = $("#introWrap");
+      wrap.classList.add("layered");
+      sizeRas(); measureRas();
+      const tl = gsap.timeline({
+        defaults: { ease: "none" },
+        scrollTrigger: { trigger: wrap, start: "top top", end: "+=420%", pin: true, scrub: 1, invalidateOnRefresh: true, anticipatePin: 1 },
+      });
+      tl.fromTo(".hero", { xPercent: 0 }, { xPercent: 100, duration: 1.3, ease: "power2.inOut" }, 0);
+      tl.fromTo("#heroPanel", { opacity: 1 }, { opacity: 0.35, duration: 1.3, ease: "power1.in" }, 0);
+      tl.fromTo("#rasName .ras-li", { yPercent: 70, opacity: 0 }, { yPercent: 0, opacity: 1, duration: 0.6, stagger: 0.03, ease: "power3.out" }, 0.8);
+      tl.fromTo("#rasKicker", { opacity: 0 }, { opacity: 1, duration: 0.5 }, 0.9);
+      breakdown(tl, 1.7);
+      return () => { wrap.classList.remove("layered"); gsap.set(".hero", { clearProps: "transform" }); };
+    });
+    introMM.add("(max-width: 860px)", () => {
+      const tl = gsap.timeline({
+        defaults: { ease: "none" },
+        scrollTrigger: { trigger: "#ras", start: "top top", end: "+=300%", pin: true, scrub: 1, invalidateOnRefresh: true, anticipatePin: 1 },
+      });
+      tl.fromTo("#rasKicker", { opacity: 0 }, { opacity: 1, duration: 0.4 }, 0);
+      breakdown(tl, 0.3);
+    });
 
     // ---- statement: words light up as you read ----
     const ws = $$("#statementText .w");

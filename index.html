@@ -54,7 +54,10 @@
 <div class="progress" aria-hidden="true"><span id="progressBar"></span></div>
 
 <main>
-  <!-- ============ HERO ============ -->
+  <!-- ============ HERO + RAS SEQUENCE ============ -->
+  <!-- On desktop the hero sits on top and slides off to the right as you scroll,
+       revealing the name breaking down into RAS → Reliable Automation Solutions. -->
+  <div class="intro-wrap" id="introWrap">
   <section class="hero" id="top" aria-label="Introduction">
     <div class="hero-panel" id="heroPanel">
       <div class="hero-stage">
@@ -90,6 +93,16 @@
       </aside>
     </div>
   </section>
+
+    <section class="ras" id="ras" aria-label="Reliable Automation Solutions">
+      <span class="ras-kicker mono-label" id="rasKicker">The brand</span>
+      <div class="ras-name" id="rasName" aria-hidden="true"></div>
+      <div class="ras-ghost" id="rasGhost" aria-hidden="true"></div>
+      <div class="ras-final" id="rasFinal"></div>
+      <p class="ras-tag" id="rasTag"></p>
+      <div class="ras-movers" id="rasMovers" aria-hidden="true"></div>
+    </section>
+  </div>
 
   <!-- ============ STATEMENT ============ -->
   <section class="block statement" aria-label="What I believe">
