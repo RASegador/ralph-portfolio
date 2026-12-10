@@ -255,7 +255,7 @@
         <div class="wcard-foot">
           <div class="wcard-metric"><b>${p.metric}</b><span>${p.metricLabel}</span></div>
           ${p.link
-            ? `<a class="btn-light" href="${p.link}" target="_blank" rel="noopener">View project <span class="btn-dot" aria-hidden="true">↗</span></a>`
+            ? `<a class="btn-light" href="${p.link}" target="_blank" rel="noopener">View project</a>`
             : `<span class="wcard-private">${ICON.lock} Private client</span>`}
         </div>
       </div>
