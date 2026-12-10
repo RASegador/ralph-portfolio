@@ -2,15 +2,34 @@
    CONTENT — edit this file to change any text on the site.
    ============================================================ */
 
-/* The name as it appears over the photo: first line, second line. */
-const NAME_LINES = ["RALPH ANTHONY", "SEGADOR"];
+/* HERO — the rounded panel at the top.
+   `portrait` can be an image (.webp/.png/.gif) or a video (.webm/.mp4); a transparent
+   background looks best, with the figure standing in front of the big name. */
+const HERO = {
+  name: "RALPH",
+  role: "Full-stack developer & AI automation",
+  portrait: "img/ralph.webp",
+  intro: "Hi, I'm <em>Ralph</em>. I build <em>fast, reliable</em> software and AI automation for growing businesses.",
+  points: ["Clean, tested code", "AI-powered automation", "Responsive on every screen"],
+  stats: ["4 years building", "3 products built", "Parañaque, PH"],
+  available: "Available for freelance",
+  availableNote: "Remote-friendly",
+};
 
-/* On scroll, the initials R, A, S leave the name to form RAS,
-   then RAS opens out into these words. */
-const BRAND = [
-  { initial: "R", word: "eliable" },
-  { initial: "A", word: "utomation" },
-  { initial: "S", word: "olutions" },
+/* Big statement under the hero: the words light up as you scroll. */
+const STATEMENT = {
+  lead: "Software is where your customers and your team meet your business.",
+  end: "I make sure it works.",
+};
+const MARQUEE = {
+  a: ["AI Automation", "Web Applications", "Business Systems", "Creative Design"],
+  b: ["n8n Workflows", "Inventory & POS", "Full-Stack Builds", "Video & Graphics"],
+};
+const CHIPS = ["React", "Node.js", "n8n", "Firebase", "Laravel", "Tailwind CSS", "Vercel", "WordPress"];
+const TRIO = [
+  { title: "What I do", text: "Custom web apps, business systems and AI automation, from the first plan to launch and support after it." },
+  { title: "Who it's for", text: "Small and growing businesses that have outgrown spreadsheets, group chats and manual work." },
+  { title: "What you get", text: "Software that's tested, documented and easy to run, built by someone who does QA and documentation for a living." },
 ];
 
 /* My Services: the three service categories and their promo videos.
@@ -61,6 +80,9 @@ const SERVICES = [
 const PROJECTS = [
   {
     name: "Stock IT",
+    label: "Web app",
+    sub: "Inventory & sales platform for retail and distribution",
+    metric: "6", metricLabel: "platforms from one codebase",
     // screenshot shown above the project (img/projects folder)
     image: "img/projects/stock-it.webp",
     kind: "Inventory & Sales Management",
@@ -72,6 +94,9 @@ const PROJECTS = [
   },
   {
     name: "Motolite IMS",
+    label: "Private client",
+    sub: "Multi-branch inventory & POS for a battery franchise",
+    metric: "10", metricLabel: "modules, from warehouse to counter",
     // private client system: no public link, but a dashboard screenshot (demo data)
     private: true,
     image: "img/projects/motolite-ims.webp",
@@ -85,6 +110,9 @@ const PROJECTS = [
   },
   {
     name: "Obsidian Ink",
+    label: "Prototype",
+    sub: "Booking & studio management for a tattoo studio",
+    metric: "24/7", metricLabel: "instant quotes from an AI chatbot",
     image: "img/projects/obsidian-ink.webp",
     kind: "Tattoo Studio Booking & Management",
     desc: "Booking and studio management prototype with an AI chatbot for instant quotations, a public gallery, artist profiles, and an admin dashboard for daily operations.",
@@ -98,6 +126,24 @@ const PROJECTS = [
 const ABOUT = [
   "I turn complicated business processes into simple, fast applications: software that saves time, cuts repetitive work, and feels good to use.",
   "I handle the whole journey: planning, UI/UX design, development, deployment, and support after launch. I work with startups, entrepreneurs, and growing businesses that need software they can rely on.",
+];
+
+/* About: where I am now, plus education and certificates. */
+const NOW = [
+  { role: "Product Documentation Specialist", org: "Data Soft Logic Corporation", since: "2024 – now" },
+  { role: "Freelance developer", org: "Reliable Automation Solutions (RAS)", since: "2021 – now" },
+];
+const EDUCATION = [
+  { title: "BS Computer Science", org: "Mabini Colleges", year: "2022" },
+  { title: "HIPAA certificates (2)", org: "Healthcare data privacy", year: "" },
+];
+
+/* FAQ — edit freely. */
+const FAQ = [
+  { q: "What kind of projects do you take on?", a: "Custom web applications, business systems like inventory, POS and booking, websites, and AI automation built with n8n. I also make promo videos, graphics and AI-powered content." },
+  { q: "Do you work with clients outside the Philippines?", a: "Yes. Most of my freelance clients are in the Philippines, and I already work remotely with a US-based company, so different time zones are no problem." },
+  { q: "Can you take over or improve an existing system?", a: "Yes. I can fix, maintain and extend existing systems, and I test and document the changes so your team knows exactly what changed." },
+  { q: "How do we get started?", a: "Send a message through the form below, or email me with what you want to fix or build. I'll reply with a few questions and the next steps." },
 ];
 
 const CAPABILITIES = [

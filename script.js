@@ -1,68 +1,58 @@
 /* ============================================================
-   RALPH ANTHONY SEGADOR — scroll choreography
-   1. Photo with the name in two equal-width lines.
-   2. On scroll, everything but R, A and S fades away.
-   3. R, A and S glide together into RAS.
-   4. RAS opens out into Reliable Automation Solutions.
+   RALPH ANTHONY SEGADOR — portfolio script
+   Builds every section from content.js, runs the opening film,
+   the video players, the inquiry form, and the scroll motion.
    ============================================================ */
 
 (() => {
   const $ = (s, el = document) => el.querySelector(s);
+  const $$ = (s, el = document) => [...el.querySelectorAll(s)];
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   if (!reduceMotion) document.documentElement.classList.add("js");
 
-  /* ---------------- build the intro DOM ---------------- */
-  const nameEl = $("#name");
-  const lineEls = [$("#nameL1"), $("#nameL2")];
-  // the first letter of every word in the name is an initial (R, A, S)
-  NAME_LINES.forEach((text, li) => {
-    let wordStart = true;
-    lineEls[li].innerHTML = [...text].map((ch) => {
-      if (ch === " ") { wordStart = true; return '<span class="ch space"></span>'; }
-      const cls = wordStart ? "ch ini" : "ch";
-      wordStart = false;
-      return `<span class="${cls}"><span class="chi">${ch}</span></span>`;
-    }).join("");
-  });
-  const iniEls = [...nameEl.querySelectorAll(".ch.ini")];
-  const restEls = [...nameEl.querySelectorAll(".ch:not(.ini):not(.space)")];
+  /* ================= HERO ================= */
+  const heroName = $("#heroName");
+  heroName.innerHTML = [...HERO.name].map((ch) => `<span class="nl"><span class="nli">${ch}</span></span>`).join("");
+  $("#heroRole").textContent = HERO.role;
+  $("#heroIntro").innerHTML = HERO.intro;
+  $("#heroPoints").innerHTML = HERO.points.map((p) => `<li>${p}</li>`).join("");
+  $("#heroStats").innerHTML = HERO.stats.map((s) => `<li>${s}</li>`).join("");
+  $("#heroAvail").textContent = HERO.available;
+  $("#heroAvailNote").textContent = HERO.availableNote;
+  $("#footAvail").textContent = `${HERO.available} · ${HERO.availableNote}`;
 
-  const rasGhost = $("#rasGhost");
-  rasGhost.innerHTML = BRAND.map((b) => `<span class="rg">${b.initial}</span>`).join("");
-  const ghostEls = [...rasGhost.querySelectorAll(".rg")];
+  // the portrait can be a picture or a looping video (for an animated version)
+  const isVideo = /\.(webm|mp4|mov)(\?|$)/i.test(HERO.portrait);
+  $("#heroPortrait").innerHTML = isVideo
+    ? `<video src="${HERO.portrait}" autoplay muted loop playsinline aria-label="Ralph Anthony Segador"></video>`
+    : `<div class="char-tilt" id="charTilt"><div class="char" style="--src:url('${HERO.portrait}')">
+         <div class="char-aura" aria-hidden="true"></div>
+         <div class="char-rim" aria-hidden="true"></div>
+         <img src="${HERO.portrait}" alt="Ralph Anthony Segador" fetchpriority="high">
+         <div class="char-sheen" aria-hidden="true"></div>
+       </div></div>`;
 
-  const movers = $("#movers");
-  movers.innerHTML = iniEls.map((el) => `<span class="mover"><span class="mover-in">${el.textContent}</span></span>`).join("");
-  const moverEls = [...movers.querySelectorAll(".mover")];
-  const moverIns = [...movers.querySelectorAll(".mover-in")];
-
-  const acro = $("#acro");
-  acro.innerHTML = BRAND.map((b, i) =>
-    (i ? '<span class="asp"></span>' : "") +
-    `<span class="ag"><span class="ai">${b.initial}</span><span class="aw">${b.word}</span></span>`
-  ).join("");
-  const acroGroups = [...acro.querySelectorAll(".ag")];
-
-  // width of an element in em, whatever its current size
-  const emWidth = (el, unclip) => {
-    if (unclip) el.style.maxWidth = "none";
-    const w = el.getBoundingClientRect().width / parseFloat(getComputedStyle(el).fontSize);
-    if (unclip) el.style.maxWidth = "";
-    return w;
-  };
-
-  // size the two name lines so they are exactly the same width
+  // size the big name so its letters span the stage exactly
+  const stageEl = $(".hero-stage");
   const sizeName = () => {
-    const vw = window.innerWidth, vh = window.innerHeight;
-    const w1 = emWidth(lineEls[0]), w2 = emWidth(lineEls[1]);
-    const share = vw < 760 ? 0.84 : 0.6;
-    const fb = Math.min((vw * share) / w2, vh * 0.2);
-    nameEl.style.setProperty("--fb", fb + "px");
-    nameEl.style.setProperty("--fa", (fb * w2) / w1 + "px");
+    heroName.style.setProperty("--name-size", "100px");
+    heroName.style.justifyContent = "flex-start";
+    const textW = $$(".nl", heroName).reduce((t, el) => t + el.getBoundingClientRect().width, 0);
+    heroName.style.justifyContent = "";
+    const avail = heroName.getBoundingClientRect().width;
+    const byWidth = (avail / textW) * 100 * 0.995;
+    const byHeight = stageEl.getBoundingClientRect().height * 0.46;
+    heroName.style.setProperty("--name-size", Math.min(byWidth, byHeight) + "px");
+    document.documentElement.style.setProperty("--name-size", Math.min(byWidth, byHeight) + "px");
   };
 
-  /* ---------------- build the sections below ---------------- */
-  /* ---------------- my services ---------------- */
+  /* ================= STATEMENT ================= */
+  const words = (t, cls) => t.split(" ").map((w) => `<span class="w">${w}</span>`).join(" ");
+  $("#statementText").innerHTML = `${words(STATEMENT.lead)} <span class="end">${words(STATEMENT.end)}</span>`;
+  $("#chips").innerHTML = CHIPS.map((c) => `<li class="reveal">${c}</li>`).join("");
+  $("#trio").innerHTML = TRIO.map((t) => `<div class="trio-item reveal"><h3>${t.title}</h3><p>${t.text}</p></div>`).join("");
+
+  /* ================= SERVICES ================= */
   const fmt = (s) => {
     s = Math.max(0, Math.floor(s || 0));
     return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
@@ -74,6 +64,7 @@
     mute: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path d="M16.5 9.5l5 5M21.5 9.5l-5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
     full: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
     exit: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    lock: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8 10.5V8a4 4 0 018 0v2.5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>',
   };
 
   $("#svcIndex").innerHTML = SERVICES.map((s) => `
@@ -124,13 +115,13 @@
     </article>`).join("");
 
   // "Start a project" pre-selects the matching service in the inquiry form
-  document.querySelectorAll(".svc-cta").forEach((a) => a.addEventListener("click", () => {
+  $$(".svc-cta").forEach((a) => a.addEventListener("click", () => {
     const sel = $("#serviceSelect");
     if (sel) sel.value = a.dataset.form;
   }));
 
   // ---- video players: one plays at a time, pause when scrolled away ----
-  const players = [...document.querySelectorAll(".player")];
+  const players = $$(".player");
   const pauseOthers = (except) => players.forEach((p) => { if (p !== except) p.querySelector("video").pause(); });
 
   players.forEach((pl) => {
@@ -155,7 +146,7 @@
         v.play().catch(() => {});
       } else v.pause();
     };
-    const wake = () => {                  // show controls, hide again after a moment while playing
+    const wake = () => {
       pl.classList.add("awake");
       clearTimeout(hideTimer);
       hideTimer = setTimeout(() => { if (!v.paused) pl.classList.remove("awake"); }, 2400);
@@ -198,7 +189,6 @@
       muteBtn.setAttribute("aria-label", v.muted ? "Unmute" : "Mute");
     });
 
-    // full screen: the whole player (keeps the controls); iPhone falls back to its own player
     fullBtn.addEventListener("click", () => {
       if (document.fullscreenElement === pl) document.exitFullscreen();
       else if (pl.requestFullscreen) pl.requestFullscreen().catch(() => {});
@@ -211,7 +201,6 @@
       fullBtn.setAttribute("aria-label", fs ? "Exit full screen" : "Full screen");
     });
 
-    // seeking: click or drag along the bar, or arrow keys
     const seekTo = (clientX) => {
       const r = track.getBoundingClientRect();
       const p = Math.min(1, Math.max(0, (clientX - r.left) / r.width));
@@ -231,8 +220,6 @@
       if (e.key === "ArrowRight") { v.currentTime = Math.min(v.duration, v.currentTime + 5); e.preventDefault(); }
       if (e.key === "ArrowLeft") { v.currentTime = Math.max(0, v.currentTime - 5); e.preventDefault(); }
     });
-
-    // keyboard shortcuts when the player has focus: space/K play, M mute, F full screen
     pl.addEventListener("keydown", (e) => {
       if (e.target.closest("button") && (e.key === " " || e.key === "Enter")) return;
       const k = e.key.toLowerCase();
@@ -244,7 +231,6 @@
     pl.addEventListener("focusin", wake);
   });
 
-  // pause any video that scrolls mostly out of view
   if ("IntersectionObserver" in window) {
     const io = new IntersectionObserver((entries) => entries.forEach((en) => {
       if (!en.isIntersecting && !document.fullscreenElement) en.target.querySelector("video").pause();
@@ -252,44 +238,39 @@
     players.forEach((p) => io.observe(p));
   }
 
-  // a project without a link (private client work) is a plain card, not a link
-  $("#projects").innerHTML = PROJECTS.map((p) => {
-    const tag = p.link ? "a" : "div";
-    const attrs = p.link ? ` href="${p.link}" target="_blank" rel="noopener"` : "";
-    const media = p.image
-      ? `<figure class="project-shot"><img src="${p.image}" alt="${p.name} screenshot" loading="lazy"${p.imagePos ? ` style="object-position:${p.imagePos}"` : ""} onerror="this.parentNode.remove()"></figure>`
-      : p.private
-        ? `<figure class="project-shot project-private" aria-hidden="true">
-             <svg viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 10.5V8a4 4 0 018 0v2.5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
-             <span class="pp-name">Private client system</span>
-             <span class="pp-note">Screenshots available on request</span>
-           </figure>`
-        : "";
-    return `
-    <${tag} class="project reveal${p.link ? "" : " no-link"}"${attrs}>
-      ${media}
-      <div class="project-body">
-        <h3 class="project-name">${p.name}</h3>
-        <p class="project-kind">${p.kind}</p>
+  /* ================= WORK ================= */
+  const total = String(PROJECTS.length).padStart(2, "0");
+  $("#workCount").textContent = `(${PROJECTS.length})`;
+  $("#workStack").innerHTML = PROJECTS.map((p, i) => `
+    <article class="wcard">
+      <div class="wcard-info">
+        <div class="wcard-top"><span>${String(i + 1).padStart(2, "0")} / ${total}</span><span>${p.label}</span></div>
+        <div class="wcard-main">
+          <h3 class="wcard-name">${p.name}</h3>
+          <p class="wcard-sub">${p.sub}</p>
+          <p class="wcard-desc">${p.desc}</p>
+          <ul class="wcard-tags">${p.features.slice(0, 4).map((f) => `<li>${f}</li>`).join("")}</ul>
+          <p class="wcard-tech"><b>${p.tech.join(" · ")}</b> — ${p.platforms}</p>
+        </div>
+        <div class="wcard-foot">
+          <div class="wcard-metric"><b>${p.metric}</b><span>${p.metricLabel}</span></div>
+          ${p.link
+            ? `<a class="btn-light" href="${p.link}" target="_blank" rel="noopener">View project <span class="btn-dot" aria-hidden="true">↗</span></a>`
+            : `<span class="wcard-private">${ICON.lock} Private client</span>`}
+        </div>
       </div>
-      <div class="project-detail">
-        <p class="project-desc">${p.desc}</p>
-        <ul class="project-features">${p.features.map((f) => `<li>${f}</li>`).join("")}</ul>
-        <p class="project-meta"><b>${p.tech.join(" · ")}</b><br>${p.platforms}</p>
-      </div>
-      ${p.link ? '<span class="project-arrow" aria-hidden="true">↗</span>' : '<span class="project-badge">Private</span>'}
-    </${tag}>`;
-  }).join("");
+      <figure class="wcard-media" style="margin:0">
+        <img src="${p.image}" alt="${p.name} screenshot" loading="lazy" decoding="async"${p.imagePos ? ` style="object-position:${p.imagePos}"` : ' style="object-position:top center"'}>
+      </figure>
+    </article>`).join("");
 
-  $("#caps").innerHTML = CAPABILITIES.map((c) => `
-    <div class="cap reveal">
-      <h3>${c.title}</h3>
-      <p class="cap-intro">${c.intro}</p>
-      <ul>${c.items.map((i) => `<li>${i}</li>`).join("")}</ul>
-    </div>`).join("");
-
+  /* ================= ABOUT ================= */
   $("#aboutCopy").innerHTML = ABOUT.map((p) => `<p>${p}</p>`).join("");
-
+  $("#nowList").innerHTML = NOW.map((n) => `<li><strong>${n.role}</strong><span>${n.org}</span><em>${n.since}</em></li>`).join("");
+  $("#eduList").innerHTML = EDUCATION.map((n) => `<li><strong>${n.title}</strong><span>${n.org}</span><em>${n.year}</em></li>`).join("");
+  $("#stack").innerHTML = STACK.map((g) =>
+    `<div class="stack-group"><dt>${g.label}</dt><dd>${g.items.map((s) => `<span class="stack-item">${s}</span>`).join("")}</dd></div>`
+  ).join("");
   $("#journeyList").innerHTML = JOURNEY.map((s) => `
     <li class="step reveal">
       <span class="step-year">${s.year}</span>
@@ -297,17 +278,40 @@
       <p class="step-desc">${s.desc}</p>
     </li>`).join("");
 
-  $("#stack").innerHTML = STACK.map((g) =>
-    `<div class="stack-group"><dt>${g.label}</dt><dd>${g.items.map((s) => `<span class="stack-item">${s}</span>`).join("")}</dd></div>`
-  ).join("");
+  /* ================= FAQ ================= */
+  $("#faqList").innerHTML = FAQ.map((f, i) => `
+    <details class="faq-item reveal"${i === 0 ? " open" : ""}>
+      <summary>${f.q}<span class="faq-icon" aria-hidden="true"></span></summary>
+      <div class="faq-answer"><p>${f.a}</p></div>
+    </details>`).join("");
+  // smooth open/close
+  $$(".faq-item").forEach((d) => {
+    const sum = d.querySelector("summary");
+    const body = d.querySelector(".faq-answer");
+    sum.addEventListener("click", (e) => {
+      if (reduceMotion || !body.animate) return;
+      e.preventDefault();
+      if (d.open) {
+        const h = body.offsetHeight;
+        body.animate([{ height: h + "px", opacity: 1 }, { height: "0px", opacity: 0 }], { duration: 320, easing: "cubic-bezier(.2,.7,.2,1)" })
+          .onfinish = () => { d.open = false; };
+      } else {
+        d.open = true;
+        const h = body.offsetHeight;
+        body.animate([{ height: "0px", opacity: 0 }, { height: h + "px", opacity: 1 }], { duration: 380, easing: "cubic-bezier(.2,.7,.2,1)" });
+      }
+    });
+  });
 
+  /* ================= CONTACT & FOOTER ================= */
   const email = $("#email");
   email.textContent = EMAIL;
   email.href = `mailto:${EMAIL}`;
+  $("#footSocial").innerHTML = CONTACTS.filter((c) => ["GitHub", "LinkedIn", "Facebook", "WhatsApp"].includes(c.label))
+    .map((c) => `<a href="${c.href}" target="_blank" rel="noopener">${c.label}</a>`).join("");
+  $("#year").textContent = new Date().getFullYear();
 
-  /* ---------------- opening film ---------------- */
-  // Plays full screen on arrival as the complete intro, with sound wherever the
-  // browser allows it. When it ends it fades away and the hero animates in.
+  /* ================= OPENING FILM ================= */
   const intro = {};
   intro.done = new Promise((resolve) => (intro.resolve = resolve));
   const filmEl = $("#introFilm");
@@ -319,8 +323,6 @@
     intro.resolve();
   } else {
     let finished = false;
-    // browsers may refuse sound until the visitor interacts; the first click,
-    // tap or key press anywhere then turns it on
     const unmuteOnGesture = () => { filmVideo.muted = false; };
     const cleanup = () => {
       ["pointerdown", "keydown", "touchstart"].forEach((t) => document.removeEventListener(t, unmuteOnGesture, true));
@@ -331,44 +333,35 @@
       cleanup();
       try { sessionStorage.setItem("rasIntroSeen", "1"); } catch (e) {}
       document.documentElement.classList.remove("film-on");
-      intro.resolve();                     // hero starts animating in underneath
+      intro.resolve();
       const hide = () => { filmEl.hidden = true; filmVideo.pause(); };
       if (window.gsap) {
         gsap.to(filmEl, { opacity: 0, scale: 1.04, duration: 1.1, ease: "power2.inOut", onComplete: hide });
         gsap.to(filmVideo, { volume: 0, duration: 0.9 });
       } else hide();
     };
-
     filmVideo.addEventListener("timeupdate", () => {
       const d = filmVideo.duration || 15;
       $("#filmBar").style.transform = `scaleX(${filmVideo.currentTime / d})`;
-      if (filmVideo.currentTime > d - 0.9) finish();   // start the fade just before the last frame
+      if (filmVideo.currentTime > d - 0.9) finish();
     });
     filmVideo.addEventListener("ended", finish);
     filmVideo.addEventListener("error", finish);
-
-    // try with sound first; if the browser says no, play silently and wait for a gesture
     filmVideo.muted = false;
     filmVideo.play().catch(() => {
       filmVideo.muted = true;
       ["pointerdown", "keydown", "touchstart"].forEach((t) => document.addEventListener(t, unmuteOnGesture, true));
-      filmVideo.play().catch(finish);       // can't play at all (e.g. power saving): go straight to the site
+      filmVideo.play().catch(finish);
     });
-    // never keep anyone waiting if the video stalls
     setTimeout(finish, 20000);
   }
 
-  /* ---------------- inquiry form ---------------- */
+  /* ================= INQUIRY FORM ================= */
   const form = $("#inquiry");
   const status = $("#formStatus");
   $("#serviceSelect").innerHTML = '<option value="" disabled selected>Choose one</option>' +
     CONTACT_FORM.services.map((s) => `<option>${s}</option>`).join("");
-
-  const setStatus = (msg, kind) => {
-    status.textContent = msg;
-    status.dataset.kind = kind || "";
-  };
-
+  const setStatus = (msg, kind) => { status.textContent = msg; status.dataset.kind = kind || ""; };
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
     if (!form.checkValidity()) {
@@ -379,18 +372,14 @@
       return;
     }
     const data = Object.fromEntries(new FormData(form));
-    if (data.botcheck) return; // spam trap ticked: silently ignore
-
+    if (data.botcheck) return;
     const subject = `New inquiry: ${data.service} (from ${data.name})`;
-
-    // no key yet: hand the message to the visitor's email app instead
     if (!CONTACT_FORM.accessKey) {
       const body = `${data.message}\n\n— ${data.name} (${data.email})`;
       window.location.href = `mailto:${EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
       setStatus("Opening your email app to send this…", "ok");
       return;
     }
-
     const btn = form.querySelector(".send");
     btn.disabled = true;
     setStatus("Sending…");
@@ -399,14 +388,8 @@
         method: "POST",
         headers: { "Content-Type": "application/json", Accept: "application/json" },
         body: JSON.stringify({
-          access_key: CONTACT_FORM.accessKey,
-          subject,
-          from_name: "Portfolio inquiry",
-          replyto: data.email,
-          name: data.name,
-          email: data.email,
-          service: data.service,
-          message: data.message,
+          access_key: CONTACT_FORM.accessKey, subject, from_name: "Portfolio inquiry", replyto: data.email,
+          name: data.name, email: data.email, service: data.service, message: data.message,
         }),
       });
       const out = await res.json().catch(() => ({}));
@@ -421,24 +404,36 @@
     }
   });
 
-  $("#contactLinks").innerHTML = CONTACTS.map((c) =>
-    `<li><a href="${c.href}" target="_blank" rel="noopener"><svg class="link-icon" viewBox="0 0 24 24" aria-hidden="true">${ICONS[c.icon] || ""}</svg>${c.label}</a></li>`).join("");
+  /* ================= MARQUEE ================= */
+  const mqRow = (list) => {
+    const one = list.map((t) => `<span class="mq-item">${t}<span class="mq-star">✦</span></span>`).join("");
+    return `<div class="mq-set">${one}</div><div class="mq-set" aria-hidden="true">${one}</div>`;
+  };
+  if (typeof MARQUEE !== "undefined") { $("#mqA").innerHTML = mqRow(MARQUEE.a); $("#mqB").innerHTML = mqRow(MARQUEE.b); }
 
-  $("#year").textContent = new Date().getFullYear();
+  // clicking a project picture opens the project, like its button
+  $$(".wcard").forEach((card) => {
+    const a = card.querySelector("a.btn-light"), fig = card.querySelector(".wcard-media");
+    if (a && fig) fig.addEventListener("click", () => window.open(a.href, "_blank", "noopener"));
+  });
+
+  // cards that get a glowing border following the mouse
+  $$(".hero-card, .wcard, .brand-card, .trio-item, .fact-group, .inquiry").forEach((el) => el.classList.add("glow"));
 
   const fontsReady = document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve();
   const whenFonts = Promise.race([fontsReady, new Promise((r) => setTimeout(r, 2500))]);
 
+  // no motion: everything shown as-is
   if (reduceMotion || !window.gsap || !window.ScrollTrigger) {
+    $$("#statementText .w").forEach((w) => w.classList.add("lit"));
     whenFonts.then(sizeName);
     window.addEventListener("resize", sizeName);
     return;
   }
 
-  /* ---------------- motion ---------------- */
+  /* ================= MOTION ================= */
   gsap.registerPlugin(ScrollTrigger);
 
-  // smooth scrolling
   let lenis = null;
   if (window.Lenis) {
     lenis = new Lenis({ lerp: 0.085, smoothWheel: true, wheelMultiplier: 0.9 });
@@ -446,108 +441,64 @@
     gsap.ticker.add((time) => lenis.raf(time * 1000));
     gsap.ticker.lagSmoothing(0);
   }
-
-  // the page stays still while the opening film plays
   if (lenis && filmOn) { lenis.stop(); intro.done.then(() => lenis.start()); }
 
-  // in-page links glide instead of jumping
-  document.querySelectorAll('a[href^="#"]').forEach((a) => {
+  $$('a[href^="#"]').forEach((a) => {
     a.addEventListener("click", (e) => {
       const id = a.getAttribute("href");
       const target = id === "#top" ? 0 : $(id);
       if (target === null) return;
       e.preventDefault();
-      if (lenis) lenis.scrollTo(target, { duration: 1.6 });
+      if (lenis) lenis.scrollTo(target, { duration: 1.6, offset: id === "#top" ? 0 : -20 });
       else window.scrollTo({ top: target === 0 ? 0 : target.offsetTop, behavior: "smooth" });
     });
   });
 
-  const stage = $("#stage");
-
-  // measure everything from layouts that never move, so a resize only needs a re-measure
-  const brandIni = [...acro.querySelectorAll(".ai")];
-  const measure = () => {
-    sizeName();
-    const s = stage.getBoundingClientRect();
-    const vw = s.width, vh = s.height;
-
-    // RAS size, and brand-line size that fits the screen
-    const rasEm = ghostEls.reduce((t, el) => t + emWidth(el), 0);
-    let bEm = 0;
-    [...acro.children].forEach((el) => { bEm += emWidth(el); });
-    const f2 = Math.min((vw * (vw < 760 ? 0.8 : 0.6)) / rasEm, vh * 0.34);
-    const f3 = Math.min((vw * 0.9) / bEm, vh * 0.13);
-    rasGhost.style.setProperty("--f2", f2 + "px");
-    acro.style.setProperty("--f3", f3 + "px");
-    movers.style.setProperty("--f2", f2 + "px");
-
-    // each initial rests in RAS; offsets place it over the name and over the brand line
-    iniEls.forEach((src, i) => {
-      const n = src.getBoundingClientRect();
-      const r = ghostEls[i].getBoundingClientRect();
-      const b = brandIni[i].getBoundingClientRect();
-      const st = moverEls[i].style;
-      st.setProperty("--rx", r.left - s.left + "px");
-      st.setProperty("--ry", r.top - s.top + "px");
-      st.setProperty("--nx", n.left - r.left + "px");
-      st.setProperty("--ny", n.top - r.top + "px");
-      st.setProperty("--ns", n.height / r.height);
-      st.setProperty("--bx", b.left - r.left + "px");
-      st.setProperty("--by", b.top - r.top + "px");
-      st.setProperty("--bs", b.height / r.height);
-    });
-  };
-
   const start = () => {
-    measure();
-    movers.classList.add("on");
+    sizeName();
+    ScrollTrigger.addEventListener("refreshInit", sizeName);
 
-    // load-in: photo settles, letters rise into place — after the opening film
-    const heroIn = gsap.timeline({ paused: true });
-    heroIn.from("#heroPhoto img", { opacity: 0, yPercent: 4, scale: 1.04, duration: 1.8, ease: "power3.out" }, 0);
-    heroIn.from([...nameEl.querySelectorAll(".chi"), ...moverIns], {
-      yPercent: 110, opacity: 0, duration: 1.1, ease: "power4.out", stagger: 0.03,
-    }, 0.35);
-    heroIn.from("#hint", { opacity: 0, duration: 1 }, 1.2);
-    heroIn.from(".nav", { opacity: 0, duration: 1 }, 0.8);
-    intro.done.then(() => heroIn.play());
-
-    const tl = gsap.timeline({ defaults: { ease: "none" } });
-    const words = [...acro.querySelectorAll(".aw")];
-
-    // 1. the photo and every letter except R, A, S drift away
-    tl.to("#hint", { opacity: 0, duration: 0.3 }, 0);
-    tl.to("#heroPhoto", { opacity: 0, y: "6svh", scale: 0.96, duration: 1.0, ease: "power1.inOut" }, 0);
-    tl.to(restEls, {
-      opacity: 0, yPercent: -25, duration: 0.7, ease: "power1.in",
-      stagger: { each: 0.02, from: "edges" },
-    }, 0.05);
-
-    // 2. R, A, S glide together into RAS
-    tl.to(moverEls, { "--p1": 1, duration: 1.3, ease: "power2.inOut", stagger: 0.06 }, 0.3);
-
-    // 3. RAS spreads into place and the words wipe in behind each initial
-    tl.to(moverEls, { "--p2": 1, duration: 1.2, ease: "power2.inOut", stagger: 0.05 }, 2.0);
-    tl.fromTo(words,
-      { clipPath: "inset(0 100% 0 0)", opacity: 0 },
-      { clipPath: "inset(0 0% 0 0)", opacity: 1, duration: 0.9, ease: "power2.out", stagger: 0.12 }, 2.9);
-    tl.to({}, { duration: 0.6 }); // hold
-
-    ScrollTrigger.create({
-      trigger: stage,
-      start: "top top",
-      end: () => "+=" + Math.round(window.innerHeight * tl.duration() * 0.8),
-      pin: true,
-      scrub: 1,
-      animation: tl,
+    // ---- hero entrance, after the opening film ----
+    const heroIn = gsap.timeline({ paused: true, defaults: { ease: "power4.out" } });
+    heroIn.from(".nli", { yPercent: 110, duration: 1.2, stagger: 0.06 }, 0.1);
+    heroIn.from("#heroPortrait", { y: 80, opacity: 0, duration: 1.6, ease: "power3.out" }, 0.25);
+    heroIn.from("#heroCard", { x: 40, opacity: 0, duration: 1.2, ease: "power3.out" }, 0.45);
+    heroIn.from(".hero-bottom > *, .code-tag", { y: 20, opacity: 0, duration: 1, stagger: 0.08, ease: "power3.out" }, 0.7);
+    intro.done.then(() => {
+      heroIn.play();
+      setTimeout(() => document.documentElement.classList.add("nav-ready"), 600);
     });
 
-    // after every resize ScrollTrigger re-lays out the pinned stage; measure again then
-    ScrollTrigger.addEventListener("refresh", measure);
+    // ---- hero parallax as it scrolls away ----
+    const hp = { trigger: "#heroPanel", start: "top top", end: "bottom top", scrub: true };
+    gsap.to("#heroPortrait", { yPercent: -10, ease: "none", scrollTrigger: hp });
+    gsap.to("#heroName", { y: 90, ease: "none", scrollTrigger: hp });
 
-    // ---- My Services motion: card highlight, parallax numbers, gentle 3D tilt ----
-    const cards = [...document.querySelectorAll(".svc-card")];
-    document.querySelectorAll(".svc").forEach((art) => {
+    // ---- statement: words light up as you read ----
+    const ws = $$("#statementText .w");
+    ScrollTrigger.create({
+      trigger: "#statementText", start: "top 82%", end: "bottom 50%", scrub: true,
+      onUpdate: (st) => {
+        const n = Math.round(st.progress * ws.length);
+        ws.forEach((w, i) => w.classList.toggle("lit", i < n));
+      },
+    });
+
+    // ---- work cards stack on top of each other (desktop) ----
+    const mm = gsap.matchMedia();
+    mm.add("(min-width: 1101px)", () => {
+      const cards = $$(".wcard");
+      cards.slice(0, -1).forEach((card, i) => {
+        gsap.to(card, {
+          scale: 0.93, "--dim": 0.6, ease: "none",
+          scrollTrigger: { trigger: cards[i + 1], start: "top bottom", end: "top 86px", scrub: true },
+        });
+      });
+    });
+
+    // ---- services: card highlight, parallax numbers, gentle 3D tilt ----
+    const cards = $$(".svc-card");
+    $$(".svc").forEach((art) => {
       const id = art.dataset.id;
       ScrollTrigger.create({
         trigger: art, start: "top 60%", end: "bottom 40%",
@@ -561,7 +512,7 @@
         y: -40, ease: "none",
         scrollTrigger: { trigger: art, start: "top bottom", end: "bottom top", scrub: true },
       });
-      gsap.from([...art.querySelectorAll(".svc-title, .svc-desc, .svc-tags li, .svc-cta")], {
+      gsap.from(art.querySelectorAll(".svc-title, .svc-desc, .svc-tags li, .svc-cta"), {
         opacity: 0, y: 24, duration: 0.9, ease: "power3.out", stagger: 0.05,
         scrollTrigger: { trigger: art, start: "top 72%", once: true },
       });
@@ -569,8 +520,6 @@
         opacity: 0, scale: 0.94, duration: 1.2, ease: "power3.out",
         scrollTrigger: { trigger: art, start: "top 80%", once: true },
       });
-
-      // tilt + light that follows the mouse (desktop, paused while the video plays)
       const tilt = art.querySelector(".svc-tilt");
       const player = art.querySelector(".player");
       if (!window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
@@ -587,23 +536,151 @@
       tilt.addEventListener("pointerleave", () => { rx(0); ry(0); });
     });
 
-    // page progress line
-    gsap.to("#progressBar", {
-      scaleY: 1, ease: "none",
-      scrollTrigger: { start: 0, end: "max", scrub: 0.3 },
+    // ---- nav: hides while scrolling down, comes back when scrolling up ----
+    const nav = $("#nav");
+    ScrollTrigger.create({
+      start: 0, end: "max",
+      onUpdate: (st) => nav.classList.toggle("is-hidden", st.direction === 1 && st.scroll() > window.innerHeight * 0.8),
     });
-
-    // gentle reveals for everything below the intro
-    gsap.utils.toArray(".reveal").forEach((el) => {
-      gsap.to(el, {
-        opacity: 1, y: 0, duration: 1.1, ease: "power3.out",
-        scrollTrigger: { trigger: el, start: "top 88%", once: true },
+    // highlight the section you're in
+    const links = $$(".nav-pill a");
+    links.forEach((l) => {
+      const sec = $(l.getAttribute("href"));
+      if (!sec) return;
+      ScrollTrigger.create({
+        trigger: sec, start: "top 50%", end: "bottom 50%",
+        onToggle: (st) => l.classList.toggle("active", st.isActive),
       });
     });
+
+    gsap.to("#progressBar", { scaleY: 1, ease: "none", scrollTrigger: { start: 0, end: "max", scrub: 0.3 } });
+
+    $$(".reveal").forEach((el) => {
+      gsap.to(el, {
+        opacity: 1, y: 0, duration: 1.1, ease: "power3.out",
+        scrollTrigger: { trigger: el, start: "top 90%", once: true },
+      });
+    });
+
+    /* ================= PREMIUM MOTION ================= */
+    const finePointer = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+
+    // ---- marquee: two rows drifting in opposite directions, faster when you scroll ----
+    const tracks = [
+      { el: $("#mqA"), dir: -1, x: 0 },
+      { el: $("#mqB"), dir: 1, x: 0 },
+    ].filter((t) => t.el && t.el.firstElementChild);
+    let boost = 0;
+    if (lenis) lenis.on("scroll", (e) => { boost = Math.min(Math.abs(e.velocity) * 0.9, 18); });
+    gsap.ticker.add((time, dt) => {
+      boost *= 0.92;
+      tracks.forEach((t) => {
+        const w = t.el.firstElementChild.offsetWidth;
+        if (!w) return;
+        t.x += t.dir * (0.045 * dt + boost);
+        if (t.x <= -w) t.x += w;
+        if (t.x > 0) t.x -= w;
+        t.el.style.transform = `translate3d(${t.x}px,0,0)`;
+      });
+    });
+    gsap.from(".mq-row", {
+      opacity: 0, y: 40, duration: 1.2, stagger: 0.12, ease: "power3.out",
+      scrollTrigger: { trigger: ".marquee", start: "top 85%", once: true },
+    });
+
+    // ---- section titles rise out of a mask ----
+    $$(".sec-title, .services-head h2, .contact-title").forEach((h) => {
+      h.classList.remove("reveal"); h.style.opacity = ""; h.style.transform = "";
+      h.innerHTML = `<span class="rise-mask"><span class="rise-inner">${h.innerHTML}</span></span>`;
+      gsap.from(h.querySelector(".rise-inner"), {
+        yPercent: 105, rotate: 2, duration: 1.3, ease: "power4.out",
+        scrollTrigger: { trigger: h, start: "top 88%", once: true },
+      });
+    });
+
+    // ---- footer wordmark letters rise in ----
+    const mark = $(".footer-mark");
+    if (mark && !mark.dataset.split) {
+      mark.dataset.split = "1";
+      mark.innerHTML = [...mark.textContent].map((c) => `<span class="fm-l" style="display:inline-block;padding-right:.08em;margin-right:-.08em;background:inherit;-webkit-background-clip:text;background-clip:text">${c}</span>`).join("");
+      gsap.from(".fm-l", {
+        yPercent: 70, opacity: 0, duration: 1.4, stagger: 0.06, ease: "power4.out",
+        scrollTrigger: { trigger: mark, start: "top 95%", once: true },
+      });
+    }
+
+    if (finePointer) {
+      // ---- hero: spotlight + character and name drift against each other ----
+      const panel = $("#heroPanel"), tiltEl = $("#charTilt");
+      const cx = tiltEl ? gsap.quickTo(tiltEl, "x", { duration: 1.2, ease: "power3.out" }) : null;
+      const cy = tiltEl ? gsap.quickTo(tiltEl, "y", { duration: 1.2, ease: "power3.out" }) : null;
+      const cr = tiltEl ? gsap.quickTo(tiltEl, "rotationY", { duration: 1.2, ease: "power3.out" }) : null;
+      const nx = gsap.quickTo("#heroName", "x", { duration: 1.4, ease: "power3.out" });
+      if (tiltEl) gsap.set(tiltEl.parentElement, { perspective: 1200 });
+      panel.addEventListener("pointermove", (e) => {
+        const r = panel.getBoundingClientRect();
+        const x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+        panel.style.setProperty("--mx", `${x * 100}%`);
+        panel.style.setProperty("--my", `${y * 100}%`);
+        if (cx) { cx((x - 0.5) * 26); cy((y - 0.5) * 12); cr((x - 0.5) * 6); }
+        nx((x - 0.5) * -18);
+      });
+      panel.addEventListener("pointerleave", () => { if (cx) { cx(0); cy(0); cr(0); } nx(0); });
+
+      // ---- glow borders follow the mouse ----
+      document.addEventListener("pointermove", (e) => {
+        const g = e.target.closest && e.target.closest(".glow");
+        if (!g) return;
+        const r = g.getBoundingClientRect();
+        g.style.setProperty("--gx", `${e.clientX - r.left}px`);
+        g.style.setProperty("--gy", `${e.clientY - r.top}px`);
+      }, { passive: true });
+
+      // ---- magnetic buttons ----
+      $$(".btn-accent, .btn-light, .nav-cta, .footer-email").forEach((b) => {
+        const mx = gsap.quickTo(b, "x", { duration: 0.5, ease: "power3.out" });
+        const my = gsap.quickTo(b, "y", { duration: 0.5, ease: "power3.out" });
+        b.addEventListener("pointermove", (e) => {
+          const r = b.getBoundingClientRect();
+          mx((e.clientX - r.left - r.width / 2) * 0.25);
+          my((e.clientY - r.top - r.height / 2) * 0.35);
+        });
+        b.addEventListener("pointerleave", () => { mx(0); my(0); });
+      });
+
+      // ---- custom cursor ----
+      const cur = $("#cursor"), dot = $("#cursorDot"), label = $("#cursorLabel");
+      document.documentElement.classList.add("has-cursor");
+      const rx = gsap.quickTo(cur, "x", { duration: 0.45, ease: "power3.out" });
+      const ry = gsap.quickTo(cur, "y", { duration: 0.45, ease: "power3.out" });
+      const dx = gsap.quickTo(dot, "x", { duration: 0.08 });
+      const dy = gsap.quickTo(dot, "y", { duration: 0.08 });
+      gsap.set([cur, dot], { x: -100, y: -100 });
+      let last = null;
+      const setState = (t) => {
+        const field = t.closest && t.closest("input, textarea, select, .player, #introFilm");
+        const view = t.closest && t.closest(".wcard-media");
+        const link = t.closest && t.closest("a, button, summary, label, .svc-card");
+        cur.classList.toggle("is-hidden", !!field);
+        cur.classList.toggle("is-view", !!view && !field);
+        cur.classList.toggle("is-link", !!link && !view && !field);
+        label.textContent = view ? (view.closest(".wcard").querySelector(".wcard-private") ? "Private" : "View") : "";
+      };
+      document.addEventListener("pointermove", (e) => {
+        last = e; rx(e.clientX); ry(e.clientY); dx(e.clientX); dy(e.clientY); setState(e.target);
+      }, { passive: true });
+      // the page moves under a still mouse while scrolling, so re-check what's under it
+      window.addEventListener("scroll", () => {
+        if (!last) return;
+        const t = document.elementFromPoint(last.clientX, last.clientY);
+        if (t) setState(t);
+      }, { passive: true });
+      document.addEventListener("pointerleave", () => cur.classList.add("is-hidden"));
+      document.addEventListener("pointerenter", () => cur.classList.remove("is-hidden"));
+    }
 
     ScrollTrigger.refresh();
   };
 
-  // wait for the display font so the letters are measured at their real size
   whenFonts.then(start);
 })();
