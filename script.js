@@ -406,7 +406,8 @@
 
   /* ================= MARQUEE ================= */
   const mqRow = (list) => {
-    const one = list.map((t) => `<span class="mq-item">${t}<span class="mq-star">✦</span></span>`).join("");
+    const chars = (t) => [...t].map((c) => (c === " " ? " " : `<span class="mq-ch">${c}</span>`)).join("");
+    const one = list.map((t) => `<span class="mq-item">${chars(t)}<span class="mq-star">✦</span></span>`).join("");
     return `<div class="mq-set">${one}</div><div class="mq-set" aria-hidden="true">${one}</div>`;
   };
   if (typeof MARQUEE !== "undefined") { $("#mqA").innerHTML = mqRow(MARQUEE.a); $("#mqB").innerHTML = mqRow(MARQUEE.b); }
@@ -726,16 +727,15 @@
       });
     });
 
-    // ---- footer wordmark letters rise in ----
-    const mark = $(".footer-mark");
-    if (mark && !mark.dataset.split) {
-      mark.dataset.split = "1";
-      mark.innerHTML = [...mark.textContent].map((c) => `<span class="fm-l" style="display:inline-block;padding-right:.08em;margin-right:-.08em;background:inherit;-webkit-background-clip:text;background-clip:text">${c}</span>`).join("");
-      gsap.from(".fm-l", {
-        yPercent: 70, opacity: 0, duration: 1.4, stagger: 0.06, ease: "power4.out",
-        scrollTrigger: { trigger: mark, start: "top 95%", once: true },
-      });
-    }
+    // ---- footer RAS logo rises in, the words follow ----
+    gsap.fromTo(".footer-logo", { yPercent: 25, opacity: 0 }, {
+      yPercent: 0, opacity: 1, duration: 1.4, ease: "power4.out",
+      scrollTrigger: { trigger: ".footer-mark", start: "top 95%", once: true },
+    });
+    gsap.fromTo(".footer-logo-sub", { y: 16, opacity: 0, letterSpacing: "0.2em" }, {
+      y: 0, opacity: 1, letterSpacing: "0.62em", duration: 1.6, delay: 0.25, ease: "power3.out",
+      scrollTrigger: { trigger: ".footer-mark", start: "top 95%", once: true },
+    });
 
     if (finePointer) {
       // ---- hero: spotlight + character and name drift against each other ----
@@ -775,6 +775,41 @@
         });
         b.addEventListener("pointerleave", () => { mx(0); my(0); });
       });
+
+      // ---- cards tilt toward wherever the mouse points ----
+      const TILT = [
+        [".trio-item, .svc-card, .fact-group", 9],
+        [".hero-card", 6],
+        [".wcard", 3.5],
+      ];
+      TILT.forEach(([sel, max]) => $$(sel).forEach((card) => {
+        gsap.set(card, { transformPerspective: 900 });
+        const rX = gsap.quickTo(card, "rotationX", { duration: 0.6, ease: "power3.out" });
+        const rY = gsap.quickTo(card, "rotationY", { duration: 0.6, ease: "power3.out" });
+        card.addEventListener("pointermove", (e) => {
+          const r = card.getBoundingClientRect();
+          const x = (e.clientX - r.left) / r.width - 0.5;
+          const y = (e.clientY - r.top) / r.height - 0.5;
+          rY(x * max * 2);       // pointing right tips the right side away
+          rX(-y * max * 2);      // pointing down tips the bottom away
+        });
+        card.addEventListener("pointerleave", () => { rX(0); rY(0); });
+      }));
+
+      // ---- big letters turn blue and shimmer under the cursor ----
+      const LETTERS = ".nli, .ras-li, .fm-l, .mq-ch";
+      const fadeTimers = new WeakMap();
+      document.addEventListener("pointerover", (e) => {
+        const l = e.target.closest && e.target.closest(LETTERS);
+        if (!l) return;
+        clearTimeout(fadeTimers.get(l));
+        l.classList.add("lt-shine");
+      }, { passive: true });
+      document.addEventListener("pointerout", (e) => {
+        const l = e.target.closest && e.target.closest(LETTERS);
+        if (!l) return;
+        fadeTimers.set(l, setTimeout(() => l.classList.remove("lt-shine"), 650));
+      }, { passive: true });
 
       // ---- custom cursor ----
       const cur = $("#cursor"), dot = $("#cursorDot"), label = $("#cursorLabel");
