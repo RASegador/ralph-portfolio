@@ -307,8 +307,36 @@
   const email = $("#email");
   email.textContent = EMAIL;
   email.href = `mailto:${EMAIL}`;
-  $("#footSocial").innerHTML = CONTACTS.filter((c) => ["GitHub", "LinkedIn", "Facebook", "WhatsApp"].includes(c.label))
-    .map((c) => `<a href="${c.href}" target="_blank" rel="noopener">${c.label}</a>`).join("");
+  const icon = (name) => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[name] || ""}</svg>`;
+  const ext = (href) => (href.startsWith("http") ? ' target="_blank" rel="noopener"' : "");
+  // footer contact links, each with its own icon
+  $("#footSocial").innerHTML = CONTACTS.map((c) =>
+    `<a class="soc" href="${c.href}"${ext(c.href)}>${icon(c.icon)}<span>${c.label}</span></a>`).join("");
+  // floating message buttons on the side
+  $("#msgDock").innerHTML = MESSAGE_DOCK.map((d) => {
+    const c = CONTACTS.find((x) => x.label === d.contact);
+    if (!c) return "";
+    return `<a class="dock-btn" href="${c.href}"${ext(c.href)} style="--brand:${d.color}" aria-label="${d.text}">
+      ${icon(c.icon)}<span class="dock-tip">${d.text}</span></a>`;
+  }).join("");
+  // phones: one chat button opens the four options
+  const dock = $("#msgDock");
+  dock.insertAdjacentHTML("beforeend", `<button class="dock-toggle" type="button" aria-label="Message me" aria-expanded="false">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3C6.9 3 3 6.6 3 11.2c0 2.5 1.2 4.8 3.2 6.3V21l3-1.6c.9.2 1.8.4 2.8.4 5.1 0 9-3.6 9-8.4S17.1 3 12 3z" fill="currentColor"/></svg>
+    <svg class="x" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>`);
+  const dockToggle = dock.querySelector(".dock-toggle");
+  dockToggle.addEventListener("click", () => {
+    const open = dock.classList.toggle("open");
+    dockToggle.setAttribute("aria-expanded", open);
+  });
+  document.addEventListener("click", (e) => {
+    if (!dock.contains(e.target)) { dock.classList.remove("open"); dockToggle.setAttribute("aria-expanded", "false"); }
+  });
+  // step aside at the footer, where the same links are listed
+  if ("IntersectionObserver" in window) {
+    new IntersectionObserver(([en]) => dock.classList.toggle("at-footer", en.isIntersecting), { threshold: 0.15 })
+      .observe($(".footer"));
+  }
   $("#year").textContent = new Date().getFullYear();
 
   /* ================= OPENING FILM ================= */
@@ -725,16 +753,6 @@
         yPercent: 105, rotate: 2, duration: 1.3, ease: "power4.out",
         scrollTrigger: { trigger: h, start: "top 88%", once: true },
       });
-    });
-
-    // ---- footer RAS logo rises in, the words follow ----
-    gsap.fromTo(".footer-logo", { yPercent: 25, opacity: 0 }, {
-      yPercent: 0, opacity: 1, duration: 1.4, ease: "power4.out",
-      scrollTrigger: { trigger: ".footer-mark", start: "top 95%", once: true },
-    });
-    gsap.fromTo(".footer-logo-sub", { y: 16, opacity: 0, letterSpacing: "0.2em" }, {
-      y: 0, opacity: 1, letterSpacing: "0.62em", duration: 1.6, delay: 0.25, ease: "power3.out",
-      scrollTrigger: { trigger: ".footer-mark", start: "top 95%", once: true },
     });
 
     if (finePointer) {
