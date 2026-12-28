@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "initialization": "module",
+  "canvases": [
+    {
+      "id": "ralph-project-artifacts",
+      "displayName": "Project Artifacts",
+      "description": "Browse project files and manage workspace references.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "workspaceRoot": {
+            "type": "string",
+            "description": "Absolute path to the workspace root."
+          }
+        },
+        "additionalProperties": false
+      },
+      "actions": [
+        {
+          "name": "refresh",
+          "description": "Refresh the workspace file inventory."
+        },
+        {
+          "name": "add_reference",
+          "description": "Add a file or URL reference.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+              "value": { "type": "string", "minLength": 1, "maxLength": 2048 },
+              "kind": { "type": "string", "enum": ["file", "url"] }
+            },
+            "required": ["title", "value"],
+            "additionalProperties": false
+          }
+        },
+        {
+          "name": "remove_reference",
+          "description": "Remove a saved reference.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "id": { "type": "string", "minLength": 1, "maxLength": 100 }
+            },
+            "required": ["id"],
+            "additionalProperties": false
+          }
+        }
+      ]
+    }
+  ]
+}

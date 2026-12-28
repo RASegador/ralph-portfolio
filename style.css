@@ -46,7 +46,7 @@ em { font-style: italic; }
 }
 
 /* ---------------- DUST ---------------- */
-.dust { position: fixed; inset: 0; z-index: 0; width: 100%; height: 100%; pointer-events: none; }
+.smoke-bg { position: fixed; inset: 0; z-index: 0; width: 100%; height: 100%; pointer-events: none; }
 main, .footer { position: relative; z-index: 1; }
 
 /* ---------------- BUTTONS ---------------- */
@@ -1075,3 +1075,12 @@ html.film-on .msg-dock { display: none; }
   .msg-dock.open .dock-toggle .x { opacity: 1; transform: none; }
 }
 @media (prefers-reduced-motion: reduce) { .msg-dock, .dock-btn, .dock-tip { transition: none; } }
+
+/* ---------- smoke transition layer (smoke.js) ---------- */
+.smoke-fx { position: fixed; inset: 0; z-index: 55; width: 100%; height: 100%; pointer-events: none; visibility: hidden; }
+/* stand-in when the browser has no WebGL */
+.smoke-veil {
+  position: fixed; inset: 0; z-index: 55; pointer-events: none; opacity: 0;
+  background: radial-gradient(120% 90% at 50% 60%, #3a4356 0%, #1a2030 45%, #070a12 100%);
+}
+.aura { opacity: .45; }
