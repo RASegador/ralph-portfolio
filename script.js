@@ -574,7 +574,7 @@
           { x: () => M.B[i].x, y: () => M.B[i].y, scale: () => M.kB, duration: 1.1, ease: "power3.inOut", immediateRender: true }, t0 + 0.4);
         tl.to(m, { x: () => M.C[i].x, y: () => M.C[i].y, scale: () => M.kC, duration: 1.1, ease: "power3.inOut" }, t0 + 2.0);
       });
-      tl.fromTo(movers, { color: "#ffffff", textShadow: "0 0 0px rgba(209,25,63,0), 0 0 0px rgba(255,92,112,0)" }, { color: "#d1193f", textShadow: "0 0 60px rgba(209,25,63,.55), 0 0 18px rgba(255,92,112,.45)", duration: 0.7 }, t0 + 0.7);
+      tl.fromTo(movers, { color: "#ffffff", textShadow: "0 0 0px rgba(239,29,69,0), 0 0 0px rgba(255,106,127,0)" }, { color: "#ef1d45", textShadow: "0 0 60px rgba(239,29,69,.55), 0 0 18px rgba(255,106,127,.45)", duration: 0.7 }, t0 + 0.7);
       // the rest of each word unrolls beside its initial
       tl.fromTo("#rasFinal .rw", { clipPath: "inset(0 100% 0 0)", x: -20 },
         { clipPath: "inset(0 0% 0 0)", x: 0, duration: 0.9, stagger: 0.18, ease: "power2.out" }, t0 + 2.95);
