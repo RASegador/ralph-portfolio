@@ -567,7 +567,7 @@
         opacity: 0, y: () => rnd(60, 170), rotation: () => rnd(-28, 28), filter: "blur(6px)",
         duration: 0.8, ease: "power2.in", stagger: { each: 0.025, from: "random" },
       }, t0);
-      // the three initials take over as movers, light up silver and gather into RAS
+      // the three initials take over as movers, light up crimson and gather into RAS
       tl.set("#rasName .ras-l.ini .ras-li", { opacity: 0 }, t0 + 0.3);
       tl.set(movers, { opacity: 1 }, t0 + 0.3);
       movers.forEach((m, i) => {
@@ -575,7 +575,7 @@
           { x: () => M.B[i].x, y: () => M.B[i].y, scale: () => M.kB, duration: 1.1, ease: "power3.inOut", immediateRender: true }, t0 + 0.4);
         tl.to(m, { x: () => M.C[i].x, y: () => M.C[i].y, scale: () => M.kC, duration: 1.1, ease: "power3.inOut" }, t0 + 2.0);
       });
-      tl.fromTo(movers, { color: "#ffffff", textShadow: "0 0 0px rgba(205,210,218,0), 0 0 0px rgba(235,238,242,0)" }, { color: "#d4d8de", textShadow: "0 0 60px rgba(205,210,218,.55), 0 0 18px rgba(235,238,242,.45)", duration: 0.7 }, t0 + 0.7);
+      tl.fromTo(movers, { color: "#ffffff", textShadow: "0 0 0px rgba(184,33,63,0), 0 0 0px rgba(223,127,143,0)" }, { color: "#b8213f", textShadow: "0 0 60px rgba(184,33,63,.55), 0 0 18px rgba(223,127,143,.45)", duration: 0.7 }, t0 + 0.7);
       // the rest of each word unrolls beside its initial
       tl.fromTo("#rasFinal .rw", { clipPath: "inset(0 100% 0 0)", x: -20 },
         { clipPath: "inset(0 0% 0 0)", x: 0, duration: 0.9, stagger: 0.18, ease: "power2.out" }, t0 + 2.95);
@@ -612,7 +612,7 @@
       const sameName = twins.length === heroLetters.length;
       gsap.set(twins, { transformOrigin: "0 0" });
 
-      // 1. photo, card and buttons are wiped away from left to right, a silver light riding the edge
+      // 1. photo, card and buttons are wiped away from left to right, a crimson light riding the edge
       tl.fromTo(".hero", { clipPath: "inset(0% 0% 0% 0%)" }, { clipPath: "inset(0% 0% 0% 100%)", duration: 1.4, ease: "power2.inOut" }, 0);
       tl.fromTo(".hero-stage, .hero-card", { x: 0 }, { x: 120, duration: 1.4, ease: "power2.in" }, 0);
       tl.fromTo("#wipeLine", { left: "0%", opacity: 0 }, { left: "100%", opacity: 1, duration: 1.4, ease: "power2.inOut" }, 0);
@@ -831,7 +831,7 @@
         card.addEventListener("pointerleave", () => { rX(0); rY(0); });
       }));
 
-      // ---- big letters turn silver and shimmer under the cursor ----
+      // ---- big letters turn crimson and shimmer under the cursor ----
       const LETTERS = ".nli, .ras-li, .fm-l, .mq-ch";
       const fadeTimers = new WeakMap();
       document.addEventListener("pointerover", (e) => {
