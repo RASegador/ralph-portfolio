@@ -857,12 +857,12 @@
       let last = null;
       const setState = (t) => {
         const field = t.closest && t.closest("input, textarea, select, .player");
-        const view = t.closest && t.closest(".pcard-media, .cx-card.is-front");
+        const view = t.closest && t.closest(".pcard-media, .cv-card.is-front");
         const link = t.closest && t.closest("a, button, summary, label, .svc-card");
         cur.classList.toggle("is-hidden", !!field);
         cur.classList.toggle("is-view", !!view && !field);
         cur.classList.toggle("is-link", !!link && !view && !field);
-        label.textContent = view ? (view.classList.contains("cx-card") ? "Preview" : view.closest(".pcard").querySelector(".pbadge") ? "Private" : "View") : "";
+        label.textContent = view ? (view.classList.contains("cv-card") ? "Preview" : view.closest(".pcard").querySelector(".pbadge") ? "Private" : "View") : "";
       };
       document.addEventListener("pointermove", (e) => {
         last = e; rx(e.clientX); ry(e.clientY); dx(e.clientX); dy(e.clientY); setState(e.target);

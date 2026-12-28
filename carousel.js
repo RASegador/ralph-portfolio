@@ -55,19 +55,14 @@
 
   /* ---------- build ---------- */
   root.innerHTML = `
-    <div class="cx-stage" tabindex="0" role="region" aria-roledescription="carousel" aria-label="More projects: drag or use the arrow keys to turn">
+    <div class="cx-stage" tabindex="0" role="region" aria-roledescription="carousel" aria-label="More projects: drag or use the arrow keys to spin">
       <div class="cx-ring">
         ${CONCEPTS.map((c, i) => `
-          <button type="button" class="cx-card t-${idOf(c)}" data-i="${i}" aria-label="${esc(c.name)}, ${esc(c.category)}">
-            <span class="cx-plate">
-              <span class="cx-tb" aria-hidden="true">${toolbar(c)}</span>
-              <span class="cx-shot"><img src="${c.image}" alt="" loading="lazy" decoding="async" draggable="false"></span>
-              <span class="cx-cap"><em class="cx-cat">${esc(c.category)}</em><strong class="cx-name">${esc(c.name)}</strong></span>
-            </span>
-            <span class="cx-shade" aria-hidden="true"></span>
+          <button type="button" class="cv-card v-${idOf(c)}" data-i="${i}" aria-label="${esc(c.name)}, ${esc(c.category)}: open the full page">
+            <span class="cv-img"><img src="${c.image}" alt="" loading="lazy" decoding="async" draggable="false"></span>
+            <span class="cv-cap"><strong class="cv-name">${esc(c.name)}</strong><em class="cv-cat">${esc(c.category)}</em></span>
           </button>`).join("")}
       </div>
-      <div class="cx-floor" aria-hidden="true"></div>
     </div>
 
     <div class="cx-info">
@@ -114,7 +109,7 @@
         <h4 class="cx-iname"></h4>
         <p class="cx-idesc"></p>
         <ul class="cx-ifeat"></ul>
-        <p class="cx-box-note">Scroll the preview to see the whole homepage.</p>
+        <p class="cx-box-note">Scroll the page on the left to see the whole homepage.</p>
         <div class="cx-box-nav">
           <button type="button" class="cx-btn cx-bprev" aria-label="Previous project"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
           <button type="button" class="cx-btn cx-bnext" aria-label="Next project"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
@@ -126,35 +121,42 @@
 
   const stage = root.querySelector(".cx-stage");
   const ring = root.querySelector(".cx-ring");
-  const cards = [...root.querySelectorAll(".cx-card")];
+  const cards = [...root.querySelectorAll(".cv-card")];
   const chips = [...root.querySelectorAll(".cx-chip")];
   const rail = root.querySelector(".cx-rail");
   const thumb = root.querySelector(".cx-track i");
-  const shades = cards.map((c) => c.querySelector(".cx-shade"));
 
-  /* ---------- geometry ---------- */
-  let W = 300, R = 900;
+  /* ---------- layout: a curved "cover-flow" ring ----------
+     pos is the (fractional) index at the front. Each card sits at an offset k from it;
+     the front card is flat and largest, side cards turn inward with their outer edge
+     towards you, and cards further out fade into the back. The ring loops forever. */
+  let mobile = false, W = 290;
+  const KEY = [   // |k| → x (× card width), z (px), turn (deg), opacity
+    [0, 0, 0, 1], [0.8, -150, 38, 1], [1.38, -340, 52, 0.92], [1.8, -560, 60, 0.55], [2.1, -760, 64, 0]
+  ];
+  const lerpKey = (t) => {
+    const i = Math.min(KEY.length - 2, Math.floor(t)), f = Math.min(1, t - i);
+    return KEY[i].map((v, j) => v + (KEY[i + 1][j] - v) * f);
+  };
   const measure = () => {
-    W = cards[0].offsetWidth || 300;
-    R = Math.round((W * 1.16) / (2 * Math.tan(Math.PI / N)));
-    root.style.setProperty("--cx-r", R + "px");
+    mobile = stage.clientWidth < 700;
+    W = cards[0].offsetWidth || 290;
+    ring.style.perspective = (mobile ? 900 : 1400) + "px";
   };
 
   /* ---------- state ---------- */
-  let theta = 0, target = 0;          // ring angle (deg)
-  let front = 0, playing = !reduce, visible = false, hovered = false, open = -1;
-  let dragging = false, lastInput = 0;
-  const norm = (a) => ((a % 360) + 540) % 360 - 180;    // -180..180
-  const indexAt = (t) => ((Math.round(-t / STEP) % N) + N) % N;
-
+  const SPEED = 0.22;                  // cards per second while spinning on its own
+  let pos = 0, target = null, vel = 0;
+  let front = -1, playing = !reduce, visible = false, hovered = false, open = -1;
+  let dragging = false, lastInput = -1e9, railTouched = -1e9;
+  const wrap = (v) => ((v % N) + N) % N;
+  const offset = (i, p) => { let k = wrap(i - p); if (k > N / 2) k -= N; return k; };   // -N/2..N/2
   const goTo = (i, instant) => {
-    // nearest angle that brings card i to the front
-    const want = -i * STEP;
-    target = theta + norm(want - theta);
-    if (instant) theta = target;
-    lastInput = performance.now();
+    target = pos + offset(i, pos);
+    if (instant) { pos = target; target = null; }
+    vel = 0; lastInput = performance.now();
   };
-  const step = (dir) => { target = Math.round(target / STEP) * STEP - dir * STEP; lastInput = performance.now(); };
+  const step = (dir) => goTo(wrap(Math.round(target ?? pos) + dir));
 
   /* ---------- details under the carousel ---------- */
   const fill = (scope, i) => {
@@ -177,96 +179,95 @@
     chips.forEach((c, k) => c.classList.toggle("on", k === i));
     // keep the active chip in view on the rail (without moving the page)
     const ch = chips[i];
-    if (ch && !railDrag) {
+    if (ch && !railDrag && performance.now() - railTouched > 4000) {
       const left = ch.offsetLeft - (rail.clientWidth - ch.offsetWidth) / 2;
       rail.scrollTo({ left, behavior: reduce ? "auto" : "smooth" });
     }
   };
 
   /* ---------- render loop ---------- */
-  const AUTO_HOLD = 2600;               // pause on each card (ms)
-  let lastAuto = performance.now();
+  let last = performance.now(), raf = 0;
   const frame = (now) => {
+    const dt = Math.min(0.05, (now - last) / 1000); last = now;
     if (!dragging) {
-      // automatic rotation: hold, then glide to the next card
-      if (playing && visible && !hovered && open < 0 && now - lastInput > 3200 && now - lastAuto > AUTO_HOLD + 900) {
-        step(1); lastInput = 0; lastAuto = now;
+      if (target !== null) {
+        pos += (target - pos) * (reduce ? 1 : 1 - Math.pow(0.0015, dt));
+        if (Math.abs(target - pos) < 0.002) { pos = target; target = null; }
+      } else if (Math.abs(vel) > 0.02) {
+        pos += vel * dt; vel *= Math.pow(0.05, dt);
+        if (Math.abs(vel) <= 0.02) target = Math.round(pos);
+      } else if (playing && open < 0 && now - lastInput > 2600) {
+        pos += (hovered ? SPEED * 0.25 : SPEED) * dt;     // turns on its own, slower under the mouse
       }
-      theta += (target - theta) * (reduce ? 1 : 0.075);
-      if (Math.abs(target - theta) < 0.01) theta = target;
     }
-    ring.style.transform = `translateZ(${-R}px) rotateY(${theta}deg)`;
+    const reach = mobile ? 2.6 : 3.8;
     for (let i = 0; i < N; i++) {
-      const d = Math.abs(norm(i * STEP + theta));
-      const card = cards[i];
-      const far = d > 100;
-      if (card._far !== far) { card.style.visibility = far ? "hidden" : ""; card._far = far; }
-      if (far) continue;
-      const s = 1 + 0.1 * Math.max(0, 1 - d / STEP);
-      card.style.transform = `rotateY(${i * STEP}deg) translateZ(${R}px) scale(${s.toFixed(4)})`;
-      shades[i].style.opacity = Math.min(0.78, d / 95).toFixed(3);
+      const k = offset(i, pos), ak = Math.abs(k), c = cards[i];
+      if (ak > reach) { if (!c._off) { c.style.visibility = "hidden"; c._off = true; } continue; }
+      if (c._off) { c.style.visibility = ""; c._off = false; }
+      const [x, z, turn, op] = lerpKey(ak);
+      const sg = Math.sign(k);
+      const lift = Math.max(0, 1 - ak) ** 2;                 // front card comes forward a little
+      c.style.transform = `translate(-50%, -50%) translate3d(${(sg * x * W).toFixed(1)}px, 0, ${(z + lift * 40).toFixed(1)}px) rotateY(${(-sg * turn).toFixed(2)}deg)`;
+      c.style.opacity = op.toFixed(3);
+      c.style.zIndex = 100 - Math.round(ak * 10);
     }
-    setFront(indexAt(theta));
-    if (visible || dragging || Math.abs(target - theta) > 0.01) raf = requestAnimationFrame(frame);
+    setFront(wrap(Math.round(pos)));
+    if (visible || dragging || target !== null) raf = requestAnimationFrame(frame);
     else raf = 0;
   };
-  let raf = 0;
-  const kick = () => { if (!raf) raf = requestAnimationFrame(frame); };
+  const kick = () => { if (!raf) { last = performance.now(); raf = requestAnimationFrame(frame); } };
 
   new IntersectionObserver((es) => { visible = es[0].isIntersecting; if (visible) kick(); }, { rootMargin: "80px" }).observe(stage);
   stage.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse") hovered = true; });
   stage.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse") hovered = false; });
 
-  /* ---------- drag to turn (mouse, pen and touch) ---------- */
-  let sx = 0, sy = 0, st = 0, moved = false, pid = null, vx = 0, lx = 0, lt = 0, downCard = null;
+  /* ---------- drag to spin (mouse, pen and touch) ---------- */
+  let sx = 0, sy = 0, sp = 0, moved = false, pid = null, lx = 0, lt = 0, downCard = null, dvel = 0;
+  const perPx = () => 1 / (W * 0.8);                      // one card width of drag = one card
   stage.addEventListener("pointerdown", (e) => {
     if (e.button !== 0) return;
-    pid = e.pointerId; sx = lx = e.clientX; sy = e.clientY; st = theta; lt = performance.now(); vx = 0; moved = false;
-    downCard = e.target.closest(".cx-card");
+    pid = e.pointerId; sx = lx = e.clientX; sy = e.clientY; sp = pos; lt = performance.now(); moved = false; dvel = 0; vel = 0;
+    downCard = e.target.closest(".cv-card");
   });
   window.addEventListener("pointermove", (e) => {
     if (pid !== e.pointerId) return;
     const dx = e.clientX - sx, dy = e.clientY - sy;
     if (!moved) {
       if (Math.abs(dx) < 7) { if (Math.abs(dy) > 10) pid = null; return; }   // vertical: let the page scroll
-      moved = dragging = true; stage.classList.add("is-drag");
+      moved = dragging = true; target = null; stage.classList.add("is-drag");
       try { stage.setPointerCapture(pid); } catch (_) {}
     }
-    const per = STEP / (W * 0.9);                  // one card width ≈ one step
-    theta = target = st + dx * per;
+    pos = sp - dx * perPx();
     const now = performance.now();
-    vx = (e.clientX - lx) / Math.max(1, now - lt); lx = e.clientX; lt = now;
-    lastInput = now; kick();
+    dvel = (-(e.clientX - lx) * perPx()) / Math.max(0.001, (now - lt) / 1000);
+    lx = e.clientX; lt = now; lastInput = now; kick();
   });
   const release = (e) => {
     if (pid !== e.pointerId) return;
     pid = null;
     if (moved) {
       dragging = false; stage.classList.remove("is-drag");
-      const per = STEP / (W * 0.9);
-      const fling = Math.max(-3, Math.min(3, vx)) * 260 * per;     // a little momentum
-      target = Math.round((theta + fling) / STEP) * STEP;
+      vel = performance.now() - lt < 80 ? Math.max(-6, Math.min(6, dvel)) : 0;
+      if (!vel) target = Math.round(pos);
       lastInput = performance.now(); kick();
     } else if (downCard && e.type === "pointerup") {
       const i = +downCard.dataset.i;
-      if (i === front && Math.abs(target - theta) < 1) openBox(i);
-      else { goTo(i); kick(); }
+      if (i === front) openBox(i); else goTo(i);
+      kick();
     }
     downCard = null;
   };
   window.addEventListener("pointerup", release);
   window.addEventListener("pointercancel", release);
-  // the cards are buttons: block their own click so a drag never counts as a click
-  cards.forEach((c) => c.addEventListener("click", (e) => { if (e.detail !== 0) e.preventDefault(); else { const i = +c.dataset.i; i === front ? openBox(i) : goTo(i); kick(); } }));
+  cards.forEach((c) => c.addEventListener("click", (e) => { if (e.detail === 0) { const i = +c.dataset.i; i === front ? openBox(i) : goTo(i); kick(); } }));
 
-  // sideways trackpad swipe turns the carousel; up/down still scrolls the page
-  let wheelAcc = 0, wheelT = 0;
   stage.addEventListener("wheel", (e) => {
     if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
     e.preventDefault();
-    wheelAcc += e.deltaX;
-    const now = performance.now();
-    if (Math.abs(wheelAcc) > 60 && now - wheelT > 260) { step(wheelAcc > 0 ? 1 : -1); wheelAcc = 0; wheelT = now; kick(); }
+    target = null; pos += e.deltaX * perPx() * 0.5; lastInput = performance.now();
+    clearTimeout(stage._wt); stage._wt = setTimeout(() => { target = Math.round(pos); kick(); }, 140);
+    kick();
   }, { passive: false });
 
   stage.addEventListener("keydown", (e) => {
@@ -282,7 +283,7 @@
     playBtn.setAttribute("aria-label", p ? "Pause rotation" : "Play rotation");
   };
   setPlaying(playing);
-  playBtn.addEventListener("click", () => { setPlaying(!playing); lastInput = 0; lastAuto = 0; kick(); });
+  playBtn.addEventListener("click", () => { setPlaying(!playing); lastInput = -1e9; kick(); });
   root.querySelector(".cx-prev").addEventListener("click", () => { step(-1); kick(); });
   root.querySelector(".cx-next").addEventListener("click", () => { step(1); kick(); });
   root.querySelector(".cx-open").addEventListener("click", () => openBox(front));
@@ -296,6 +297,7 @@
     thumb.style.transform = `translateX(${max > 0 ? (rail.scrollLeft / max) * (1 / w - 1) * 100 : 0}%)`;
   };
   rail.addEventListener("scroll", railBar, { passive: true });
+  ["pointerdown", "wheel", "touchstart"].forEach((ev) => rail.addEventListener(ev, () => { railTouched = performance.now(); }, { passive: true }));
   // mouse users can drag the rail sideways; a short click picks a project
   let rx0 = 0, rs0 = 0, rpid = null, rmoved = false;
   rail.addEventListener("pointerdown", (e) => {
@@ -341,7 +343,12 @@
     open = i;
     box.className = `cx-box is-open t-${idOf(c)}`;
     btb.innerHTML = toolbar(c);
-    bimg.src = c.image; bimg.alt = `${c.name} homepage design preview`;
+    // the small long thumbnail shows at once; the sharp full page swaps in when it has loaded
+    bimg.src = c.image; bimg.alt = `${c.name}: full homepage design`;
+    const full = c.image.replace("img/concepts/", "img/concepts/full/");
+    const hi = new Image(); hi.decoding = "async";
+    hi.onload = () => { if (open === i) bimg.src = full; };
+    hi.src = full;
     view.scrollTop = 0;
     fill(side, i);
   };
