@@ -1138,3 +1138,55 @@ html.has-cursor .film-skip { cursor: none; }
 /* lighter grey for the small text on service cards */
 .svc-card-short { color: #cdbcbf; }
 
+
+/* marquee phrases: letters sit together, with a real word space between words */
+.mq-txt { display: inline-flex; align-items: baseline; white-space: nowrap; }
+.mq-sp { display: inline-block; width: .3em; }
+
+/* ---------- website concepts gallery ---------- */
+.concepts { margin-top: clamp(90px, 14vh, 160px); }
+.concepts-title { font-size: clamp(34px, 4.4vw, 64px); font-weight: 800; letter-spacing: -0.035em; line-height: 1; margin: 0; }
+.concepts-title sup { font-size: .3em; font-weight: 500; color: var(--accent-soft); margin-left: .3em; vertical-align: top; letter-spacing: 0; }
+.concept-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; margin-top: clamp(28px, 4vh, 44px); }
+.ccard {
+  position: relative; display: flex; flex-direction: column; border-radius: 18px; overflow: hidden;
+  background: linear-gradient(170deg, rgba(255,255,255,.045), rgba(255,255,255,.015));
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.07), 0 24px 60px -30px rgba(0,0,0,.9);
+  transition: box-shadow .5s, background .5s;
+}
+.ccard:hover { box-shadow: inset 0 0 0 1px rgba(239,29,69,.45), 0 30px 70px -30px rgba(239,29,69,.35); }
+.ccard-shot { padding: 10px 10px 0; }
+.ccard-bar { display: flex; align-items: center; gap: 6px; padding: 8px 12px; border-radius: 10px 10px 0 0; background: rgba(255,255,255,.06); }
+.ccard-bar i { width: 8px; height: 8px; border-radius: 50%; background: rgba(255,255,255,.22); }
+.ccard-bar i:first-child { background: var(--accent); }
+.ccard-bar span { margin-left: 10px; font-family: var(--mono); font-size: 10.5px; letter-spacing: .04em; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ccard-img { aspect-ratio: 16 / 10; overflow: hidden; border-radius: 0 0 10px 10px; background: #160608; }
+.ccard-img img {
+  display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 0%;
+  transition: object-position 3.2s cubic-bezier(.45,.05,.3,1), transform .6s var(--ease);
+}
+/* hover: the preview scrolls down the page, like browsing it */
+.ccard:hover .ccard-img img { object-position: 50% 100%; transform: scale(1.015); }
+.ccard-body { display: flex; flex-direction: column; gap: 10px; padding: 18px 20px 22px; flex: 1; }
+.ccard-meta { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.ccat { font-family: var(--mono); font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--accent-soft); }
+.cbadge { flex: none; font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; padding: 4px 9px; border-radius: 999px; color: var(--muted); box-shadow: inset 0 0 0 1px rgba(255,255,255,.14); }
+.ccard-name { margin: 0; font-size: clamp(20px, 1.6vw, 24px); font-weight: 800; letter-spacing: -0.02em; }
+.ccard-desc { margin: 0; font-size: 14.5px; line-height: 1.55; color: #cbbdc0; }
+.ccard-feat { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.ccard-feat li { font-size: 12px; padding: 5px 10px; border-radius: 999px; background: rgba(255,255,255,.05); color: #d9cdd0; }
+/* the featured concept spans two columns, image beside the text */
+.ccard-wide { grid-column: span 2; display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); }
+.ccard-wide .ccard-shot { padding: 12px 0 12px 12px; display: flex; flex-direction: column; }
+.ccard-wide .ccard-img { flex: 1; aspect-ratio: auto; min-height: 260px; }
+.ccard-wide .ccard-body { justify-content: center; padding: 28px 30px; }
+.ccard-wide .ccard-name { font-size: clamp(26px, 2.4vw, 36px); }
+@media (max-width: 1100px) { .concept-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 760px) {
+  .concept-grid { grid-template-columns: 1fr; gap: 16px; }
+  .ccard-wide { grid-column: auto; display: flex; }
+  .ccard-wide .ccard-shot { padding: 10px 10px 0; }
+  .ccard-wide .ccard-img { aspect-ratio: 16 / 10; min-height: 0; }
+  .ccard-wide .ccard-body { padding: 18px 20px 22px; }
+}
+@media (prefers-reduced-motion: reduce) { .ccard-img img { transition: none; } }

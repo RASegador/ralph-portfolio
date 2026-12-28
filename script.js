@@ -263,6 +263,24 @@
       </figure>
     </article>`).join("");
 
+  /* ================= WEBSITE CONCEPTS ================= */
+  if (typeof CONCEPTS !== "undefined") {
+    $("#conceptCount").textContent = `(${CONCEPTS.length})`;
+    $("#conceptGrid").innerHTML = CONCEPTS.map((c) => `
+      <article class="ccard reveal${c.featured ? " ccard-wide" : ""}">
+        <div class="ccard-shot">
+          <div class="ccard-bar" aria-hidden="true"><i></i><i></i><i></i><span>${c.name.toLowerCase().replace(/[^a-z0-9]+/g, "")}.concept</span></div>
+          <div class="ccard-img"><img src="${c.image}" alt="${c.name} homepage design preview" loading="lazy" decoding="async"></div>
+        </div>
+        <div class="ccard-body">
+          <div class="ccard-meta"><span class="ccat">${c.category}</span><span class="cbadge">Concept</span></div>
+          <h4 class="ccard-name">${c.name}</h4>
+          <p class="ccard-desc">${c.desc}</p>
+          <ul class="ccard-feat">${c.features.map((f) => `<li>${f}</li>`).join("")}</ul>
+        </div>
+      </article>`).join("");
+  }
+
   /* ================= ABOUT ================= */
   $("#aboutCopy").innerHTML = ABOUT.map((p) => `<p>${p}</p>`).join("");
   $("#nowList").innerHTML = NOW.map((n) => `<li><strong>${n.role}</strong><span>${n.org}</span><em>${n.since}</em></li>`).join("");
@@ -448,8 +466,9 @@
 
   /* ================= MARQUEE ================= */
   const mqRow = (list) => {
-    const chars = (t) => [...t].map((c) => (c === " " ? " " : `<span class="mq-ch">${c}</span>`)).join("");
-    const one = list.map((t) => `<span class="mq-item">${chars(t)}<span class="mq-star">✦</span></span>`).join("");
+    // each letter is its own span (so it can shimmer), kept together inside one phrase so spaces stay
+    const chars = (t) => [...t].map((c) => (c === " " ? '<span class="mq-sp"> </span>' : `<span class="mq-ch">${c}</span>`)).join("");
+    const one = list.map((t) => `<span class="mq-item"><span class="mq-txt">${chars(t)}</span><span class="mq-star">✦</span></span>`).join("");
     return `<div class="mq-set">${one}</div><div class="mq-set" aria-hidden="true">${one}</div>`;
   };
   if (typeof MARQUEE !== "undefined") { $("#mqA").innerHTML = mqRow(MARQUEE.a); $("#mqB").innerHTML = mqRow(MARQUEE.b); }
@@ -461,7 +480,7 @@
   });
 
   // cards that get a glowing border following the mouse
-  $$(".hero-card, .wcard, .brand-card, .trio-item, .fact-group, .inquiry").forEach((el) => el.classList.add("glow"));
+  $$(".hero-card, .wcard, .brand-card, .trio-item, .fact-group, .inquiry, .ccard").forEach((el) => el.classList.add("glow"));
 
   /* ================= RAS SEQUENCE ================= */
   const ras = $("#ras");
@@ -761,7 +780,7 @@
     });
 
     // ---- section titles rise out of a mask ----
-    $$(".sec-title, .services-head h2, .contact-title").forEach((h) => {
+    $$(".sec-title, .services-head h2, .contact-title, .concepts-title").forEach((h) => {
       h.classList.remove("reveal"); h.style.opacity = ""; h.style.transform = "";
       h.innerHTML = `<span class="rise-mask"><span class="rise-inner">${h.innerHTML}</span></span>`;
       gsap.from(h.querySelector(".rise-inner"), {
@@ -812,6 +831,7 @@
       // ---- cards tilt toward wherever the mouse points ----
       const TILT = [
         [".trio-item, .svc-card, .fact-group", 9],
+        [".ccard", 5],
         [".hero-card", 6],
         [".wcard", 3.5],
       ];
