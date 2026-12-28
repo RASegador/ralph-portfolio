@@ -582,56 +582,65 @@
       tl.to({}, { duration: 0.7 });                 // hold the finished brand for a moment
     };
     const introMM = gsap.matchMedia();
-    // ---- the smoke transition: smoke sweeps over the hero from left to right, then rolls on to reveal the full name ----
-    const smokeFx = window.RasSmoke;
-    // two parts, each with its own value: "in" (rising, 0→1) and "out" (clearing, 0→1)
-    const smokeState = { in: 0, out: 0 };
-    const applySmoke = () => smokeFx && smokeFx.cover(smokeState.out > 0 ? 1 + smokeState.out : smokeState.in);
-    const smokeTo = (tl, part, at, dur, ease) => {
-      const st = { v: 0 };
-      tl.fromTo(st, { v: 0 }, { v: 1, duration: dur, ease, immediateRender: false,
-        onUpdate: () => { smokeState[part] = st.v; applySmoke(); } }, at);
-    };
-    if (smokeFx) smokeFx.cover(0);
     introMM.add("(min-width: 861px)", () => {
       const wrap = $("#introWrap");
       wrap.classList.add("layered");
       sizeRas(); measureRas();
       const tl = gsap.timeline({
         defaults: { ease: "none" },
-        scrollTrigger: {
-          trigger: wrap, start: "top top", end: "+=600%", pin: true, scrub: 1, invalidateOnRefresh: true, anticipatePin: 1,
-          onLeaveBack: () => { smokeState.in = 0; smokeState.out = 0; applySmoke(); },
-        },
+        scrollTrigger: { trigger: wrap, start: "top top", end: "+=420%", pin: true, scrub: 1, invalidateOnRefresh: true, anticipatePin: 1 },
       });
-      // 1. thick smoke rolls in from the left and slowly engulfs the whole hero
-      smokeTo(tl, "in", 0, 2.2, "none");
-      tl.fromTo(".hero", { scale: 1 }, { scale: 1.06, duration: 2.2, ease: "power1.in" }, 0);   // the scene drifts closer as it's swallowed
-      // 2. only once the screen is fully covered does the scene change: hero out, full name in
-      tl.fromTo(".hero", { autoAlpha: 1 }, { autoAlpha: 0, duration: 0.001 }, 2.25);
-      tl.fromTo("#rasName .ras-li", { opacity: 0 }, { opacity: 1, duration: 0.001 }, 2.25);
-      // 3. the smoke rolls on to the right, revealing RALPH ANTHONY SEGADOR from the left
-      smokeTo(tl, "out", 2.4, 2.2, "none");
-      tl.fromTo("#rasKicker", { opacity: 0 }, { opacity: 1, duration: 0.5 }, 3.9);
-      breakdown(tl, 4.7);
-      return () => { wrap.classList.remove("layered"); gsap.set([".hero", "#rasName .ras-li"], { clearProps: "all" }); if (smokeFx) smokeFx.cover(0); };
+      // where each hero letter sits compared with its twin in the full name (RALPH stays behind)
+      const twins = $$("#rasName .ras-line:first-child .ras-li");
+      const twinBoxes = $$("#rasName .ras-line:first-child .ras-l");
+      const heroLetters = $$("#heroName .nli");
+      const F = { d: [] };
+      const measureTwins = () => {
+        const base = ras.getBoundingClientRect();
+        const rf = parseFloat(getComputedStyle(ras).getPropertyValue("--rf"));
+        const fh = parseFloat(getComputedStyle(heroName).fontSize);
+        F.d = twinBoxes.map((tb, i) => {
+          const h = heroLetters[i] ? heroLetters[i].getBoundingClientRect() : null;
+          const r = tb.getBoundingClientRect();
+          if (!h) return { x: 0, y: 0, k: 1 };
+          return { x: h.left - r.left, y: (h.top - base.top) - (r.top - base.top) - 0.04 * fh, k: fh / rf };
+        });
+      };
+      measureTwins();
+      ScrollTrigger.addEventListener("refreshInit", measureTwins);
+      const sameName = twins.length === heroLetters.length;
+      gsap.set(twins, { transformOrigin: "0 0" });
+
+      // 1. photo, card and buttons are wiped away from left to right, a crimson light riding the edge
+      tl.fromTo(".hero", { clipPath: "inset(0% 0% 0% 0%)" }, { clipPath: "inset(0% 0% 0% 100%)", duration: 1.4, ease: "power2.inOut" }, 0);
+      tl.fromTo(".hero-stage, .hero-card", { x: 0 }, { x: 120, duration: 1.4, ease: "power2.in" }, 0);
+      tl.fromTo("#wipeLine", { left: "0%", opacity: 0 }, { left: "100%", opacity: 1, duration: 1.4, ease: "power2.inOut" }, 0);
+      tl.to("#wipeLine", { opacity: 0, duration: 0.2 }, 1.25);
+      // 2. RALPH stays behind: its twin takes over the hero letters, then settles into the full name
+      if (sameName) {
+        tl.set("#heroName", { opacity: 0 }, 0.001);
+        tl.fromTo(twins, { opacity: 0 }, { opacity: 1, duration: 0.001 }, 0.001);
+        twins.forEach((t, i) => {
+          tl.fromTo(t, { x: () => F.d[i].x, y: () => F.d[i].y, scale: () => F.d[i].k },
+            { x: 0, y: 0, scale: 1, duration: 1.2, ease: "power3.inOut", immediateRender: true }, 0.3);
+        });
+      } else {
+        tl.fromTo(twins, { yPercent: 70, opacity: 0 }, { yPercent: 0, opacity: 1, duration: 0.6, stagger: 0.03 }, 0.6);
+      }
+      // 3. ANTHONY and SEGADOR rise in underneath
+      tl.fromTo("#rasName .ras-line:not(:first-child) .ras-li", { yPercent: 80, opacity: 0 },
+        { yPercent: 0, opacity: 1, duration: 0.6, stagger: 0.035, ease: "power3.out" }, 1.05);
+      tl.fromTo("#rasKicker", { opacity: 0 }, { opacity: 1, duration: 0.5 }, 1.3);
+      breakdown(tl, 2.1);
+      return () => { wrap.classList.remove("layered"); gsap.set([".hero", ".hero-stage", ".hero-card", "#heroName"], { clearProps: "all" }); ScrollTrigger.removeEventListener("refreshInit", measureTwins); };
     });
     introMM.add("(max-width: 860px)", () => {
-      // phones: the hero scrolls normally; smoke sweeps in as the RAS screen arrives, then rolls on once it's pinned
-      const cover = gsap.timeline({
-        defaults: { ease: "none" },
-        scrollTrigger: { trigger: "#ras", start: "top 95%", end: "top top", scrub: 1, invalidateOnRefresh: true, onLeaveBack: () => { smokeState.in = 0; smokeState.out = 0; applySmoke(); } },
-      });
-      smokeTo(cover, "in", 0, 1, "none");
-      cover.fromTo("#rasName .ras-li", { opacity: 0 }, { opacity: 1, duration: 0.001 }, 0.98);
       const tl = gsap.timeline({
         defaults: { ease: "none" },
-        scrollTrigger: { trigger: "#ras", start: "top top", end: "+=320%", pin: true, scrub: 1, invalidateOnRefresh: true, anticipatePin: 1 },
+        scrollTrigger: { trigger: "#ras", start: "top top", end: "+=300%", pin: true, scrub: 1, invalidateOnRefresh: true, anticipatePin: 1 },
       });
-      smokeTo(tl, "out", 0.001, 1.4, "none");
-      tl.fromTo("#rasKicker", { opacity: 0 }, { opacity: 1, duration: 0.4 }, 1.1);
-      breakdown(tl, 1.6);
-      return () => { if (smokeFx) smokeFx.cover(0); gsap.set("#rasName .ras-li", { clearProps: "all" }); };
+      tl.fromTo("#rasKicker", { opacity: 0 }, { opacity: 1, duration: 0.4 }, 0);
+      breakdown(tl, 0.3);
     });
 
     // ---- statement: words light up as you read ----
