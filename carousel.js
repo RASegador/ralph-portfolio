@@ -1,0 +1,391 @@
+/* =====================================================================
+   "More projects": spinning 3D carousel of website thumbnails.
+   Each thumbnail has its own theme (background, toolbar, frame, type).
+   Clicking never leaves the page: the front card opens a preview,
+   any other card turns the carousel to it.
+   ===================================================================== */
+(() => {
+  const root = document.getElementById("cx");
+  if (!root || typeof CONCEPTS === "undefined") return;
+
+  const N = CONCEPTS.length;
+  const STEP = 360 / N;
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const idOf = (c) => c.image.split("/").pop().replace(/\.\w+$/, "");
+  const esc = (s) => String(s).replace(/[&<>"]/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[m]));
+
+  /* ---------- small icons for the toolbars ---------- */
+  const I = {
+    lock: '<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>',
+    search: '<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="m20 20-4.5-4.5"/></svg>',
+    cart: '<svg viewBox="0 0 24 24"><path d="M3 4h2l2.4 11h10.2L20 8H6.3"/><circle cx="9" cy="19" r="1.4"/><circle cx="17" cy="19" r="1.4"/></svg>',
+    cup: '<svg viewBox="0 0 24 24"><path d="M4 9h12v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5Z"/><path d="M16 10h2a2.5 2.5 0 0 1 0 5h-2"/><path d="M8 3v3M12 3v3"/></svg>',
+    plane: '<svg viewBox="0 0 24 24"><path d="M2 13l20-6-6 14-3-6-6-2Z"/></svg>',
+    cal: '<svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>',
+    scissors: '<svg viewBox="0 0 24 24"><circle cx="6" cy="7" r="2.5"/><circle cx="6" cy="17" r="2.5"/><path d="M8 8.5 20 18M8 15.5 20 6"/></svg>',
+    play: '<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7Z"/></svg>',
+    moon: '<svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></svg>',
+    star: '<svg viewBox="0 0 24 24"><path d="m12 3 2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.5 6.7 19.4l1.2-6L3.4 9.3l6-.7Z"/></svg>',
+    book: '<svg viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2Z"/><path d="M4 19V5"/></svg>',
+    home: '<svg viewBox="0 0 24 24"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/></svg>',
+  };
+
+  /* ---------- one unique toolbar per website ---------- */
+  const slug = (c) => c.name.toLowerCase().replace(/[^a-z0-9]+/g, "");
+  const TOOLBAR = {
+    "flowdesk": (c) => `<i class="tl r"></i><i class="tl y"></i><i class="tl g"></i><span class="url">${I.lock}app.${slug(c)}</span><span class="tabs"><b></b><b></b></span>`,
+    "sizzle-salt": () => `<span class="rec">REC</span><span class="ep">${I.play}EP. 24</span><span class="tc">00:12:48</span>`,
+    "haven-stays": (c) => `<span class="pill">${I.lock}${slug(c)}</span><span class="dots"><i></i><i></i><i></i></span>`,
+    "kape-corner": () => `${I.cup}<span>Menu · Order ahead</span><span class="no">No. 07</span>`,
+    "gadget-bay": () => `<span class="sf">${I.search}<em>Search gadgets…</em></span><span class="cart">${I.cart}<b>3</b></span>`,
+    "islas-travel": () => `<span class="bp">${I.plane}Boarding</span><span class="gate">Gate 07 · Seat 2A</span>`,
+    "northpoint": (c) => `<span class="ico"></span><span class="ttl">${esc(c.name)}</span><span class="wbtn">&#8212;</span><span class="wbtn">&#9633;</span><span class="wbtn x">&#10005;</span>`,
+    "mira-santos": () => `<span>Index</span><span>Work</span><span>Info</span><span class="idx">08 — 17</span>`,
+    "keystone": () => `<i class="rule"></i><span>Keystone ${I.star} Realty</span><i class="rule"></i>`,
+    "snip-style": () => `${I.scissors}<span class="chip">${I.cal}Mon 12</span><span class="chip on">10:30 AM ✓</span>`,
+    "daily-ledger": (c) => `<span class="mast">${esc(c.name)}</span><span class="ed"><em>Morning edition</em><em>Read · Listen</em></span>`,
+    "pulse-fitness": () => `<span class="live">Live class</span><svg class="ecg" viewBox="0 0 120 20" preserveAspectRatio="none"><path d="M0 10h34l5-8 6 16 5-12 4 4h66"/></svg>`,
+    "learnloop": () => `${I.book}<span class="les">Lesson 3 / 8</span><span class="prog"><b></b></span>`,
+    "torque-motors": () => `<svg class="tach" viewBox="0 0 60 30"><path d="M5 28a25 25 0 0 1 50 0"/><path class="ndl" d="M30 28 46 12"/></svg><span>RPM ×1000</span><span class="gear">D</span>`,
+    "neon-nights": () => `<span class="eq"><i></i><i></i><i></i><i></i><i></i></span><span class="np">Now playing</span>`,
+    "bytecraft": (c) => `<span class="pr">~/${slug(c)}</span><span class="cmd">$ deploy --prod</span><span class="cur"></span>`,
+    "maison-lune": () => `${I.moon}<span>Maison Lune</span>`,
+  };
+  const toolbar = (c) => (TOOLBAR[idOf(c)] || ((x) => `<span>${esc(x.name)}</span>`))(c);
+
+  /* ---------- build ---------- */
+  root.innerHTML = `
+    <div class="cx-stage" tabindex="0" role="region" aria-roledescription="carousel" aria-label="More projects: drag or use the arrow keys to turn">
+      <div class="cx-ring">
+        ${CONCEPTS.map((c, i) => `
+          <button type="button" class="cx-card t-${idOf(c)}" data-i="${i}" aria-label="${esc(c.name)}, ${esc(c.category)}">
+            <span class="cx-plate">
+              <span class="cx-tb" aria-hidden="true">${toolbar(c)}</span>
+              <span class="cx-shot"><img src="${c.image}" alt="" loading="lazy" decoding="async" draggable="false"></span>
+              <span class="cx-cap"><em class="cx-cat">${esc(c.category)}</em><strong class="cx-name">${esc(c.name)}</strong></span>
+            </span>
+            <span class="cx-shade" aria-hidden="true"></span>
+          </button>`).join("")}
+      </div>
+      <div class="cx-floor" aria-hidden="true"></div>
+    </div>
+
+    <div class="cx-info">
+      <div class="cx-detail" aria-live="polite">
+        <div class="cx-meta"><span class="cx-num"></span><span class="cx-icat"></span><span class="cx-badge"></span></div>
+        <h4 class="cx-iname"></h4>
+        <p class="cx-idesc"></p>
+        <ul class="cx-ifeat"></ul>
+      </div>
+      <div class="cx-ctrl">
+        <button type="button" class="cx-btn cx-prev" aria-label="Previous project"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+        <button type="button" class="cx-btn cx-play" aria-label="Pause rotation"><svg class="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg><svg class="i-play" viewBox="0 0 24 24"><path d="M8 5v14l11-7Z"/></svg></button>
+        <button type="button" class="cx-btn cx-next" aria-label="Next project"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+        <button type="button" class="cx-open">Preview</button>
+      </div>
+    </div>
+
+    <div class="cx-rail-wrap">
+      <div class="cx-rail" tabindex="0" aria-label="All projects">
+        ${CONCEPTS.map((c, i) => `
+          <button type="button" class="cx-chip t-${idOf(c)}" data-i="${i}">
+            <span class="cx-chip-img"><img src="${c.image}" alt="" loading="lazy" decoding="async" draggable="false"></span>
+            <span class="cx-chip-txt"><b>${esc(c.name)}</b><em>${esc(c.category)}</em></span>
+          </button>`).join("")}
+      </div>
+      <div class="cx-track"><i></i></div>
+    </div>`;
+
+  // preview window (kept inside the page, never a link)
+  const box = document.createElement("div");
+  box.className = "cx-box";
+  box.setAttribute("role", "dialog");
+  box.setAttribute("aria-modal", "true");
+  box.setAttribute("aria-label", "Project preview");
+  box.innerHTML = `
+    <div class="cx-box-bg"></div>
+    <div class="cx-box-panel">
+      <div class="cx-box-win">
+        <div class="cx-tb cx-box-tb" aria-hidden="true"></div>
+        <div class="cx-box-view"><img alt=""></div>
+      </div>
+      <aside class="cx-box-side">
+        <div class="cx-meta"><span class="cx-num"></span><span class="cx-icat"></span><span class="cx-badge"></span></div>
+        <h4 class="cx-iname"></h4>
+        <p class="cx-idesc"></p>
+        <ul class="cx-ifeat"></ul>
+        <p class="cx-box-note">Scroll the preview to see the whole homepage.</p>
+        <div class="cx-box-nav">
+          <button type="button" class="cx-btn cx-bprev" aria-label="Previous project"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+          <button type="button" class="cx-btn cx-bnext" aria-label="Next project"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+        </div>
+      </aside>
+      <button type="button" class="cx-close" aria-label="Close preview"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    </div>`;
+  document.body.appendChild(box);
+
+  const stage = root.querySelector(".cx-stage");
+  const ring = root.querySelector(".cx-ring");
+  const cards = [...root.querySelectorAll(".cx-card")];
+  const chips = [...root.querySelectorAll(".cx-chip")];
+  const rail = root.querySelector(".cx-rail");
+  const thumb = root.querySelector(".cx-track i");
+  const shades = cards.map((c) => c.querySelector(".cx-shade"));
+
+  /* ---------- geometry ---------- */
+  let W = 300, R = 900;
+  const measure = () => {
+    W = cards[0].offsetWidth || 300;
+    R = Math.round((W * 1.16) / (2 * Math.tan(Math.PI / N)));
+    root.style.setProperty("--cx-r", R + "px");
+  };
+
+  /* ---------- state ---------- */
+  let theta = 0, target = 0;          // ring angle (deg)
+  let front = 0, playing = !reduce, visible = false, hovered = false, open = -1;
+  let dragging = false, lastInput = 0;
+  const norm = (a) => ((a % 360) + 540) % 360 - 180;    // -180..180
+  const indexAt = (t) => ((Math.round(-t / STEP) % N) + N) % N;
+
+  const goTo = (i, instant) => {
+    // nearest angle that brings card i to the front
+    const want = -i * STEP;
+    target = theta + norm(want - theta);
+    if (instant) theta = target;
+    lastInput = performance.now();
+  };
+  const step = (dir) => { target = Math.round(target / STEP) * STEP - dir * STEP; lastInput = performance.now(); };
+
+  /* ---------- details under the carousel ---------- */
+  const fill = (scope, i) => {
+    const c = CONCEPTS[i];
+    scope.querySelector(".cx-num").textContent = `${String(i + 1).padStart(2, "0")} / ${N}`;
+    scope.querySelector(".cx-icat").textContent = c.category;
+    const b = scope.querySelector(".cx-badge");
+    b.textContent = c.status || ""; b.hidden = !c.status;
+    scope.querySelector(".cx-iname").textContent = c.name;
+    scope.querySelector(".cx-idesc").textContent = c.desc;
+    scope.querySelector(".cx-ifeat").innerHTML = c.features.map((f) => `<li>${esc(f)}</li>`).join("");
+  };
+  const detail = root.querySelector(".cx-detail");
+  const setFront = (i) => {
+    if (i === front && detail.dataset.ready) return;
+    front = i; detail.dataset.ready = 1;
+    detail.classList.remove("swap"); void detail.offsetWidth; detail.classList.add("swap");
+    fill(detail, i);
+    cards.forEach((c, k) => c.classList.toggle("is-front", k === i));
+    chips.forEach((c, k) => c.classList.toggle("on", k === i));
+    // keep the active chip in view on the rail (without moving the page)
+    const ch = chips[i];
+    if (ch && !railDrag) {
+      const left = ch.offsetLeft - (rail.clientWidth - ch.offsetWidth) / 2;
+      rail.scrollTo({ left, behavior: reduce ? "auto" : "smooth" });
+    }
+  };
+
+  /* ---------- render loop ---------- */
+  const AUTO_HOLD = 2600;               // pause on each card (ms)
+  let lastAuto = performance.now();
+  const frame = (now) => {
+    if (!dragging) {
+      // automatic rotation: hold, then glide to the next card
+      if (playing && visible && !hovered && open < 0 && now - lastInput > 3200 && now - lastAuto > AUTO_HOLD + 900) {
+        step(1); lastInput = 0; lastAuto = now;
+      }
+      theta += (target - theta) * (reduce ? 1 : 0.075);
+      if (Math.abs(target - theta) < 0.01) theta = target;
+    }
+    ring.style.transform = `translateZ(${-R}px) rotateY(${theta}deg)`;
+    for (let i = 0; i < N; i++) {
+      const d = Math.abs(norm(i * STEP + theta));
+      const card = cards[i];
+      const far = d > 100;
+      if (card._far !== far) { card.style.visibility = far ? "hidden" : ""; card._far = far; }
+      if (far) continue;
+      const s = 1 + 0.1 * Math.max(0, 1 - d / STEP);
+      card.style.transform = `rotateY(${i * STEP}deg) translateZ(${R}px) scale(${s.toFixed(4)})`;
+      shades[i].style.opacity = Math.min(0.78, d / 95).toFixed(3);
+    }
+    setFront(indexAt(theta));
+    if (visible || dragging || Math.abs(target - theta) > 0.01) raf = requestAnimationFrame(frame);
+    else raf = 0;
+  };
+  let raf = 0;
+  const kick = () => { if (!raf) raf = requestAnimationFrame(frame); };
+
+  new IntersectionObserver((es) => { visible = es[0].isIntersecting; if (visible) kick(); }, { rootMargin: "80px" }).observe(stage);
+  stage.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse") hovered = true; });
+  stage.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse") hovered = false; });
+
+  /* ---------- drag to turn (mouse, pen and touch) ---------- */
+  let sx = 0, sy = 0, st = 0, moved = false, pid = null, vx = 0, lx = 0, lt = 0, downCard = null;
+  stage.addEventListener("pointerdown", (e) => {
+    if (e.button !== 0) return;
+    pid = e.pointerId; sx = lx = e.clientX; sy = e.clientY; st = theta; lt = performance.now(); vx = 0; moved = false;
+    downCard = e.target.closest(".cx-card");
+  });
+  window.addEventListener("pointermove", (e) => {
+    if (pid !== e.pointerId) return;
+    const dx = e.clientX - sx, dy = e.clientY - sy;
+    if (!moved) {
+      if (Math.abs(dx) < 7) { if (Math.abs(dy) > 10) pid = null; return; }   // vertical: let the page scroll
+      moved = dragging = true; stage.classList.add("is-drag");
+      try { stage.setPointerCapture(pid); } catch (_) {}
+    }
+    const per = STEP / (W * 0.9);                  // one card width ≈ one step
+    theta = target = st + dx * per;
+    const now = performance.now();
+    vx = (e.clientX - lx) / Math.max(1, now - lt); lx = e.clientX; lt = now;
+    lastInput = now; kick();
+  });
+  const release = (e) => {
+    if (pid !== e.pointerId) return;
+    pid = null;
+    if (moved) {
+      dragging = false; stage.classList.remove("is-drag");
+      const per = STEP / (W * 0.9);
+      const fling = Math.max(-3, Math.min(3, vx)) * 260 * per;     // a little momentum
+      target = Math.round((theta + fling) / STEP) * STEP;
+      lastInput = performance.now(); kick();
+    } else if (downCard && e.type === "pointerup") {
+      const i = +downCard.dataset.i;
+      if (i === front && Math.abs(target - theta) < 1) openBox(i);
+      else { goTo(i); kick(); }
+    }
+    downCard = null;
+  };
+  window.addEventListener("pointerup", release);
+  window.addEventListener("pointercancel", release);
+  // the cards are buttons: block their own click so a drag never counts as a click
+  cards.forEach((c) => c.addEventListener("click", (e) => { if (e.detail !== 0) e.preventDefault(); else { const i = +c.dataset.i; i === front ? openBox(i) : goTo(i); kick(); } }));
+
+  // sideways trackpad swipe turns the carousel; up/down still scrolls the page
+  let wheelAcc = 0, wheelT = 0;
+  stage.addEventListener("wheel", (e) => {
+    if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
+    e.preventDefault();
+    wheelAcc += e.deltaX;
+    const now = performance.now();
+    if (Math.abs(wheelAcc) > 60 && now - wheelT > 260) { step(wheelAcc > 0 ? 1 : -1); wheelAcc = 0; wheelT = now; kick(); }
+  }, { passive: false });
+
+  stage.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowRight") { step(1); kick(); e.preventDefault(); }
+    else if (e.key === "ArrowLeft") { step(-1); kick(); e.preventDefault(); }
+    else if (e.key === "Enter" || e.key === " ") { if (e.target === stage) { openBox(front); e.preventDefault(); } }
+  });
+
+  /* ---------- controls ---------- */
+  const playBtn = root.querySelector(".cx-play");
+  const setPlaying = (p) => {
+    playing = p; playBtn.classList.toggle("paused", !p);
+    playBtn.setAttribute("aria-label", p ? "Pause rotation" : "Play rotation");
+  };
+  setPlaying(playing);
+  playBtn.addEventListener("click", () => { setPlaying(!playing); lastInput = 0; lastAuto = 0; kick(); });
+  root.querySelector(".cx-prev").addEventListener("click", () => { step(-1); kick(); });
+  root.querySelector(".cx-next").addEventListener("click", () => { step(1); kick(); });
+  root.querySelector(".cx-open").addEventListener("click", () => openBox(front));
+
+  /* ---------- rail: scroll through the whole collection ---------- */
+  let railDrag = false;
+  const railBar = () => {
+    const max = rail.scrollWidth - rail.clientWidth;
+    const w = rail.clientWidth / rail.scrollWidth;
+    thumb.style.width = (w * 100).toFixed(2) + "%";
+    thumb.style.transform = `translateX(${max > 0 ? (rail.scrollLeft / max) * (1 / w - 1) * 100 : 0}%)`;
+  };
+  rail.addEventListener("scroll", railBar, { passive: true });
+  // mouse users can drag the rail sideways; a short click picks a project
+  let rx0 = 0, rs0 = 0, rpid = null, rmoved = false;
+  rail.addEventListener("pointerdown", (e) => {
+    if (e.pointerType !== "mouse" || e.button !== 0) return;
+    rpid = e.pointerId; rx0 = e.clientX; rs0 = rail.scrollLeft; rmoved = false;
+  });
+  rail.addEventListener("pointermove", (e) => {
+    if (rpid !== e.pointerId) return;
+    const dx = e.clientX - rx0;
+    if (!rmoved && Math.abs(dx) < 6) return;
+    if (!rmoved) { rmoved = railDrag = true; rail.classList.add("is-drag"); rail.setPointerCapture(rpid); }
+    rail.scrollLeft = rs0 - dx;
+  });
+  const rup = (e) => {
+    if (rpid !== e.pointerId) return;
+    rpid = null; rail.classList.remove("is-drag");
+    setTimeout(() => { railDrag = false; }, 0);
+  };
+  rail.addEventListener("pointerup", rup);
+  rail.addEventListener("pointercancel", rup);
+  // vertical wheel over the rail scrolls it sideways once it can move, then hands back to the page
+  rail.addEventListener("wheel", (e) => {
+    if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+    const max = rail.scrollWidth - rail.clientWidth;
+    const goingOn = (e.deltaY > 0 && rail.scrollLeft < max - 1) || (e.deltaY < 0 && rail.scrollLeft > 1);
+    if (!goingOn || !e.shiftKey) return;
+    e.preventDefault(); rail.scrollLeft += e.deltaY;
+  }, { passive: false });
+  chips.forEach((c) => c.addEventListener("click", (e) => {
+    if (rmoved) { e.preventDefault(); rmoved = false; return; }
+    goTo(+c.dataset.i); kick();
+    stage.scrollIntoView({ block: "nearest", behavior: reduce ? "auto" : "smooth" });
+  }));
+
+  /* ---------- preview window ---------- */
+  const view = box.querySelector(".cx-box-view");
+  const bimg = view.querySelector("img");
+  const btb = box.querySelector(".cx-box-tb");
+  const side = box.querySelector(".cx-box-side");
+  let lastFocus = null;
+  const showIn = (i) => {
+    const c = CONCEPTS[i];
+    open = i;
+    box.className = `cx-box is-open t-${idOf(c)}`;
+    btb.innerHTML = toolbar(c);
+    bimg.src = c.image; bimg.alt = `${c.name} homepage design preview`;
+    view.scrollTop = 0;
+    fill(side, i);
+  };
+  function openBox(i) {
+    lastFocus = document.activeElement;
+    showIn(i);
+    goTo(i);
+    document.documentElement.classList.add("cx-lock");
+    window.__lenis && window.__lenis.stop();
+    requestAnimationFrame(() => box.querySelector(".cx-close").focus({ preventScroll: true }));
+    kick();
+  }
+  const closeBox = () => {
+    if (open < 0) return;
+    open = -1;
+    box.classList.remove("is-open");
+    document.documentElement.classList.remove("cx-lock");
+    window.__lenis && window.__lenis.start();
+    lastInput = performance.now();
+    if (lastFocus) lastFocus.focus({ preventScroll: true });
+  };
+  const move = (dir) => { const i = (open + dir + N) % N; showIn(i); goTo(i); kick(); };
+  box.querySelector(".cx-close").addEventListener("click", closeBox);
+  box.querySelector(".cx-box-bg").addEventListener("click", closeBox);
+  box.querySelector(".cx-bprev").addEventListener("click", () => move(-1));
+  box.querySelector(".cx-bnext").addEventListener("click", () => move(1));
+  document.addEventListener("keydown", (e) => {
+    if (open < 0) return;
+    if (e.key === "Escape") closeBox();
+    else if (e.key === "ArrowRight") move(1);
+    else if (e.key === "ArrowLeft") move(-1);
+    else if (e.key === "Tab") {      // keep keyboard focus inside the preview
+      const f = [...box.querySelectorAll("button")];
+      const a = f.indexOf(document.activeElement);
+      if (e.shiftKey && a <= 0) { f[f.length - 1].focus(); e.preventDefault(); }
+      else if (!e.shiftKey && a === f.length - 1) { f[0].focus(); e.preventDefault(); }
+    }
+  });
+  // the preview's own scroll wheel shouldn't move the page behind it
+  view.addEventListener("wheel", (e) => e.stopPropagation(), { passive: true });
+
+  /* ---------- start ---------- */
+  measure(); railBar();
+  window.addEventListener("resize", () => { measure(); railBar(); kick(); });
+  goTo(0, true);
+  kick();
+})();

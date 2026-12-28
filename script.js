@@ -260,23 +260,7 @@
       </div>
     </article>`).join("");
 
-  /* ================= WEBSITE CONCEPTS ================= */
-  if (typeof CONCEPTS !== "undefined") {
-    $("#conceptGrid").innerHTML = CONCEPTS.map((c) => `
-      <article class="ccard reveal${c.featured ? " ccard-wide" : ""}">
-        <div class="ccard-shot">
-          <div class="ccard-bar" aria-hidden="true"><i></i><i></i><i></i><span>${c.name.toLowerCase().replace(/[^a-z0-9]+/g, "")}</span></div>
-          <div class="ccard-img"><img src="${c.image}" alt="${c.name} homepage design preview" loading="lazy" decoding="async"></div>
-        </div>
-        <div class="ccard-body">
-          <div class="ccard-meta"><span class="ccat">${c.category}</span>${c.status ? `<span class="cbadge">${c.status}</span>` : ""}</div>
-          <h4 class="ccard-name">${c.name}</h4>
-          <p class="ccard-desc">${c.desc}</p>
-          <ul class="ccard-feat">${c.features.map((f) => `<li>${f}</li>`).join("")}</ul>
-          ${c.link ? `<a class="btn-light ccard-link" href="${c.link}" target="_blank" rel="noopener">View project</a>` : ""}
-        </div>
-      </article>`).join("");
-  }
+  /* "More projects" carousel lives in carousel.js */
 
   /* ================= ABOUT ================= */
   $("#aboutCopy").innerHTML = ABOUT.map((p) => `<p>${p}</p>`).join("");
@@ -538,6 +522,7 @@
   if (window.Lenis) {
     lenis = new Lenis({ lerp: 0.085, smoothWheel: true, wheelMultiplier: 0.9 });
     lenis.on("scroll", ScrollTrigger.update);
+    window.__lenis = lenis;   // carousel.js pauses it while a preview is open
     gsap.ticker.add((time) => lenis.raf(time * 1000));
     gsap.ticker.lagSmoothing(0);
   }
@@ -872,12 +857,12 @@
       let last = null;
       const setState = (t) => {
         const field = t.closest && t.closest("input, textarea, select, .player");
-        const view = t.closest && t.closest(".pcard-media");
+        const view = t.closest && t.closest(".pcard-media, .cx-card.is-front");
         const link = t.closest && t.closest("a, button, summary, label, .svc-card");
         cur.classList.toggle("is-hidden", !!field);
         cur.classList.toggle("is-view", !!view && !field);
         cur.classList.toggle("is-link", !!link && !view && !field);
-        label.textContent = view ? (view.closest(".pcard").querySelector(".pbadge") ? "Private" : "View") : "";
+        label.textContent = view ? (view.classList.contains("cx-card") ? "Preview" : view.closest(".pcard").querySelector(".pbadge") ? "Private" : "View") : "";
       };
       document.addEventListener("pointermove", (e) => {
         last = e; rx(e.clientX); ry(e.clientY); dx(e.clientX); dy(e.clientY); setState(e.target);
