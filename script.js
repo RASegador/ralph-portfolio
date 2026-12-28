@@ -239,7 +239,7 @@
 
   /* ================= WORK ================= */
   const total = String(PROJECTS.length).padStart(2, "0");
-  $("#workCount").textContent = `(${PROJECTS.length})`;
+  $("#workCount").textContent = `(${PROJECTS.length + (typeof CONCEPTS !== "undefined" ? CONCEPTS.length : 0)})`;
   $("#workStack").innerHTML = PROJECTS.map((p, i) => `
     <article class="wcard">
       <div class="wcard-info">
@@ -265,18 +265,18 @@
 
   /* ================= WEBSITE CONCEPTS ================= */
   if (typeof CONCEPTS !== "undefined") {
-    $("#conceptCount").textContent = `(${CONCEPTS.length})`;
     $("#conceptGrid").innerHTML = CONCEPTS.map((c) => `
       <article class="ccard reveal${c.featured ? " ccard-wide" : ""}">
         <div class="ccard-shot">
-          <div class="ccard-bar" aria-hidden="true"><i></i><i></i><i></i><span>${c.name.toLowerCase().replace(/[^a-z0-9]+/g, "")}.concept</span></div>
+          <div class="ccard-bar" aria-hidden="true"><i></i><i></i><i></i><span>${c.name.toLowerCase().replace(/[^a-z0-9]+/g, "")}</span></div>
           <div class="ccard-img"><img src="${c.image}" alt="${c.name} homepage design preview" loading="lazy" decoding="async"></div>
         </div>
         <div class="ccard-body">
-          <div class="ccard-meta"><span class="ccat">${c.category}</span><span class="cbadge">Concept</span></div>
+          <div class="ccard-meta"><span class="ccat">${c.category}</span>${c.status ? `<span class="cbadge">${c.status}</span>` : ""}</div>
           <h4 class="ccard-name">${c.name}</h4>
           <p class="ccard-desc">${c.desc}</p>
           <ul class="ccard-feat">${c.features.map((f) => `<li>${f}</li>`).join("")}</ul>
+          ${c.link ? `<a class="btn-light ccard-link" href="${c.link}" target="_blank" rel="noopener">View project</a>` : ""}
         </div>
       </article>`).join("");
   }
@@ -780,7 +780,7 @@
     });
 
     // ---- section titles rise out of a mask ----
-    $$(".sec-title, .services-head h2, .contact-title, .concepts-title").forEach((h) => {
+    $$(".sec-title, .services-head h2, .contact-title").forEach((h) => {
       h.classList.remove("reveal"); h.style.opacity = ""; h.style.transform = "";
       h.innerHTML = `<span class="rise-mask"><span class="rise-inner">${h.innerHTML}</span></span>`;
       gsap.from(h.querySelector(".rise-inner"), {
