@@ -240,27 +240,24 @@
   /* ================= WORK ================= */
   const total = String(PROJECTS.length).padStart(2, "0");
   $("#workCount").textContent = `(${PROJECTS.length + (typeof CONCEPTS !== "undefined" ? CONCEPTS.length : 0)})`;
-  $("#workStack").innerHTML = PROJECTS.map((p, i) => `
-    <article class="wcard">
-      <div class="wcard-info">
-        <div class="wcard-top"><span>${String(i + 1).padStart(2, "0")} / ${total}</span><span>${p.label}</span></div>
-        <div class="wcard-main">
-          <h3 class="wcard-name">${p.name}</h3>
-          <p class="wcard-sub">${p.sub}</p>
-          <p class="wcard-desc">${p.desc}</p>
-          <ul class="wcard-tags">${p.features.slice(0, 4).map((f) => `<li>${f}</li>`).join("")}</ul>
-          <p class="wcard-tech"><b>${p.tech.join(" · ")}</b> — ${p.platforms}</p>
-        </div>
-        <div class="wcard-foot">
-          <div class="wcard-metric"><b>${p.metric}</b><span>${p.metricLabel}</span></div>
-          ${p.link
-            ? `<a class="btn-light" href="${p.link}" target="_blank" rel="noopener">View project</a>`
-            : `<span class="wcard-private">${ICON.lock} Private client</span>`}
+  // main projects: same compact card as "More projects", with a live link or a Private badge
+  $("#workStack").innerHTML = PROJECTS.map((p) => `
+    <article class="ccard pcard reveal">
+      <div class="ccard-shot">
+        <div class="ccard-bar" aria-hidden="true"><i></i><i></i><i></i><span>${p.link ? p.link.replace(/^https?:\/\//, "").replace(/\/$/, "") : p.name.toLowerCase().replace(/[^a-z0-9]+/g, "")}</span></div>
+        <div class="ccard-img pcard-media"><img src="${p.image}" alt="${p.name} screenshot" loading="lazy" decoding="async"${p.imagePos ? ` style="object-position:${p.imagePos}"` : ""}></div>
+      </div>
+      <div class="ccard-body">
+        <div class="ccard-meta"><span class="ccat">${p.label}</span>${p.private ? `<span class="cbadge pbadge">${ICON.lock} Private</span>` : ""}</div>
+        <h4 class="ccard-name">${p.name}</h4>
+        <p class="ccard-desc">${p.desc}</p>
+        <ul class="ccard-feat">${p.features.slice(0, 4).map((f) => `<li>${f}</li>`).join("")}</ul>
+        <p class="pcard-tech"><b>${p.tech.join(" · ")}</b> · ${p.platforms}</p>
+        <div class="pcard-foot">
+          <div class="pcard-metric"><b>${p.metric}</b><span>${p.metricLabel}</span></div>
+          ${p.link ? `<a class="btn-light" href="${p.link}" target="_blank" rel="noopener">View project</a>` : ""}
         </div>
       </div>
-      <figure class="wcard-media" style="margin:0">
-        <img src="${p.image}" alt="${p.name} screenshot" loading="lazy" decoding="async"${p.imagePos ? ` style="object-position:${p.imagePos}"` : ' style="object-position:top center"'}>
-      </figure>
     </article>`).join("");
 
   /* ================= WEBSITE CONCEPTS ================= */
@@ -474,13 +471,13 @@
   if (typeof MARQUEE !== "undefined") { $("#mqA").innerHTML = mqRow(MARQUEE.a); $("#mqB").innerHTML = mqRow(MARQUEE.b); }
 
   // clicking a project picture opens the project, like its button
-  $$(".wcard").forEach((card) => {
-    const a = card.querySelector("a.btn-light"), fig = card.querySelector(".wcard-media");
+  $$(".pcard").forEach((card) => {
+    const a = card.querySelector("a.btn-light"), fig = card.querySelector(".pcard-media");
     if (a && fig) fig.addEventListener("click", () => window.open(a.href, "_blank", "noopener"));
   });
 
   // cards that get a glowing border following the mouse
-  $$(".hero-card, .wcard, .brand-card, .trio-item, .fact-group, .inquiry, .ccard").forEach((el) => el.classList.add("glow"));
+  $$(".hero-card, .brand-card, .trio-item, .fact-group, .inquiry, .ccard").forEach((el) => el.classList.add("glow"));
 
   /* ================= RAS SEQUENCE ================= */
   const ras = $("#ras");
@@ -875,12 +872,12 @@
       let last = null;
       const setState = (t) => {
         const field = t.closest && t.closest("input, textarea, select, .player");
-        const view = t.closest && t.closest(".wcard-media");
+        const view = t.closest && t.closest(".pcard-media");
         const link = t.closest && t.closest("a, button, summary, label, .svc-card");
         cur.classList.toggle("is-hidden", !!field);
         cur.classList.toggle("is-view", !!view && !field);
         cur.classList.toggle("is-link", !!link && !view && !field);
-        label.textContent = view ? (view.closest(".wcard").querySelector(".wcard-private") ? "Private" : "View") : "";
+        label.textContent = view ? (view.closest(".pcard").querySelector(".pbadge") ? "Private" : "View") : "";
       };
       document.addEventListener("pointermove", (e) => {
         last = e; rx(e.clientX); ry(e.clientY); dx(e.clientX); dy(e.clientY); setState(e.target);
