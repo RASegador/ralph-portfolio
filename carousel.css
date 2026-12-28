@@ -546,3 +546,7 @@ html.cx-lock, html.cx-lock body { overflow: hidden; }
   .cx-box-panel { height: 100%; }
 }
 .cv-img::after { background: linear-gradient(180deg, rgba(0,0,0,0) 38%, rgba(8,2,4,.35) 55%, rgba(8,2,4,.9) 82%, rgba(8,2,4,.96)); }
+
+/* keep the custom cursor above the project preview (it was hidden behind it) */
+html.has-cursor .cursor, html.has-cursor .cursor-dot { z-index: 10000; }
+html.cx-lock.has-cursor .cursor-dot { opacity: 1 !important; }

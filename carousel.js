@@ -354,6 +354,9 @@
   };
   function openBox(i) {
     lastFocus = document.activeElement;
+    // reset the custom cursor so the "Preview" bubble doesn't stay stuck over the preview
+    const cur = document.getElementById("cursor");
+    if (cur) { cur.classList.remove("is-view", "is-link", "is-hidden"); const l = document.getElementById("cursorLabel"); if (l) l.textContent = ""; }
     showIn(i);
     goTo(i);
     document.documentElement.classList.add("cx-lock");
