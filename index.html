@@ -19,6 +19,7 @@
     <source src="video/ras-promo.mp4" type="video/mp4">
   </video>
   <div class="film-progress" aria-hidden="true"><span id="filmBar"></span></div>
+  <button class="film-skip" id="filmSkip" type="button" aria-label="Skip intro video">Skip intro <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5l8 7-8 7M16 5v14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
 </div>
 <script>
   /* decide before anything paints: play the film once per visit, not for reduced motion */
@@ -33,11 +34,11 @@
   })();
 </script>
 
-<!-- ambient navy background with slow blue glows, and soft smoke drifting over it (smoke.js) -->
+<!-- ambient crimson background with slow red glows, and soft smoke drifting over it (smoke.js) -->
 <div class="ambient" aria-hidden="true"><div class="aura aura-1"></div><div class="aura aura-2"></div><div class="aura aura-3"></div><div class="ambient-grid"></div></div>
 <div class="grain" aria-hidden="true"></div>
 <div class="cursor" id="cursor" aria-hidden="true"><span class="cursor-label" id="cursorLabel"></span></div>
-<div class="cursor-dot" id="cursorDot" aria-hidden="true"><svg class="cursor-star" viewBox="0 0 24 24"><defs><radialGradient id="starFill" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#ffffff"/><stop offset=".18" stop-color="#9cc2ff"/><stop offset=".45" stop-color="#4a90ff"/><stop offset="1" stop-color="#2577ff"/></radialGradient></defs><path d="M12 0C12.9 7.6 16.4 11.1 24 12 16.4 12.9 12.9 16.4 12 24 11.1 16.4 7.6 12.9 0 12 7.6 11.1 11.1 7.6 12 0Z" fill="url(#starFill)"/></svg></div>
+<div class="cursor-dot" id="cursorDot" aria-hidden="true"><svg class="cursor-star" viewBox="0 0 24 24"><defs><radialGradient id="starFill" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#ffffff"/><stop offset=".18" stop-color="#ff9aa5"/><stop offset=".45" stop-color="#e0334f"/><stop offset="1" stop-color="#d1193f"/></radialGradient></defs><path d="M12 0C12.9 7.6 16.4 11.1 24 12 16.4 12.9 12.9 16.4 12 24 11.1 16.4 7.6 12.9 0 12 7.6 11.1 11.1 7.6 12 0Z" fill="url(#starFill)"/></svg></div>
 <canvas class="smoke-bg" id="smokeBg" aria-hidden="true"></canvas>
 
 <!-- quick message buttons, fixed on the right side -->
@@ -64,9 +65,7 @@
   <section class="hero" id="top" aria-label="Introduction">
     <div class="hero-panel" id="heroPanel">
       <div class="hero-stage">
-        <span class="code-tag tag-open" aria-hidden="true">&lt;h1&gt;</span>
         <h1 class="hero-name" id="heroName" aria-label="Ralph Anthony Segador"></h1>
-        <span class="code-tag tag-close" aria-hidden="true">&lt;/h1&gt;</span>
         <div class="hero-portrait" id="heroPortrait"></div>
         <div class="hero-bottom">
           <p class="hero-role" id="heroRole"></p>

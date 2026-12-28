@@ -69,7 +69,6 @@
 
   $("#svcIndex").innerHTML = SERVICES.map((s) => `
     <a class="svc-card reveal" href="#svc-${s.id}" data-id="${s.id}">
-      <span class="svc-card-thumb"><img src="${s.poster}" alt="" loading="lazy" decoding="async"></span>
       <span class="svc-card-body">
         <span class="svc-card-num">${s.num}</span>
         <span class="svc-card-title">${s.title}</span>
@@ -368,6 +367,21 @@
         gsap.to(filmVideo, { volume: 0, duration: 0.9 });
       } else hide();
     };
+    // Skip intro: stop the film now (sound and download too) and go straight to the site
+    const skip = () => {
+      if (finished) return;
+      filmVideo.pause();
+      filmVideo.muted = true;
+      finish();
+      gsap.set(filmVideo, { volume: 0 });
+      // drop the source so the rest of the video stops downloading
+      setTimeout(() => { filmVideo.querySelectorAll("source").forEach((so) => so.remove()); filmVideo.removeAttribute("src"); filmVideo.load(); }, 1200);
+    };
+    const skipBtn = $("#filmSkip");
+    if (skipBtn) skipBtn.addEventListener("click", (e) => { e.stopPropagation(); skip(); });
+    const onKey = (e) => { if (e.key === "Escape") skip(); };
+    document.addEventListener("keydown", onKey);
+    intro.done.then(() => document.removeEventListener("keydown", onKey));
     filmVideo.addEventListener("timeupdate", () => {
       const d = filmVideo.duration || 15;
       $("#filmBar").style.transform = `scaleX(${filmVideo.currentTime / d})`;
@@ -533,7 +547,7 @@
     heroIn.from(".nli", { yPercent: 110, duration: 1.2, stagger: 0.06 }, 0.1);
     heroIn.from("#heroPortrait", { y: 80, opacity: 0, duration: 1.6, ease: "power3.out" }, 0.25);
     heroIn.from("#heroCard", { x: 40, opacity: 0, duration: 1.2, ease: "power3.out" }, 0.45);
-    heroIn.from(".hero-bottom > *, .code-tag", { y: 20, opacity: 0, duration: 1, stagger: 0.08, ease: "power3.out" }, 0.7);
+    heroIn.from(".hero-bottom > *", { y: 20, opacity: 0, duration: 1, stagger: 0.08, ease: "power3.out" }, 0.7);
     heroIn.eventCallback("onComplete", () => ScrollTrigger.refresh());   // re-measure once the hero letters have landed
     intro.done.then(() => {
       heroIn.play();
@@ -552,7 +566,7 @@
         opacity: 0, y: () => rnd(60, 170), rotation: () => rnd(-28, 28), filter: "blur(6px)",
         duration: 0.8, ease: "power2.in", stagger: { each: 0.025, from: "random" },
       }, t0);
-      // the three initials take over as movers, light up blue and gather into RAS
+      // the three initials take over as movers, light up crimson and gather into RAS
       tl.set("#rasName .ras-l.ini .ras-li", { opacity: 0 }, t0 + 0.3);
       tl.set(movers, { opacity: 1 }, t0 + 0.3);
       movers.forEach((m, i) => {
@@ -560,7 +574,7 @@
           { x: () => M.B[i].x, y: () => M.B[i].y, scale: () => M.kB, duration: 1.1, ease: "power3.inOut", immediateRender: true }, t0 + 0.4);
         tl.to(m, { x: () => M.C[i].x, y: () => M.C[i].y, scale: () => M.kC, duration: 1.1, ease: "power3.inOut" }, t0 + 2.0);
       });
-      tl.fromTo(movers, { color: "#ffffff", textShadow: "0 0 0px rgba(37,119,255,0), 0 0 0px rgba(106,163,255,0)" }, { color: "#2577ff", textShadow: "0 0 60px rgba(37,119,255,.55), 0 0 18px rgba(106,163,255,.45)", duration: 0.7 }, t0 + 0.7);
+      tl.fromTo(movers, { color: "#ffffff", textShadow: "0 0 0px rgba(209,25,63,0), 0 0 0px rgba(255,92,112,0)" }, { color: "#d1193f", textShadow: "0 0 60px rgba(209,25,63,.55), 0 0 18px rgba(255,92,112,.45)", duration: 0.7 }, t0 + 0.7);
       // the rest of each word unrolls beside its initial
       tl.fromTo("#rasFinal .rw", { clipPath: "inset(0 100% 0 0)", x: -20 },
         { clipPath: "inset(0 0% 0 0)", x: 0, duration: 0.9, stagger: 0.18, ease: "power2.out" }, t0 + 2.95);
@@ -568,7 +582,7 @@
       tl.to({}, { duration: 0.7 });                 // hold the finished brand for a moment
     };
     const introMM = gsap.matchMedia();
-    // ---- the smoke transition: smoke rises over the hero, then clears to reveal the full name ----
+    // ---- the smoke transition: smoke sweeps over the hero from left to right, then rolls on to reveal the full name ----
     const smokeFx = window.RasSmoke;
     // two parts, each with its own value: "in" (rising, 0→1) and "out" (clearing, 0→1)
     const smokeState = { in: 0, out: 0 };
@@ -586,37 +600,37 @@
       const tl = gsap.timeline({
         defaults: { ease: "none" },
         scrollTrigger: {
-          trigger: wrap, start: "top top", end: "+=480%", pin: true, scrub: 1, invalidateOnRefresh: true, anticipatePin: 1,
+          trigger: wrap, start: "top top", end: "+=600%", pin: true, scrub: 1, invalidateOnRefresh: true, anticipatePin: 1,
           onLeaveBack: () => { smokeState.in = 0; smokeState.out = 0; applySmoke(); },
         },
       });
-      // 1. thick smoke rises from below and the sides until the whole screen is engulfed
-      smokeTo(tl, "in", 0, 1.5, "none");
-      tl.fromTo(".hero", { scale: 1 }, { scale: 1.07, duration: 1.5, ease: "power1.in" }, 0);   // the scene drifts closer as it's swallowed
-      // 2. behind the smoke, the scene changes: hero out, full name in
-      tl.fromTo(".hero", { autoAlpha: 1 }, { autoAlpha: 0, duration: 0.001 }, 1.5);
-      tl.fromTo("#rasName .ras-li", { opacity: 0 }, { opacity: 1, duration: 0.001 }, 1.5);
-      // 3. the smoke thins and drifts away, revealing RALPH ANTHONY SEGADOR
-      smokeTo(tl, "out", 1.65, 1.6, "power1.out");
-      tl.fromTo("#rasKicker", { opacity: 0 }, { opacity: 1, duration: 0.5 }, 2.6);
-      breakdown(tl, 3.4);
+      // 1. thick smoke rolls in from the left and slowly engulfs the whole hero
+      smokeTo(tl, "in", 0, 2.2, "none");
+      tl.fromTo(".hero", { scale: 1 }, { scale: 1.06, duration: 2.2, ease: "power1.in" }, 0);   // the scene drifts closer as it's swallowed
+      // 2. only once the screen is fully covered does the scene change: hero out, full name in
+      tl.fromTo(".hero", { autoAlpha: 1 }, { autoAlpha: 0, duration: 0.001 }, 2.25);
+      tl.fromTo("#rasName .ras-li", { opacity: 0 }, { opacity: 1, duration: 0.001 }, 2.25);
+      // 3. the smoke rolls on to the right, revealing RALPH ANTHONY SEGADOR from the left
+      smokeTo(tl, "out", 2.4, 2.2, "none");
+      tl.fromTo("#rasKicker", { opacity: 0 }, { opacity: 1, duration: 0.5 }, 3.9);
+      breakdown(tl, 4.7);
       return () => { wrap.classList.remove("layered"); gsap.set([".hero", "#rasName .ras-li"], { clearProps: "all" }); if (smokeFx) smokeFx.cover(0); };
     });
     introMM.add("(max-width: 860px)", () => {
-      // phones: the hero scrolls normally; smoke rises as the RAS screen arrives, then clears once it's pinned
+      // phones: the hero scrolls normally; smoke sweeps in as the RAS screen arrives, then rolls on once it's pinned
       const cover = gsap.timeline({
         defaults: { ease: "none" },
-        scrollTrigger: { trigger: "#ras", start: "top 85%", end: "top top", scrub: 1, invalidateOnRefresh: true, onLeaveBack: () => { smokeState.in = 0; smokeState.out = 0; applySmoke(); } },
+        scrollTrigger: { trigger: "#ras", start: "top 95%", end: "top top", scrub: 1, invalidateOnRefresh: true, onLeaveBack: () => { smokeState.in = 0; smokeState.out = 0; applySmoke(); } },
       });
-      smokeTo(cover, "in", 0, 1, "power1.in");
+      smokeTo(cover, "in", 0, 1, "none");
       cover.fromTo("#rasName .ras-li", { opacity: 0 }, { opacity: 1, duration: 0.001 }, 0.98);
       const tl = gsap.timeline({
         defaults: { ease: "none" },
         scrollTrigger: { trigger: "#ras", start: "top top", end: "+=320%", pin: true, scrub: 1, invalidateOnRefresh: true, anticipatePin: 1 },
       });
-      smokeTo(tl, "out", 0.001, 1.2, "power1.out");
-      tl.fromTo("#rasKicker", { opacity: 0 }, { opacity: 1, duration: 0.4 }, 0.9);
-      breakdown(tl, 1.4);
+      smokeTo(tl, "out", 0.001, 1.4, "none");
+      tl.fromTo("#rasKicker", { opacity: 0 }, { opacity: 1, duration: 0.4 }, 1.1);
+      breakdown(tl, 1.6);
       return () => { if (smokeFx) smokeFx.cover(0); gsap.set("#rasName .ras-li", { clearProps: "all" }); };
     });
 
@@ -806,7 +820,7 @@
         card.addEventListener("pointerleave", () => { rX(0); rY(0); });
       }));
 
-      // ---- big letters turn blue and shimmer under the cursor ----
+      // ---- big letters turn crimson and shimmer under the cursor ----
       const LETTERS = ".nli, .ras-li, .fm-l, .mq-ch";
       const fadeTimers = new WeakMap();
       document.addEventListener("pointerover", (e) => {
@@ -831,7 +845,7 @@
       gsap.set([cur, dot], { x: -100, y: -100 });
       let last = null;
       const setState = (t) => {
-        const field = t.closest && t.closest("input, textarea, select, .player, #introFilm");
+        const field = t.closest && t.closest("input, textarea, select, .player");
         const view = t.closest && t.closest(".wcard-media");
         const link = t.closest && t.closest("a, button, summary, label, .svc-card");
         cur.classList.toggle("is-hidden", !!field);

@@ -1,11 +1,12 @@
 /* ============================================================
    Cinematic smoke, drawn on the graphics card (WebGL).
-   - #smokeBg : soft smoke drifting behind the whole site; the
+   - #smokeBg : smoke drifting behind the whole site; the
                 mouse stirs it, scrolling lifts it.
-   - #smokeFx : full-screen smoke for the hero → RAS transition.
+   - #smokeFx : full-screen smoke for the hero → RAS transition,
+                sweeping across the screen from left to right.
                 script.js drives it with RasSmoke.cover(p):
-                p 0 → 1  smoke rises and covers the screen
-                p 1 → 2  smoke thins out and drifts away
+                p 0 → 1  smoke rolls in from the left until it covers everything
+                p 1 → 2  it rolls on to the right, clearing from the left
    Smoke is soft, so it is drawn at a fraction of screen size
    and scaled up; that keeps it light on phones.
    Without WebGL a simple dark veil stands in for the transition.
@@ -20,7 +21,7 @@
     fxWidth: small ? 360 : 800,   // render width of the transition smoke (px)
     octaves: small ? 4 : 5,       // detail layers in the noise
     bgFps: 30,                    // background smoke is slow; 30 fps is plenty
-    bgStrength: 0.65,              // how visible the background smoke is (0–1)
+    bgStrength: 0.9,              // how visible the background smoke is (0–1)
   };
 
   const VERT = "attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}";
@@ -52,18 +53,21 @@ float fbm(vec2 p, float o){
   for(int i=0;i<6;i++){ if(float(i)>=o) break; v+=a*snoise(p); p=r*p; a*=0.5; }
   return v;
 }
-// one smoke layer: soft, rising, feathered at the edges.
-// returns x = density (0..1), y = fine wisp detail
+// one smoke layer: dense, curling, feathered at the edges.
+// returns x = density (0..1), y = how lit it is
 vec2 smoke(vec2 sp, float t, float o){
   float o2=max(o-2.0,2.0);                          // the warp needs less detail than the smoke itself
   vec2 q=vec2(fbm(sp*0.8+vec2(0.0,t*0.035),o2), fbm(sp*0.8+vec2(5.2,1.3)-t*0.025,o2));
-  vec2 r=vec2(fbm(sp+1.2*q+vec2(1.7,9.2)+0.05*t,o2+1.0), fbm(sp+1.2*q+vec2(8.3,2.8)-0.04*t,o2+1.0));
-  vec2 wp=sp+0.9*r;
+  vec2 r=vec2(fbm(sp+1.3*q+vec2(1.7,9.2)+0.05*t,o2+1.0), fbm(sp+1.3*q+vec2(8.3,2.8)-0.04*t,o2+1.0));
+  vec2 wp=sp+1.1*r;                                 // turbulence: the smoke curls over itself
   float d=fbm(wp,o)*0.5+0.5;
-  // fine wisps eat into the thinner parts, so edges feather instead of ending sharply
-  float w=abs(snoise(wp*3.2+vec2(0.0,-t*0.12)));
-  d-=0.16*w*(1.0-d);
-  return vec2(d, w);
+  // fine wisps carve into the thinner parts for a crisp, defined texture
+  float w=snoise(wp*3.4+vec2(0.0,-t*0.12));
+  w=sqrt(w*w+0.02);                                  // a soft crease, not a sharp crack
+  d-=0.2*w*(1.0-d);
+  // a soft look toward the light (top left) gives the billows form
+  float dl=fbm(wp+vec2(-0.12,0.15),o2)*0.5+0.5;
+  return vec2(d, clamp(0.5+(d-dl)*1.1,0.0,1.0));
 }
 void main(){
   vec2 uv=gl_FragCoord.xy/uRes;
@@ -75,45 +79,43 @@ void main(){
   vec2 m=p-uMouse; float md=exp(-dot(m,m)*4.0)*uMouseOn;
   p+=vec2(-m.y,m.x)*md*0.35;
 
-  float lift = fx ? uCover*0.55 : uScroll;
-  // smoke climbs, so its shapes are taller than they are wide
-  vec2 n=smoke(p*vec2(1.0,0.62)+vec2(0.0,-t*0.06-lift), t, uOct);
-  vec2 f=smoke(p*vec2(0.55,0.36)+vec2(3.1,-t*0.032-lift*0.6), t*0.7, uOct-1.0);   // far layer: softer, less detail
+  // background smoke rises; transition smoke rolls left to right as you scroll
+  vec2 drift = fx ? vec2(-uCover*0.75, -uCover*0.15) : vec2(0.0, -uScroll);
+  vec2 n=smoke(p*vec2(1.0,0.66)+vec2(0.0,-t*0.06)+drift, t, uOct);
+  vec2 f=smoke(p*vec2(0.55,0.38)+vec2(3.1,-t*0.032)+drift*0.6, t*0.7, uOct-1.0);   // far layer: softer, less detail
 
-  // thicker smoke scatters more light, so it is brighter; thin smoke takes the background's blue
-  vec3 dark=vec3(0.05,0.07,0.13);
-  vec3 light=vec3(0.62,0.67,0.78);
-  vec3 cn=mix(dark,light,smoothstep(0.35,0.95,n.x));
-  vec3 cf=mix(dark,light*0.75,smoothstep(0.35,0.95,f.x));
-  cn+=vec3(0.01,0.03,0.09)*(1.0-n.x);
-  cn+=vec3(0.06,0.20,0.65)*md*0.4;                 // a touch of RAS blue near the mouse
+  // smoke colours: crimson-black in the shadows, warm grey-white where it catches light
+  vec3 dark=vec3(0.09,0.02,0.035);
+  vec3 light=vec3(0.86,0.80,0.80);
+  float sh=0.55+0.45*n.y;
+  vec3 cn=mix(dark,light,smoothstep(0.32,0.92,n.x)*sh);
+  vec3 cf=mix(dark,light*0.7,smoothstep(0.32,0.92,f.x)*(0.6+0.4*f.y));
+  cn+=vec3(0.22,0.02,0.05)*(1.0-n.x)*0.6;          // deep red in the thin parts
+  cn+=vec3(0.65,0.06,0.15)*md*0.45;                // a touch of crimson near the mouse
 
   float an, af;
   if(!fx){
-    an=pow(smoothstep(0.46,0.88,n.x),1.5);
-    af=pow(smoothstep(0.42,0.88,f.x),1.5)*0.8;
-    float low=0.45+0.55*(1.0-uv.y);
-    float sides=0.6+0.4*smoothstep(0.1,0.85,abs(p.x));
+    an=pow(smoothstep(0.42,0.82,n.x),1.2);
+    af=pow(smoothstep(0.40,0.84,f.x),1.3)*0.85;
+    float low=0.5+0.5*(1.0-uv.y);
+    float sides=0.5+0.5*smoothstep(0.1,0.85,abs(p.x));    // thinner where text sits, thicker at the edges
     float g=low*sides*uStrength;
     an*=g; af*=g;
   } else {
+    // a front of smoke sweeps from left to right; its edge is broken up by the smoke itself
     float c=uCover;
-    float k=c<=1.0?c:2.0-c;                          // thickness: 0 -> 1 -> 0
-    float ks=k*k*(3.0-2.0*k);
-    float shape;
-    if(c<=1.0) shape=(1.0-uv.y)*0.9+smoothstep(0.2,1.0,abs(p.x))*0.35-0.55; // rises from below and the sides
-    else       shape=(clamp(length(p*vec2(0.8,1.1)),0.0,1.2)-0.55)*0.8;      // clears from the middle first
-    float off=mix(-0.78,1.2,pow(ks,c<=1.0?1.3:1.15))+shape*(1.0-ks);  // builds steadily from the first scroll; lingers as it clears
-    an=pow(smoothstep(0.25,0.9,n.x+off),1.3);
-    af=pow(smoothstep(0.2,0.85,f.x+off*0.95),1.3);
-    float edge=smoothstep(0.0,0.05,k);
-    an*=edge; af*=edge;
-    // thick smoke is a lit, billowing mass rather than wisps on a dark sky:
-    // big soft billows (far layer) light it from above, creases stay in shadow
+    float x=uv.x+(n.x-0.5)*0.5+(f.x-0.5)*0.35;
+    float cov;
+    if(c<=1.0){ float fr=mix(-0.55,1.55,c); cov=smoothstep(fr+0.38,fr-0.38,x); }          // engulfing
+    else      { float fr=mix(-0.55,1.55,c-1.0); cov=smoothstep(fr-0.38,fr+0.38,x); }      // rolling on, left side clears first
+    float off=mix(-1.05,1.15,cov);
+    an=pow(smoothstep(0.22,0.8,n.x+off),1.15);
+    af=pow(smoothstep(0.18,0.78,f.x+off*0.95),1.15);
+    // where it is thick, it is a lit, billowing mass rather than wisps
     float bil=smoothstep(0.3,0.8,f.x);
-    vec3 mass=mix(vec3(0.07,0.09,0.15), vec3(0.36,0.40,0.50), bil*(0.55+0.45*uv.y));
-    float thick=pow(ks,1.5);
-    cn=mix(cn, mix(mass, light*0.92, smoothstep(0.45,0.95,n.x)), thick);
+    vec3 mass=mix(vec3(0.10,0.025,0.04), vec3(0.42,0.36,0.37), bil*(0.55+0.45*uv.y));
+    float thick=pow(cov,1.4);
+    cn=mix(cn, mix(mass, light*0.95, smoothstep(0.45,0.95,n.x)*sh), thick);
     cf=mix(cf, mass, thick);
   }
   // far layer behind, near layer over it
