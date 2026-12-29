@@ -4,10 +4,11 @@
    Events for the 3D mascot later: "rasbot:speaking" { on }, "rasbot:open" { on }.
    ===================================================================== */
 (() => {
-  const WA = (typeof CONTACTS !== "undefined" && (CONTACTS.find((c) => c.icon === "whatsapp") || {}).href) || "#contact";
+  const link = (icon, fallback) => (typeof CONTACTS !== "undefined" && (CONTACTS.find((c) => c.icon === icon) || {}).href) || fallback;
+  const WA = link("whatsapp", "#contact"), VIBER = link("viber", "#contact"), MSGR = link("messenger", "#contact");
   const AVATAR = "img/ras-bot.webp";
-  const GREETING = "Hi! I'm RAS Bot, Ralph's robot assistant. Ask me about his services, projects or how to work with him.";
-  const CHIPS = ["What does Ralph build?", "Can you automate my business?", "Show me his projects", "How do I hire Ralph?"];
+  const GREETING = "Hi! I'm Ralph Anthony's AI assistant. Ask me about his services, projects or how to work with him.";
+  const CHIPS = ["What does Ralph Anthony build?", "Can he automate my business?", "Show me his projects", "How do I hire him?"];
   const store = {
     get(k, d) { try { const v = sessionStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (_) { return d; } },
     set(k, v) { try { sessionStorage.setItem(k, JSON.stringify(v)); } catch (_) {} },
@@ -20,14 +21,14 @@
   const wrap = document.createElement("div");
   wrap.className = "rb";
   wrap.innerHTML = `
-    <button type="button" class="rb-launch" aria-label="Chat with RAS Bot" aria-expanded="false">
+    <button type="button" class="rb-launch" aria-label="Chat with Ralph Anthony's AI assistant" aria-expanded="false">
       <span class="rb-ring"></span><img src="${AVATAR}" alt="" width="64" height="64">
     </button>
-    <div class="rb-teaser" role="status" hidden><b>Hi, I'm RAS Bot!</b> Ask me anything about Ralph's work.<button type="button" aria-label="Dismiss">×</button></div>
-    <section class="rb-panel" role="dialog" aria-label="Chat with RAS Bot" hidden>
+    <div class="rb-teaser" role="status" hidden><b>Hi, I'm Ralph Anthony's AI assistant!</b> Ask me anything about his work.<button type="button" aria-label="Dismiss">×</button></div>
+    <section class="rb-panel" role="dialog" aria-label="Chat with Ralph Anthony's AI assistant" hidden>
       <header class="rb-head">
         <span class="rb-ava"><img src="${AVATAR}" alt="" width="44" height="44"><i class="rb-wave"><b></b><b></b><b></b><b></b></i></span>
-        <div class="rb-title"><b>RAS Bot</b><small><i class="rb-dot"></i><span class="rb-status">Online · knows Ralph's work</span></small></div>
+        <div class="rb-title"><b>Ralph Anthony's Assistant</b><small><i class="rb-dot"></i><span class="rb-status">Online · knows Ralph Anthony's work</span></small></div>
         <button type="button" class="rb-icon rb-voice" aria-pressed="true" title="Voice on"><svg viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4V5Z"/><path class="on" d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/><path class="off" d="m16 9 5 6M21 9l-5 6"/></svg></button>
         <button type="button" class="rb-icon rb-close" aria-label="Close chat"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
       </header>
@@ -37,11 +38,20 @@
         <textarea class="rb-in" rows="1" maxlength="600" placeholder="Type a message…" aria-label="Your message"></textarea>
         <button type="submit" class="rb-send" aria-label="Send"><svg viewBox="0 0 24 24"><path d="M4 12 20 4l-6 16-3-7Z"/></svg></button>
       </form>
-      <p class="rb-note">AI replies can be wrong. For quotes, message Ralph directly.</p>
+      <p class="rb-note">AI replies can be wrong. For quotes, message Ralph Anthony directly.</p>
     </section>`;
   document.body.appendChild(wrap);
+  // the chat button sits in the message dock on the right, under the contact icons
+  const dockEl = document.getElementById("msgDock");
+  const launchBtn = wrap.querySelector(".rb-launch");
+  if (dockEl && launchBtn) {
+    launchBtn.classList.add("dock-btn");
+    launchBtn.insertAdjacentHTML("beforeend", '<span class="dock-tip">Chat with my assistant</span>');
+    const tgl = dockEl.querySelector(".dock-toggle");
+    tgl ? dockEl.insertBefore(launchBtn, tgl) : dockEl.appendChild(launchBtn);
+  }
   const $ = (s) => wrap.querySelector(s);
-  const launch = $(".rb-launch"), panel = $(".rb-panel"), log = $(".rb-log"), form = $(".rb-form"), input = $(".rb-in");
+  const launch = launchBtn, panel = $(".rb-panel"), log = $(".rb-log"), form = $(".rb-form"), input = $(".rb-in");
   const chipsEl = $(".rb-chips"), voiceBtn = $(".rb-voice"), teaser = $(".rb-teaser"), statusEl = $(".rb-status");
 
   /* ---------- state ---------- */
@@ -62,7 +72,7 @@
   if (synth) { pickVoice(); synth.addEventListener && synth.addEventListener("voiceschanged", pickVoice); }
   const talking = (on) => {
     wrap.classList.toggle("is-talking", on);
-    statusEl.textContent = on ? "Speaking…" : "Online · knows Ralph's work";
+    statusEl.textContent = on ? "Speaking…" : "Online · knows Ralph Anthony's work";
     window.dispatchEvent(new CustomEvent("rasbot:speaking", { detail: { on } }));
   };
   const speak = (text) => {
@@ -111,13 +121,13 @@
 
   const fallback = (kind) => {
     const msg = kind === "not_configured"
-      ? "My AI brain isn't switched on yet, so I can't chat properly today. You can still reach Ralph through the contact form or WhatsApp."
+      ? "My AI brain isn't switched on yet, so I can't chat properly today. You can still reach Ralph through the contact form, WhatsApp, Viber, or Facebook Messenger."
       : kind === "rate_limited"
-        ? "I'm a little overheated from all this chatting! Please try again in a few minutes, or message Ralph directly."
-        : "Hmm, my connection fizzled for a moment. Please try again, or message Ralph directly.";
+        ? "I'm a little overheated from all this chatting! Please try again in a few minutes, or message Ralph Anthony directly."
+        : "Hmm, my connection fizzled for a moment. Please try again, or message Ralph Anthony directly.";
     const el = bubble("assistant", esc(msg), "warn");
     el.querySelector("p").insertAdjacentHTML("beforeend",
-      `<span class="rb-acts"><a href="#contact" class="rb-act">Contact form</a><a href="${WA}" target="_blank" rel="noopener" class="rb-act">WhatsApp</a></span>`);
+      `<span class="rb-acts"><a href="#contact" class="rb-act">Contact form</a><a href="${WA}" target="_blank" rel="noopener" class="rb-act">WhatsApp</a><a href="${VIBER}" class="rb-act">Viber</a><a href="${MSGR}" target="_blank" rel="noopener" class="rb-act">Messenger</a></span>`);
     el.querySelectorAll('a[href="#contact"]').forEach((a) => a.addEventListener("click", () => close()));
     speak(msg);
   };

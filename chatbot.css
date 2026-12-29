@@ -77,3 +77,48 @@
   .rb-in { font-size: 16px; }   /* stops iPhone zooming in on the box */
 }
 @media (prefers-reduced-motion: reduce) { .rb-ring, .rb-panel, .rb-msg, .rb-teaser { animation: none; } }
+.rb-acts { flex-wrap: wrap; }
+
+/* ---------- 3D robot assistant in the About section (mascot.js) ---------- */
+.about-bot { display: grid; grid-template-columns: minmax(260px, 380px) minmax(0, 1fr); align-items: center; gap: clamp(24px, 5vw, 70px);
+  margin-bottom: clamp(70px, 11vh, 120px); padding: clamp(20px, 3vw, 36px); border-radius: 28px;
+  background: radial-gradient(70% 90% at 20% 60%, rgba(184,33,63,.16), transparent 70%), rgba(255,255,255,.02);
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.06); }
+.ab-stage { position: relative; height: clamp(320px, 36vw, 460px); cursor: pointer; outline: none; -webkit-tap-highlight-color: transparent; }
+.ab-stage canvas { position: relative; z-index: 1; display: block; width: 100% !important; height: 100% !important; }
+.ab-stage:focus-visible { box-shadow: 0 0 0 2px var(--accent); border-radius: 20px; }
+.ab-fallback { position: absolute; left: 50%; top: 50%; width: 62%; max-width: 240px; height: auto; transform: translate(-50%, -55%); border-radius: 50%;
+  box-shadow: 0 30px 60px -30px rgba(0,0,0,.9); transition: opacity .6s; }
+.about-bot.has-3d .ab-fallback { opacity: 0; pointer-events: none; }
+.ab-floor { position: absolute; left: 22%; right: 22%; bottom: 4%; height: 26px; border-radius: 50%; background: radial-gradient(closest-side, rgba(0,0,0,.7), transparent); }
+.about-bot.is-talking .ab-floor { animation: rbShadow .5s ease-in-out infinite alternate; }
+@keyframes rbShadow { to { transform: scaleX(.92); opacity: .8; } }
+.ab-talk { display: flex; flex-direction: column; align-items: flex-start; gap: 18px; }
+.ab-bubble { position: relative; margin: 0; max-width: 560px; padding: 22px 26px; border-radius: 22px 22px 22px 6px; background: #fff; color: #1a1013;
+  font-size: clamp(17px, 1.5vw, 21px); line-height: 1.45; box-shadow: 0 30px 60px -36px rgba(0,0,0,.9); }
+.ab-bubble::before { content: ""; position: absolute; left: -10px; bottom: 14px; border: 10px solid transparent; border-right-color: #fff; border-left: 0; }
+.ab-qs { display: flex; flex-wrap: wrap; gap: 8px; }
+.ab-qs button { padding: 10px 15px; border: 0; border-radius: 999px; background: rgba(184,33,63,.14); color: #f0cdd3; font: 600 14px var(--font, inherit); cursor: pointer;
+  box-shadow: inset 0 0 0 1px rgba(184,33,63,.45); transition: background .25s; }
+.ab-qs button:hover { background: rgba(184,33,63,.32); }
+@media (max-width: 760px) {
+  .about-bot { grid-template-columns: 1fr; }
+  .ab-stage { height: 320px; }
+  .ab-bubble::before { left: 40px; top: -10px; bottom: auto; border: 10px solid transparent; border-bottom-color: #fff; border-top: 0; }
+}
+
+/* ---------- chat button lives in the message dock on the right, under LinkedIn ---------- */
+.msg-dock .rb-launch { width: 46px; height: 46px; padding: 0; background: #fff; overflow: visible; --brand: var(--accent);
+  box-shadow: 0 0 0 2px rgba(184,33,63,.55), 0 8px 24px -10px rgba(0,0,0,.8), 0 0 26px -6px rgba(184,33,63,.8); }
+.msg-dock .rb-launch img { border-radius: 50%; }
+.msg-dock .rb-launch .rb-ring { inset: -5px; }
+.msg-dock .rb-launch:hover { transform: scale(1.08); }
+/* the chat window and the hello bubble open beside the dock */
+.rb { left: auto; right: 0; bottom: 0; }
+.rb-panel { position: fixed; left: auto; right: calc(clamp(10px, 1.4vw, 22px) + 62px); bottom: 24px; transform-origin: 100% 70%; }
+.rb-teaser { position: fixed; left: auto; right: calc(clamp(10px, 1.4vw, 22px) + 62px); bottom: auto; top: calc(50% + 92px); border-radius: 16px 4px 16px 16px; }
+@media (max-width: 760px) {
+  .msg-dock .rb-launch { width: 48px; height: 48px; opacity: 1 !important; transform: none !important; pointer-events: auto !important; }
+  .rb-panel { left: 8px; right: 8px; bottom: 150px; height: min(62vh, 540px); }
+  .rb-teaser { top: auto; bottom: 150px; right: 76px; width: 200px; }
+}

@@ -171,6 +171,23 @@
         </div>
       </div>
     </div>
+    <!-- the 3D robot assistant (mascot.js); click it, or a question, to chat -->
+    <div class="about-bot reveal" id="aboutBot">
+      <div class="ab-stage" role="button" tabindex="0" aria-label="Chat with Ralph Anthony's robot assistant">
+        <img class="ab-fallback" src="img/ras-bot.webp" alt="" width="256" height="256">
+        <span class="ab-floor"></span>
+      </div>
+      <div class="ab-talk">
+        <span class="mono-label">Meet my assistant</span>
+        <p class="ab-bubble">Hi! I'm Ralph Anthony's robot assistant. I know all about his skills, services and projects. Ask me anything, and I'll answer out loud.</p>
+        <div class="ab-qs">
+          <button type="button">What does Ralph Anthony build?</button>
+          <button type="button">What tools does he use?</button>
+          <button type="button">How do I hire him?</button>
+        </div>
+        <button type="button" class="btn-light ab-open">Chat with me</button>
+      </div>
+    </div>
     <div class="stack reveal">
       <span class="mono-label">Skills &amp; tools</span>
       <dl class="stack-grid" id="stack"></dl>
@@ -254,5 +271,6 @@
 <script src="script.js"></script>
   <script src="carousel.js"></script>
   <script src="chatbot.js"></script>
+  <script type="module" src="mascot.js"></script>
 </body>
 </html>
