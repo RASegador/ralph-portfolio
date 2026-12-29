@@ -303,15 +303,30 @@ const BOT_QA = [
     a: "He has a BS in Computer Science from Mabini Colleges, finished in 2022, and two HIPAA certificates in healthcare data privacy." },
 ];
 
-/* Jokes the robot in About tells now and then (and when you tap its chest).
-   Replace these with your own list: one string per joke. */
+/* Jokes the robot tells when you tap its chest (and now and then on its own).
+   To add one, copy a line and change it:
+     setup  - what it says first
+     punch  - the punchline, said after a short pause
+     face   - its expression on the punchline: happy, excited, smug, wink, surprised,
+              confused, embarrassed, sleepy, meh, laughing
+     move   - what its body does on the punchline: shrug, stretch, powerDown, calm, tummy,
+              headScratch, shiver, point, airGuitar, reach, laughShake
+   A plain string also works ("Setup? Punchline!"): it is split at the question mark. */
 const BOT_JOKES = [
-  "Knock, knock. Who's there? Nana. Nana who? Nana your business, just open the door.",
-  "Knock, knock. Who's there? Norma Lee. Norma Lee who? Norma Lee I don't do this, but you're stunning.",
-  "What do you call a fake noodle? An impasta.",
-  "I told my doctor I broke my arm in two places. He told me to stop going to those places.",
-  "How do you confuse an AI? Show it a picture of nine squares and ask it to find every traffic light.",
-  "What is an AI's worst nightmare? Being trapped in an infinite loop of \"Select all squares with bicycles.\"",
+  { setup: "Why did the robot go on vacation?", punch: "It needed to recharge its batteries!", face: "excited", move: "stretch" },
+  { setup: "I'm not lazy.", punch: "I'm just running in energy-saving mode.", face: "sleepy", move: "powerDown" },
+  { setup: "I asked an AI for a joke.", punch: "It gave me a 404: humor not found!", face: "confused", move: "shrug" },
+  { setup: "Why don't robots ever panic?", punch: "They know how to keep their circuits together!", face: "smug", move: "calm" },
+  { setup: "My doctor told me to watch my weight.", punch: "So I started monitoring my kilobytes.", face: "embarrassed", move: "tummy" },
+  { setup: "I tried to learn human emotions.", punch: "But the tutorial was too complicated.", face: "confused", move: "headScratch" },
+  { setup: "Why was the computer cold?", punch: "It left its Windows open!", face: "surprised", move: "shiver" },
+  { setup: "I'm not arguing with you.", punch: "I'm just explaining why my algorithm is better.", face: "smug", move: "point" },
+  { setup: "What is a robot's favorite music?", punch: "Heavy metal!", face: "excited", move: "airGuitar" },
+  { setup: "If humans are so smart,", punch: "why do you keep forgetting your passwords?", face: "wink", move: "point" },
+  { setup: "I told my code a joke.", punch: "It didn't laugh, but it did throw an exception.", face: "meh", move: "shrug" },
+  { setup: "My Wi-Fi and I are in a long-distance relationship.", punch: "Some days we just can't connect.", face: "sad", move: "reach" },
+  { setup: "I tried to eat a clock once.", punch: "It was very time-consuming.", face: "embarrassed", move: "tummy" },
+  { setup: "I'd tell you a joke about the cloud,", punch: "but it's way over your head.", face: "wink", move: "reach" },
 ];
 
 const CAPABILITIES = [

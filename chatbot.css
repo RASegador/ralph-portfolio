@@ -139,6 +139,18 @@
 .ab-floor { position: absolute; left: 50%; bottom: 0; width: 34%; height: 34px; border-radius: 50%; transform: translateX(-50%);
   background: radial-gradient(closest-side, rgba(0,0,0,.75), transparent); }
 .ab-floor::after { content: ""; position: absolute; inset: -40% -30%; border-radius: 50%; background: radial-gradient(closest-side, rgba(184,33,63,.22), transparent); }
+/* "Make Me Dance!" under the robot */
+.ab-dance {
+  position: relative; z-index: 3; margin: 14px auto 0; display: inline-flex; align-items: center; gap: 10px; cursor: pointer;
+  padding: 13px 26px; border-radius: 999px; border: 0; font: inherit; font-size: 15px; font-weight: 800; letter-spacing: .01em; color: #fff;
+  background: linear-gradient(135deg, #c42a49, #8f1830); box-shadow: 0 10px 34px -12px rgba(184,33,63,.85), inset 0 1px 0 rgba(255,255,255,.18);
+  transition: transform .3s var(--ease), box-shadow .3s;
+}
+.ab-dance[hidden] { display: none; }
+.ab-dance:hover { transform: translateY(-2px) scale(1.03); box-shadow: 0 14px 40px -12px rgba(184,33,63,1), inset 0 1px 0 rgba(255,255,255,.2); }
+.ab-dance i { font-style: normal; display: inline-block; transition: transform .3s; }
+.ab-dance:hover i, .ab-dance.is-on i { animation: abBop .5s ease-in-out infinite alternate; }
+@keyframes abBop { from { transform: translateY(1px) rotate(-12deg); } to { transform: translateY(-3px) rotate(12deg); } }
 /* little floating symbols around its head: stars (dizzy), notes (dancing), zzz (sleepy), ? ! and a sweat drop */
 .ab-fx { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
 .ab-fx > * { position: absolute; left: var(--hx, 50%); top: var(--hy, 20%); }

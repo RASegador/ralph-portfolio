@@ -3,13 +3,14 @@
 
    - poke its head: it shouts one of its lines ("Stop it!", "I have feelings too!" ...),
      its face goes red and angry, and its shoulders hunch up
-   - grab a hand or a leg and drag it: the limb follows on a springy, physical
-     joint and swings back when you let go ("Oh my!")
+   - grab a hand or a foot and drag it: the limb follows with weight and momentum (physics + IK),
+     never passes through the body, and swings back when you let go ("Oh my!")
    - tap its chest: it tells a joke (and it tells one now and then on its own)
    - 12 facial expressions that blend smoothly, driven by everything above and by the
      main chat (curious while you type, thinking, happy/excited/confused/sad replies)
    - drag anywhere else on it, or around it: spin it to see its sides and back
-   - leave it alone for 5 seconds: it dances (5 different dances)
+   - leave it alone for 5 seconds: a random funny idle move (hip shake, twerk, scratch, stretch, look around,
+     shrug, foot tapping); "Make Me Dance!" starts one of 7 dances with music
    - its head follows the mouse, and it talks along with the chat's voice
    Loads after the page, only where WebGL works and motion isn't reduced;
    otherwise a picture of its face stays and opens the chat.
@@ -204,9 +205,12 @@ async function build(THREE) {
   /* ---------- state ---------- */
   const now = () => performance.now() / 1000;
   let lastTouch = now();                                // last time anyone interacted with the robot
-  const touch = () => {
-    lastTouch = now(); if (dance) stopDance();
-    if (sleepy) { sleepy = false; dancesInARow = 0; feel("surprised", 0.9, ["happy", 1.5]); }
+  const touch = (stop = true) => {
+    lastTouch = now();
+    if (stop && dance) stopDance();
+    if (gesture && gesture.kind === "idle") endGesture();
+    idleCount = 0;
+    if (sleepy) { sleepy = false; feel("surprised", 0.9, ["happy", 1.5]); }
   };
   const S = { armLz: spring(), armLx: spring(), armRz: spring(), armRx: spring(), legLz: spring(), legRz: spring(), shL: spring(), shR: spring() };
   let wobbleAt = -9;
@@ -226,6 +230,9 @@ async function build(THREE) {
     sleepy:      { eLx: 1.05, eLy: 0.18, eRx: 1.05, eRy: 0.18, tilt: -0.15, mx: 0.55, my: 0.5, mr: 0, tAmt: 0, hz: 0.12, hp: 0.22, lookX: 0, lookY: -0.01 },
     laughing:    { eLx: 1.1, eLy: 0.3, eRx: 1.1, eRy: 0.3, tilt: 0, mx: 1.25, my: 1.8, mr: 0, tAmt: 0, hz: 0, hp: -0.06, lookX: 0, lookY: 0 },
     curious:     { eLx: 1.2, eLy: 1.2, eRx: 1.05, eRy: 1.0, tilt: 0.08, mx: 0.6, my: 1.1, mr: 0.15, tAmt: 0, hz: 0.18, hp: -0.02, lookX: 0, lookY: 0 },
+    smug:        { eLx: 1.05, eLy: 0.55, eRx: 1.05, eRy: 0.75, tilt: 0.12, mx: 1.05, my: 0.9, mr: 0.28, tAmt: 0, hz: 0.1, hp: -0.06, lookX: 0.008, lookY: 0 },
+    wink:        { eLx: 1.1, eLy: 0.9, eRx: 1.1, eRy: 0.08, tilt: 0, mx: 1.2, my: 1.4, mr: 0.15, tAmt: 0, hz: 0.14, hp: -0.04, lookX: 0, lookY: 0 },
+    meh:         { eLx: 1.05, eLy: 0.42, eRx: 1.05, eRy: 0.42, tilt: -0.05, mx: 0.85, my: 0.22, mr: 0.1, tAmt: 0, hz: -0.06, hp: 0.04, lookX: -0.01, lookY: 0.004 },
     embarrassed: { eLx: 0.9, eLy: 0.7, eRx: 0.9, eRy: 0.7, tilt: -0.2, mx: 0.6, my: 0.7, mr: 0.2, tint: "pink", tAmt: 0.75, hz: -0.1, hp: 0.12, lookX: -0.015, lookY: -0.012 },
   };
   const TINTS = { red: new THREE.Color(1, 0.08, 0.08), blue: new THREE.Color(0.25, 0.4, 1), gold: new THREE.Color(1, 0.8, 0.2), pink: new THREE.Color(1, 0.35, 0.6) };
@@ -234,11 +241,12 @@ async function build(THREE) {
   // show an expression for a while (then go back to the mood underneath, or to `after`)
   function feel(name, secs = 2.5, after = null) { expr = name; exprUntil = now() + secs; exprAfter = after; }
   const mood = () => (sleepy ? "sleepy" : dance ? "excited" : "neutral");
-  let sleepy = false, dancesInARow = 0, eyeDart = { x: 0, y: 0, at: 0 };
+  let sleepy = false, idleCount = 0, eyeDart = { x: 0, y: 0, at: 0 };
   let talking = false, speakingOwn = false;
   let yaw = 0, yawV = 0, orbiting = false, lookYaw = 0, lookPitch = 0;
   const pointer = { x: 0, y: 0, t: 0, inside: false };
-  let dance = null, danceW = 0, nextDanceAt = now() + 5;
+  let dance = null, danceW = 0, nextIdleAt = now() + 5;
+  let gesture = null, gestureW = 0;          // a short body move: an idle animation or a joke's punchline move
 
   /* ---------- speech + bubble ---------- */
   // the robot speaks with the chat's voice (no separate text box; the chat is the only chat)
@@ -252,7 +260,8 @@ async function build(THREE) {
     talking = !!e.detail.on;
     about.classList.toggle("is-talking", talking);
     if (talking) { stopDance(); if (window.RASMusic) window.RASMusic.stop(0.2); }   // never play music over the voice
-    if (!talking && speakingOwn) { speakingOwn = false; if (jokeOn) endJoke(); }
+    if (talking && gesture && gesture.kind === "idle") endGesture();             // idle moves never run over the voice
+    if (!talking && speakingOwn) { speakingOwn = false; if (jk) jokeNext(); }
   });
   // follow the main chat: curious while the visitor asks, thinking while waiting, then react to the answer
   let thinking = false;
@@ -285,21 +294,48 @@ async function build(THREE) {
     feel("surprised", 1.4, ["embarrassed", 1.2]);
     voice(pick(DRAG_LINES, "drag"), { pitch: 1.3, rate: 1.1 });
   }
-  const JOKES = typeof BOT_JOKES !== "undefined" && BOT_JOKES.length ? BOT_JOKES : ["Why did the robot cross the road? It was programmed to!"];
-  let jokeOn = false, jokeEndAt = 0, autoJokes = 0;
+  // jokes come from BOT_JOKES in content.js: { setup, punch, face, move } (a plain "Setup? Punchline!" string works too)
+  const JOKES = (typeof BOT_JOKES !== "undefined" && BOT_JOKES.length ? BOT_JOKES : ["Why did the robot cross the road? It was programmed to!"])
+    .map((j) => {
+      if (typeof j !== "string") return j;
+      const i = j.indexOf("?");
+      return i > 0 && i < j.length - 1 ? { setup: j.slice(0, i + 1), punch: j.slice(i + 1).trim() } : { setup: "", punch: j };
+    });
+  const LAUGHS = ["Ha ha!", "Hehe!", "Ha! Get it?", "Ba dum tss!", "Ha ha ha!"];
+  let jk = null, autoJokes = 0;                     // the joke in progress: { j, stage, until }
+  // speak a line; returns when to move on if the voice never reports that it finished (or there's no voice)
+  const say = (text, opts) => { const est = Math.max(1.2, text.split(/\s+/).length * 0.36); return voice(text, opts) ? now() + est * 2 + 2 : now() + est; };
   function joke() {
-    if (jokeOn) return;
-    touch(); jokeOn = true;
+    if (jk) return;
+    touch(); endGesture();
     const j = pick(JOKES, "joke");
-    feel("excited", 30);
-    const heard = voice(j, { pitch: 1.15, rate: 1.02 });
-    jokeEndAt = heard ? now() + 20 : now() + Math.max(2.5, j.split(" ").length * 0.38);
+    jk = { j, stage: "setup" };
+    feel("curious", 30);                                                    // leaning in, eyes glancing about
+    if (j.setup) jk.until = say(j.setup, { pitch: 1.15, rate: 1.0 });
+    else jokeNext();
   }
-  function endJoke() {
-    if (!jokeOn) return;
-    jokeOn = false; feel("laughing", 1.9, ["happy", 1.5]);
-    window.RASBot && window.RASBot.say && window.RASBot.say("Ha ha!", { pitch: 1.5, rate: 1.2 });
+  function jokeNext() {
+    if (!jk) return;
+    const j = jk.j;
+    if (jk.stage === "setup") {                                             // a beat of comic timing
+      jk.stage = "pause"; jk.until = now() + 0.45;
+      feel("smug", 1);
+    } else if (jk.stage === "pause") {                                      // the punchline, with its face and move
+      jk.stage = "punch";
+      feel(j.face || "excited", 30);
+      startGesture(j.move || "shrug", "joke");
+      jk.until = say(j.punch, { pitch: 1.25, rate: 1.04 });
+    } else if (jk.stage === "punch") {                                      // it cracks itself up
+      jk.stage = "laugh";
+      feel("laughing", 1.9, [Math.random() < 0.4 ? "wink" : "happy", Math.random() < 0.4 ? 0.9 : 2.5]);
+      startGesture("laughShake", "joke");
+      jk.until = Math.random() < 0.7 ? say(pick(LAUGHS, "laugh"), { pitch: 1.5, rate: 1.15 }) : now() + 1.8;
+    } else {
+      jk = null;
+    }
   }
+  function cancelJoke() { if (jk) { jk = null; if (window.RASBot && window.RASBot.hush) window.RASBot.hush(); } }
+
 
   /* ---------- dances: 7 styles, moving on the beat of the music ----------
      Every pose value is a function of the beat (b), so the moves follow whatever tempo is playing.
@@ -313,7 +349,7 @@ async function build(THREE) {
   const accent = (b, sharp = 6) => Math.exp(-sharp * (b - Math.floor(b)));     // a quick accent right on the beat
   const go = (x) => ease(clamp(x, 0, 1));
   const mix = (A, B, f) => { const o = {}; for (const k in A) o[k] = A[k] + ((B[k] ?? 0) - A[k]) * f; return o; };
-  const POSE0 = { aLz: 0, aRz: 0, aLx: 0, aRx: 0, eL: 0, eR: 0, wLx: 0, wRx: 0, wLz: 0, wRz: 0, gL: 0.3, gR: 0.3, pL: 0, pR: 0, sL: 0.1, sR: 0.1,
+  const POSE0 = { wgL: 0, wgR: 0, aLy: 0, aRy: 0, aLz: 0, aRz: 0, aLx: 0, aRx: 0, eL: 0, eR: 0, wLx: 0, wRx: 0, wLz: 0, wRz: 0, gL: 0.3, gR: 0.3, pL: 0, pR: 0, sL: 0.1, sR: 0.1,
     uL: 0, uR: 0, fL: 0, fR: 0, cX: 0, cY: 0, cZ: 0, hx: 0, hy: 0, hz: 0, shift: 0, roll: 0, lLx: 0, lRx: 0, kL: 0, kR: 0, lLz: 0, lRz: 0, dip: 0, bounce: 0, spin: 0 };
   const P = (o) => ({ ...POSE0, ...o });
   // the closing pose for every dance: arms up in a V, jazz hands, chin up
@@ -385,19 +421,90 @@ async function build(THREE) {
       return b < 15 ? mix(DANCES.groove(b), out, go(b - 14)) : out;
     },
   };
+  /* ---------- short body moves: funny idle animations, and the moves that go with joke punchlines ----------
+     pose(t) uses the same pose values as the dances (t in seconds). faces: [time, expression, seconds] */
+  const sn = Math.sin, up = (v) => Math.max(0, v);
+  const GESTURES = {
+    // --- idle animations (picked at random after 5 seconds with nobody interacting) ---
+    hipShake: { idle: true, len: 3.4, faces: [[0, "excited", 2.2], [2.2, "smug", 1.4]], pose: (t) => {
+      const h = sn(t * 10);
+      return P({ shift: 0.055 * h, roll: -0.05 * h, cZ: 0.06 * h, kL: 0.22 * up(h), kR: 0.22 * up(-h), dip: 0.12,
+        aLz: 0.45, aRz: -0.45, aLx: -0.3, aRx: -0.3, eL: -1.3, eR: -1.3, gL: 0.8, gR: 0.8, hz: -0.1 * sn(t * 5), uL: 0.06 * up(h), uR: 0.06 * up(-h) }); } },
+    twerk: { idle: true, len: 3.8, faces: [[0, "excited", 3.0], [3.0, "wink", 1.4]], pose: (t) => {
+      const turn = go(t / 0.6) - go((t - 3.1) / 0.6), bend = go((t - 0.5) / 0.4) * (1 - go((t - 2.9) / 0.3)), b = Math.abs(sn(t * 15));
+      return P({ spin: Math.PI * turn, cX: 0.45 * bend, dip: 0.34 * bend, bounce: 0.028 * b * bend, roll: 0.035 * sn(t * 15) * bend,
+        aLx: -0.95 * bend, aRx: -0.95 * bend, aLz: 0.25, aRz: -0.25, eL: -0.3, eR: -0.3, gL: 0.7, gR: 0.7, hy: 0.9 * bend, hx: -0.15 * bend }); } },
+    buttScratch: { idle: true, len: 4.0, faces: [[0, "meh", 2.7], [2.7, "embarrassed", 1.6]], pose: (t) => {
+      const turn = go(t / 0.6) * (1 - go((t - 3.3) / 0.6)), reach = go((t - 0.4) / 0.5) * (1 - go((t - 3.0) / 0.5)), caught = go((t - 2.6) / 0.3);
+      return P({ spin: 0.95 * turn, aRx: 0.55 * reach, aRz: -0.3 * reach, aRy: 2.9 * reach, eR: -1.25 * reach, wRx: 0.4 * reach, gR: 0.5 + 0.35 * sn(t * 14) * reach,
+        roll: 0.02 * sn(t * 14) * reach, hx: -0.18 * (1 - caught), hy: -0.45 * (1 - caught) + 0.35 * caught, aLz: 0.15, gL: 0.35, uR: 0.08 * reach }); } },
+    stretch: { idle: true, len: 4.2, faces: [[0, "sleepy", 1.4], [1.4, "surprised", 0.8], [2.2, "happy", 2.0]], pose: (t) => {
+      const arms = go(t / 0.7) * (1 - go((t - 2.0) / 0.6)), leg = go((t - 2.1) / 0.5) * (1 - go((t - 3.6) / 0.5));
+      return P({ aLz: 2.7 * arms, aRz: -2.7 * arms, eL: -0.3 * arms, eR: -0.3 * arms, gL: 0.05, gR: 0.05, sL: 0.8 * arms, sR: 0.8 * arms,
+        cZ: 0.22 * sn(t * 1.9) * arms, cX: -0.08 * arms, uL: 0.14 * arms, uR: 0.14 * arms, hx: -0.25 * arms,
+        lRx: -0.75 * leg, kR: 0.05 * leg, aLx: -1.1 * leg, aRx: -1.1 * leg, bounce: 0.01 * leg }); } },
+    lookAround: { idle: true, len: 3.8, faces: [[0, "curious", 3.8]], pose: (t) => P({
+      hy: 0.7 * sn(t * 1.7), hz: 0.18 * sn(t * 2.3 + 1), hx: -0.08 + 0.06 * sn(t * 3.1), cY: 0.2 * sn(t * 1.7),
+      aLz: 0.12, aRz: -0.12, gL: 0.4, gR: 0.4 }) },
+    shrug: { idle: true, len: 2.8, faces: [[0, "meh", 1.4], [1.4, "confused", 1.4]], pose: (t) => {
+      const k = Math.pow(sn(Math.PI * clamp(t / 1.4, 0, 2)), 2);
+      return P({ uL: 0.22 * k, uR: 0.22 * k, aLz: 0.1 + 0.4 * k, aRz: -0.1 - 0.4 * k, aLx: -0.45 * k, aRx: -0.45 * k, eL: -1.3 * k, eR: -1.3 * k,
+        wLx: -0.7 * k, wRx: -0.7 * k, gL: 0.05, gR: 0.05, sL: 0.6 * k, sR: 0.6 * k, hz: 0.18 * k, hx: -0.05 * k }); } },
+    restless: { idle: true, len: 4.4, faces: [[0, "meh", 4.4]], pose: (t) => {
+      const watch = go(t / 0.5) * (1 - go((t - 2.0) / 0.5)), tap = up(sn(t * 9));
+      return P({ kR: 0.32 * tap, lRx: -0.06 * tap, shift: 0.025 * sn(t * 1.5), roll: -0.015 * sn(t * 1.5),
+        aLx: -1.15 * watch, aLz: 0.25 * watch, eL: -1.45 * watch, wLz: 0.3 * watch, gL: 0.5,
+        hx: 0.3 * watch, hy: 0.28 * watch - 0.15 * (1 - watch), aRz: -0.15, gR: 0.3, wgR: 0.3 * (1 - watch) }); } },
+
+    // --- punchline moves for jokes ---
+    powerDown: { len: 3.0, pose: (t) => { const k = go(t / 0.8);
+      return P({ cX: 0.28 * k, hx: 0.35 * k, uL: -0.06 * k, uR: -0.06 * k, aLx: -0.25 * k, aRx: -0.25 * k, gL: 0.5, gR: 0.5, dip: 0.12 * k }); } },
+    calm: { len: 2.8, pose: (t) => P({ aLx: -0.75, aRx: -0.75, aLz: 0.25, aRz: -0.25, eL: -0.8, eR: -0.8, gL: 0.05, gR: 0.05, sL: 0.4, sR: 0.4,
+      wLx: -0.5 + 0.3 * sn(t * 7), wRx: -0.5 + 0.3 * sn(t * 7), cX: 0.03, hz: 0.08 * sn(t * 2) }) },
+    tummy: { len: 2.8, pose: (t) => P({ aRx: -0.35, aRz: -0.05, aRy: 0.75, eR: -1.85, gR: 0.15, wRx: 0.3 * sn(t * 8), aLz: 0.2, gL: 0.4, cX: -0.05, roll: 0.015 * sn(t * 8), hx: 0.12 }) },
+    headScratch: { len: 3.0, pose: (t) => P({ aRz: -1.75, aRy: -1.45, aRx: -0.35, eR: -2.05, gR: 0.55, wRz: 0.35 * sn(t * 14), wgR: 0.3, hz: 0.2, hy: 0.15, aLz: 0.15, gL: 0.4 }) },
+    shiver: { len: 2.8, pose: (t) => P({ aLx: -0.7, aRx: -0.7, aLz: 0.05, aRz: -0.05, aLy: -0.8, aRy: 0.8, eL: -2.0, eR: -2.0, gL: 0.7, gR: 0.7, uL: 0.14, uR: 0.14,
+      roll: 0.025 * sn(t * 45), hz: 0.04 * sn(t * 38), dip: 0.05 }) },
+    point: { len: 2.6, pose: (t) => P({ aRx: -1.45 - 0.08 * up(sn(t * 6)), aRz: -0.12, eR: -0.05, gR: 1, pR: 1, wRx: -0.1, uR: 0.05, cY: -0.15, aLz: 0.2, gL: 0.4, hz: 0.1 }) },
+    airGuitar: { len: 3.2, pose: (t) => P({ aLx: -1.05, aLz: 0.55, eL: -0.55, gL: 0.75, wLz: 0.3, aRx: -0.55, aRz: -0.3, eR: -1.35 + 0.3 * sn(t * 14), gR: 0.8,
+      hx: 0.28 * up(sn(t * 8)), dip: 0.15 * pulse(t * 2), kL: 0.1 }) },
+    reach: { len: 2.8, pose: (t) => P({ aRz: -2.65, aRx: -0.2, eR: -0.1, gR: 0.1, sR: 0.8, wRz: 0.35 * sn(t * 5), cZ: -0.12, uR: 0.15, hx: -0.3, lLz: 0.1, aLz: 0.2, gL: 0.4 }) },
+    laughShake: { len: 2.0, pose: (t) => P({ aLx: -0.45, aRx: -0.45, eL: -1.6, eR: -1.6, gL: 0.45, gR: 0.45, cX: -0.1 + 0.07 * sn(t * 14),
+      bounce: 0.015 * Math.abs(sn(t * 14)), hx: -0.18, hz: 0.08 * sn(t * 7), uL: 0.05 * Math.abs(sn(t * 14)), uR: 0.05 * Math.abs(sn(t * 14)) }) },
+  };
+  const IDLES = Object.keys(GESTURES).filter((k) => GESTURES[k].idle);
+  function startGesture(name, kind) {
+    const G = GESTURES[name];
+    if (!G || dance) return;
+    gesture = { name, kind, t0: now(), len: G.len, fi: 0 };
+  }
+  function endGesture() { if (gesture) gesture.ending = true; }
+
   const DANCE_BEATS = 24;
   let lastDance = "";
   function startDance() {
     const names = Object.keys(DANCES).filter((n) => n !== lastDance);
     lastDance = names[(Math.random() * names.length) | 0];
+    gesture = null; gestureW = 0;
     const m = window.RASMusic && window.RASMusic.start(DANCE_BEATS);
     dance = { name: lastDance, t0: now() + (m ? m.delay : 0), bpm: m ? m.bpm : 112, music: !!m };
     dance.len = DANCE_BEATS * 60 / dance.bpm;
     notesEl.hidden = false;
   }
+  // "Make Me Dance!": a new random dance every press (a different one if it's already dancing)
+  const danceButton = document.querySelector(".ab-dance");
+  const danceBtn = (on) => { if (danceButton) { danceButton.classList.toggle("is-on", on); danceButton.querySelector("span").textContent = on ? "Another dance!" : "Make Me Dance!"; } };
+  if (danceButton) {
+    danceButton.hidden = false;
+    danceButton.addEventListener("click", () => {
+      cancelJoke(); touch(false);
+      if (dance) { dance = null; danceW = 0.6; }
+      startDance(); danceBtn(true);
+    });
+  }
   function stopDance() {
     if (!dance) return;
-    dance.stopping = true;
+    dance.stopping = true; danceBtn(false);
     if (window.RASMusic) window.RASMusic.stop(0.25);
   }
   // the pose of the current dance at time t (seconds), easing into the ta-da pose on the last two beats
@@ -439,17 +546,20 @@ async function build(THREE) {
   };
   const inStage = (cx, cy) => { const r = stage.getBoundingClientRect(); return cx >= r.left - 40 && cx <= r.right + 40 && cy >= r.top - 40 && cy <= r.bottom + 20; };
 
-  /* ---------- inverse kinematics: grab a hand or a foot and the whole limb follows ----------
-     Two-bone IK (shoulder + elbow, hip + knee) toward the pointer, with joint limits:
-     elbows and knees only bend the natural way, hands stay out of the body, feet stay below the hips. */
-  const IK = {
-    armL: { w: 0, on: false, target: new THREE.Vector3(), off: new THREE.Vector3() },
-    armR: { w: 0, on: false, target: new THREE.Vector3(), off: new THREE.Vector3() },
-    legL: { w: 0, on: false, target: new THREE.Vector3(), off: new THREE.Vector3() },
-    legR: { w: 0, on: false, target: new THREE.Vector3(), off: new THREE.Vector3() },
-  };
+  /* ---------- grabbing limbs: physics + inverse kinematics + collisions ----------
+     The grabbed hand (or foot) is a small mass on a spring that chases the pointer, so it has weight,
+     lag and momentum instead of sticking to the cursor. Two-bone IK (shoulder + elbow, hip + knee)
+     places the limb, inside joint limits, and simple collision volumes (torso, head, the other arm,
+     both legs, the floor) push it back out so nothing passes through the body. Let go and the limb
+     falls back to where the current animation wants it, swinging and settling with gravity. */
+  const newIK = () => ({ w: 0, on: false, active: false, target: new THREE.Vector3(), off: new THREE.Vector3(),
+    eff: new THREE.Vector3(), vel: new THREE.Vector3(), plane: new THREE.Vector3(), over: 0, overDir: new THREE.Vector3() });
+  const IK = { armL: newIK(), armR: newIK(), legL: newIK(), legR: newIK() };
   const endOf = (kind) => kind === "armL" ? RIG.hands.L && RIG.hands.L.hand : kind === "armR" ? RIG.hands.R && RIG.hands.R.hand
     : kind === "legL" ? RIG.legs.L && RIG.legs.L.ankle : RIG.legs.R && RIG.legs.R.ankle;
+  const PALM = new THREE.Vector3(0, -0.1, 0);
+  // the point you hold: the middle of the palm, or the ankle
+  const endPoint = (kind, out) => { const e = endOf(kind); e.updateWorldMatrix(true, false); return kind.startsWith("arm") ? e.localToWorld(out.copy(PALM)) : e.getWorldPosition(out); };
   const camDir = new THREE.Vector3(), plane = new THREE.Plane(), tmpV = new THREE.Vector3(), tmpV2 = new THREE.Vector3();
   function pointerOnPlane(cx, cy, through, out) {           // where the pointer meets the plane facing the camera through a point
     const r = cv.getBoundingClientRect();
@@ -459,12 +569,82 @@ async function build(THREE) {
     plane.setFromNormalAndCoplanarPoint(camDir, through);
     return ray.ray.intersectPlane(plane, out) || out.copy(through);
   }
+  // spring physics for the held point: stiff and a little springy while held; looser, with gravity, after release
+  const gravity = new THREE.Vector3(), restV = new THREE.Vector3(), goalV = new THREE.Vector3(), accV = new THREE.Vector3();
+  function stepIK(st, rest, dt) {
+    if (!st.active) { st.active = true; st.eff.copy(rest); st.vel.set(0, 0, 0); }
+    const held = st.on;
+    goalV.copy(held ? st.target : rest);
+    if (held) goalV.add(st.off);
+    const k = held ? 190 : 62, c = held ? 21 : 6.5;
+    const dist = goalV.distanceTo(st.eff);
+    gravity.set(0, held ? 0 : -2.4 * Math.min(1, dist / 0.15), 0);
+    const n = 3, h = dt / n;
+    for (let i = 0; i < n; i++) {                                         // a few small steps keep the spring stable
+      accV.copy(goalV).sub(st.eff).multiplyScalar(k).addScaledVector(st.vel, -c).add(gravity);
+      st.vel.addScaledVector(accV, h); st.eff.addScaledVector(st.vel, h);
+    }
+    if (held) st.w += (1 - st.w) * Math.min(1, dt * 14);
+    else if (dist < 0.015 && st.vel.length() < 0.1) { st.w = Math.max(0, st.w - dt * 3); if (st.w === 0) st.active = false; }
+  }
+
+  // collision volumes, measured from the model at rest, in the robot's own space
+  const bodyBox = (names) => { const b = new THREE.Box3(); robot.updateWorldMatrix(true, true);
+    names.forEach((n) => { const o = N(n); if (o) o.children.forEach((c) => { if (c.isMesh) b.expandByObject(c); }); });
+    return b.applyMatrix4(robot.matrixWorld.clone().invert()); };
+  const torsoB = bodyBox(["Chest", "Abdomen", "Pelvis"]);
+  const TORSO = { cz: (torsoB.min.z + torsoB.max.z) / 2, rx: (torsoB.max.x - torsoB.min.x) / 2, rz: (torsoB.max.z - torsoB.min.z) / 2,
+    y0: torsoB.min.y + 0.04, y1: torsoB.max.y };
+  const headB = new THREE.Box3().setFromObject(head).applyMatrix4(robot.matrixWorld.clone().invert());
+  const HEAD_R = Math.max(headB.max.x - headB.min.x, headB.max.y - headB.min.y) * 0.5 * 0.92;
+  const toBody = (p, parent) => robot.worldToLocal(parent.localToWorld(p.clone()));
+  const fromBody = (p, parent) => parent.worldToLocal(robot.localToWorld(p.clone()));
+  const segPush = (P, A, B, r, out) => {                                  // push P out of a capsule A–B of radius r
+    const ab = tmpV2.copy(B).sub(A), t = clamp(P.clone().sub(A).dot(ab) / Math.max(ab.lengthSq(), 1e-6), 0, 1);
+    const Q = A.clone().addScaledVector(ab, t), d = P.clone().sub(Q), len = d.length();
+    if (len >= r) return false;
+    out.add(len > 1e-5 ? d.multiplyScalar((r - len) / len) : new THREE.Vector3(0, 0, r)); return true;
+  };
+  function bodyPush(P, r, skip, out) {                                     // total push needed to get point P (body space) out of everything
+    let hitAny = false;
+    // torso: an elliptic cylinder with rounded ends
+    if (P.y > TORSO.y0 - r && P.y < TORSO.y1 + r) {
+      const nx = P.x / (TORSO.rx + r), nz = (P.z - TORSO.cz) / (TORSO.rz + r), d = Math.hypot(nx, nz);
+      if (d < 1) {
+        hitAny = true;
+        if (d < 1e-4) out.z += TORSO.rz + r;
+        else { out.x += (nx / d - nx) * (TORSO.rx + r); out.z += (nz / d - nz) * (TORSO.rz + r); }
+      }
+    }
+    // head: a sphere
+    const hc = toBody(new THREE.Vector3(), headP), hd = P.clone().sub(hc), hl = hd.length();
+    if (hl < HEAD_R + r) { hitAny = true; out.add(hl > 1e-5 ? hd.multiplyScalar((HEAD_R + r - hl) / hl) : new THREE.Vector3(0, 0, HEAD_R + r)); }
+    // legs (thigh + shin) and the other arm (upper arm + forearm)
+    for (const side of ["L", "R"]) {
+      const L = RIG.legs[side];
+      if (L && skip !== "leg" + side) {
+        const H = toBody(new THREE.Vector3(), L.hip), K = toBody(new THREE.Vector3(), L.knee), A = toBody(new THREE.Vector3(), L.ankle);
+        if (segPush(P, H, K, 0.085 + r, out)) hitAny = true;
+        if (segPush(P, K, A, 0.075 + r, out)) hitAny = true;
+      }
+      const armP = side === "L" ? armLP : armRP, el = side === "L" ? elbowLP : elbowRP;
+      if (armP && skip !== "arm" + side && skip && skip.startsWith("arm")) {
+        const Sh = toBody(new THREE.Vector3(), armP), E = toBody(new THREE.Vector3(), el), Hn = robot.worldToLocal(endPoint("arm" + side, new THREE.Vector3()));
+        if (segPush(P, Sh, E, 0.075 + r, out)) hitAny = true;
+        if (segPush(P, E, Hn, 0.07 + r, out)) hitAny = true;
+      }
+    }
+    return hitAny;
+  }
+
   const qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), mB = new THREE.Matrix4();
   const X = new THREE.Vector3(1, 0, 0);
-  // solve in the limb's parent space: S = shoulder/hip, T = target; returns the root rotation and the bend angle
-  function twoBone(S, T, L1, L2, pole, bendSign, outQ) {
+  // solve in the limb's parent space: S = shoulder/hip, T = target; returns the bend angle, the root rotation (outQ),
+  // and where the elbow/knee (outE) and the end (outH) land
+  function twoBone(S, T, L1, L2, pole, bendSign, outQ, outE, outH, maxBend) {
     const v = tmpV.copy(T).sub(S);
-    const d = clamp(v.length(), Math.abs(L1 - L2) + 0.02, L1 + L2 - 0.002);
+    const minD = Math.sqrt(L1 * L1 + L2 * L2 + 2 * L1 * L2 * Math.cos(maxBend));   // bending past the limit isn't allowed
+    const d = clamp(v.length(), Math.max(minD, Math.abs(L1 - L2) + 0.02), L1 + L2 - 0.002);
     const dir = v.normalize();
     const a = Math.acos(clamp((L1 * L1 + d * d - L2 * L2) / (2 * L1 * d), -1, 1));
     const m = new THREE.Vector3().crossVectors(dir, pole);
@@ -472,7 +652,8 @@ async function build(THREE) {
     const q = new THREE.Vector3().crossVectors(m, dir).normalize();          // in the bend plane, toward the pole
     const u = dir.clone().multiplyScalar(Math.cos(a)).addScaledVector(q, Math.sin(a)).normalize();   // upper bone direction
     const E = S.clone().addScaledVector(u, L1);
-    const f = tmpV2.copy(S).addScaledVector(dir, d).sub(E).normalize();     // lower bone direction
+    const Hp = S.clone().addScaledVector(dir, d);
+    const f = Hp.clone().sub(E).normalize();                                  // lower bone direction
     const y = u.clone().negate();                                             // bones hang along their local -y
     let z = f.clone().addScaledVector(u, -u.dot(f));
     if (z.lengthSq() < 1e-6) z = q.clone().multiplyScalar(-1);
@@ -480,31 +661,62 @@ async function build(THREE) {
     const x = new THREE.Vector3().crossVectors(y, z).normalize();
     z.crossVectors(x, y);
     mB.makeBasis(x, y, z); outQ.setFromRotationMatrix(mB);
+    if (outE) outE.copy(E); if (outH) outH.copy(Hp);
     return Math.acos(clamp(u.dot(f), -1, 1));
   }
   const ARM_POLE = new THREE.Vector3(0.2, -0.3, -1).normalize(), LEG_POLE = new THREE.Vector3(0, -0.15, 1).normalize();
+  const vE = new THREE.Vector3(), vH = new THREE.Vector3(), push = new THREE.Vector3();
+  // solve, look for anything passing through the body, nudge the target out, solve again (a few rounds)
+  function solveWithCollisions(T, S, L1, L2, pole, bendSign, maxBend, parent, skip, rEnd, outQ) {
+    let e = 0;
+    for (let it = 0; it < 4; it++) {
+      e = twoBone(S, T, L1, L2, pole, bendSign, outQ, vE, vH, maxBend);
+      push.set(0, 0, 0);
+      let hitAny = false;
+      const pts = [[vH, rEnd, 1], [vE.clone().lerp(vH, 0.5), rEnd * 0.9, 0.8], [vE, 0.07, 0.6]];
+      for (const [pt, r, wt] of pts) {
+        const pb = toBody(pt, parent), o = new THREE.Vector3();
+        if (bodyPush(pb, r, skip, o)) { hitAny = true; push.addScaledVector(o, wt); }
+      }
+      if (!hitAny) break;
+      const Tb = toBody(T, parent).add(push.multiplyScalar(1.1));
+      T.copy(fromBody(Tb, parent));
+    }
+    return e;
+  }
   function solveArm(kind, piv, elbowP, upper, fore, outUpper, outElbow) {
     const st = IK[kind], parent = piv.parent;
     parent.updateWorldMatrix(true, false);
-    const T = parent.worldToLocal(st.target.clone().add(st.off));
-    const S = piv.position;
-    const side = kind === "armL" ? 1 : -1;
-    // keep the hand out of the torso: if it's over the body, bring it in front of the chest
-    const cx = T.x + parent.position.x;                                     // sideways position across the chest
-    if (side * cx < 0.16 && T.y > -0.75 && T.y < 0.55) T.z = Math.max(T.z, 0.24);
+    const T = parent.worldToLocal(st.eff.clone());
+    const S = piv.position, side = kind === "armL" ? 1 : -1;
+    T.z = Math.max(T.z, S.z - 0.28);                                          // the shoulder only reaches so far behind the back
     const L1 = elbowP.position.length(), L2 = 0.42;
-    const e = twoBone(S, T, L1, L2, ARM_POLE.clone().setX(ARM_POLE.x * side), 1, qa);
+    const want = T.clone();
+    const e = solveWithCollisions(T, S, L1, L2, ARM_POLE.clone().setX(ARM_POLE.x * side), 1, 2.5, parent, kind, 0.075, qa);
+    // pulled beyond its reach: the body leans toward the pull a little
+    st.over = Math.max(0, want.distanceTo(S) - (L1 + L2));
+    st.overDir.copy(robot.worldToLocal(parent.localToWorld(want.clone()))).sub(robot.worldToLocal(parent.localToWorld(S.clone()))).normalize();
     outUpper.copy(qa).multiply(qb.copy(upper.quaternion).invert());          // on top of whatever the clip does
     outElbow.setFromAxisAngle(X, -clamp(e, 0, 2.5)).multiply(qb.copy(fore.quaternion).invert());
   }
+  const restAnkle = { L: null, R: null };
   function solveLeg(kind, outHip) {
-    const st = IK[kind], L = kind === "legL" ? RIG.legs.L : RIG.legs.R, hip = L.hip, parent = hip.parent;
+    const st = IK[kind], side = kind === "legL" ? "L" : "R", L = RIG.legs[side], hip = L.hip, parent = hip.parent;
     parent.updateWorldMatrix(true, false);
-    const T = parent.worldToLocal(st.target.clone().add(st.off));
-    T.y = Math.min(T.y, hip.position.y - 0.12);                               // feet stay below the hips
-    const side = kind === "legL" ? 1 : -1;
-    T.x = side > 0 ? Math.max(T.x, hip.position.x - 0.12) : Math.min(T.x, hip.position.x + 0.12);   // no crossing through the other leg
-    const e = twoBone(hip.position, T, L.L1, L.L2, LEG_POLE, -1, outHip);
+    const T = parent.worldToLocal(st.eff.clone()), H = hip.position, sg = side === "L" ? 1 : -1;
+    // hip limits: kick forward up to ~95°, back ~30°, out ~60°, in ~15°
+    const v = T.clone().sub(H), len = Math.max(v.length(), 0.05);
+    let flex = Math.atan2(v.z, -v.y), abd = Math.atan2(sg * v.x, Math.hypot(v.y, v.z));
+    flex = clamp(flex, -0.5, 1.65); abd = clamp(abd, -0.25, 1.05);
+    const h = Math.cos(abd);
+    v.set(sg * Math.sin(abd), -h * Math.cos(flex), h * Math.sin(flex)).multiplyScalar(len);
+    T.copy(H).add(v);
+    T.y = Math.min(T.y, H.y - 0.12);                                          // feet stay below the hips
+    if (restAnkle[side] !== null) T.y = Math.max(T.y, restAnkle[side]);      // and never go through the floor
+    const want = T.clone();
+    const e = solveWithCollisions(T, H, L.L1, L.L2, LEG_POLE, -1, 2.3, parent, kind, 0.08, outHip);
+    st.over = Math.max(0, want.distanceTo(H) - (L.L1 + L.L2));
+    st.overDir.copy(robot.worldToLocal(parent.localToWorld(want.clone()))).sub(robot.worldToLocal(parent.localToWorld(H.clone()))).normalize();
     return clamp(e, 0, 2.3);
   }
 
@@ -525,7 +737,7 @@ async function build(THREE) {
       const p = pointerOnPlane(e.clientX, e.clientY, endW, new THREE.Vector3());
       const st = IK[kind];
       st.off.copy(endW).sub(p).multiplyScalar(lastHitSub === "end" ? 1 : 0.4);
-      st.target.copy(p); st.plane = endW;
+      st.target.copy(p); st.plane.copy(endW);
     }
     try { about.setPointerCapture(e.pointerId); } catch (_) {}
   });
@@ -533,11 +745,11 @@ async function build(THREE) {
     pointer.x = e.clientX; pointer.y = e.clientY; pointer.t = now();
     if (!drag || e.pointerId !== drag.id) {
       // hovering the robot counts as interacting, and shows what can be grabbed
-      const part = e.pointerType === "mouse" ? hit(e.clientX, e.clientY) : null;
+      const part = e.pointerType === "mouse" && !e.target.closest("button") ? hit(e.clientX, e.clientY) : null;
       if (part && part !== stage.dataset.hover && expr === "neutral") feel("curious", 1.6);
       stage.dataset.hover = part || "";
       hoverSub = part ? lastHitSub : "";
-      if (part) touch();
+      if (part) touch(false);
       return;
     }
     const dx = e.clientX - drag.x0, dy = e.clientY - drag.y0;
@@ -582,33 +794,52 @@ async function build(THREE) {
   let running = false, onScreen = false, blinkAt = 2, greeted = false;
   const v3 = new THREE.Vector3();
   const eu = new THREE.Euler(), qU = new THREE.Quaternion(), qE = new THREE.Quaternion();
+  const lean = { x: 0, z: 0 };
   const handState = { L: { g: 0.3, p: 0, s: 0.1 }, R: { g: 0.3, p: 0, s: 0.1 } };
   const tick = () => {
     if (!running) return;
     const dt = Math.min(clock.getDelta(), 0.05), T = now();
     mixer.update(dt);
 
-    // dancing after 5 s with no interaction (not while talking, dragging or with the chat open)
+    // idle: after 5 s with nobody interacting, a random funny move (never the same twice in a row);
+    // after 6 in a row it dozes off. Never while it talks, tells a joke, dances, is dragged or the chat is open.
     const chatOpen = !!document.querySelector(".rb-panel:not([hidden])");
-    if (!dance && !sleepy && !drag && !talking && !jokeOn && !chatOpen && T - lastTouch > 5 && T > nextDanceAt) {
-      if (dancesInARow >= 3) { sleepy = true; } else { dancesInARow++; startDance(); }
+    if (!dance && !gesture && !jk && !sleepy && !drag && !talking && !chatOpen && T - lastTouch > 5 && T > nextIdleAt) {
+      if (idleCount >= 6) sleepy = true;
+      else { idleCount++; startGesture(pick(IDLES, "idle"), "idle"); }
     }
+    if (gesture) {
+      const G = GESTURES[gesture.name], gt = T - gesture.t0;
+      if (G.faces && gesture.fi < G.faces.length && gt >= G.faces[gesture.fi][0] && !jk) { const [, e, d] = G.faces[gesture.fi]; feel(e, d); gesture.fi++; }
+      if (gesture.ending || gt > gesture.len) {
+        gestureW = Math.max(0, gestureW - dt * 3.5);
+        if (gestureW === 0) { if (gesture.kind === "idle") nextIdleAt = T + 3 + Math.random() * 4; gesture = null; }
+      } else gestureW = Math.min(1, gestureW + dt * 4);
+    }
+    // dancing: only when someone presses "Make Me Dance!"
     if (dance && chatOpen && !dance.stopping) stopDance();
     if (dance) {
       const dt0 = T - dance.t0;
-      if (dance.stopping || dt0 > dance.len) { danceW = Math.max(0, danceW - dt * 3); if (danceW === 0) { dance = null; notesEl.hidden = true; nextDanceAt = T + 5 + Math.random() * 4; if (Math.random() < 0.3 && autoJokes < 3) { autoJokes++; joke(); } } }
-      else danceW = Math.min(1, danceW + dt * 2.5);
+      if (dance.stopping || dt0 > dance.len) {
+        danceW = Math.max(0, danceW - dt * 3);
+        if (danceW === 0) { dance = null; notesEl.hidden = true; nextIdleAt = T + 5; lastTouch = T; danceBtn(false); }
+      } else danceW = Math.min(1, danceW + dt * 2.5);
     }
-    const target = dance ? dancePose(dance, T) : POSE0;
+    if (jk && jk.until && T > jk.until) jokeNext();
+    const target = dance ? dancePose(dance, T) : gesture ? GESTURES[gesture.name].pose(T - gesture.t0) : POSE0;
     const kk = Math.min(1, dt * 16);
     for (const key in smooth) smooth[key] += (target[key] - smooth[key]) * kk;
     const D = smooth;
-    const w = danceW;
+    const w = dance ? danceW : gestureW;
     const breathe = Math.sin(T * 1.6) * 0.012 * (1 - w);
 
     // springs (limbs) on top of the dance, then grabbed limbs follow the pointer (IK)
     Object.values(S).forEach((s) => stepSpring(s, dt));
-    for (const k in IK) { const st = IK[k]; st.w += ((st.on ? 1 : 0) - st.w) * Math.min(1, dt * (st.on ? 16 : 4.5)); if (!st.on && st.w < 0.002) st.w = 0; }
+    // the body leans a little toward a limb that's pulled past its reach
+    let leanX = 0, leanZ = 0;
+    for (const k in IK) { const st = IK[k]; if (st.on && st.over > 0) { const f = Math.min(0.25, st.over * 0.7); leanZ += -st.overDir.x * f; leanX += st.overDir.z * f; } }
+    lean.x += (leanX - lean.x) * Math.min(1, dt * 6); lean.z += (leanZ - lean.z) * Math.min(1, dt * 6);
+    if (chestP) chestP.rotation.set(D.cX * w + breathe + lean.x, D.cY * w, D.cZ * w + lean.z, "YXZ");
     // arms: shoulder + elbow
     // shoulders first (the arm hangs from them): dance shrugs and rolls, a hunch when poked, a little shrug when talking
     const hunch = T < hunchUntil ? Math.sin(clamp((hunchUntil - T) / 1.1, 0, 1) * Math.PI) * 0.16 : 0;
@@ -617,26 +848,28 @@ async function build(THREE) {
     clavSet(clavL, 1, D.uL * w + S.shL.a, D.fL * w);
     clavSet(clavR, -1, D.uR * w + S.shR.a, D.fR * w);
     const down = new THREE.Vector3();
-    const armSet = (piv, elbowP, upper, fore, kind, ax, az, sp, sx, eAng, cap, clav, side) => {
+    const armSet = (piv, elbowP, upper, fore, kind, ax, az, sp, sx, eAng, cap, clav, side, ay) => {
       if (!piv) return;
-      piv.quaternion.setFromEuler(eu.set(ax + sx.a, 0, az + sp.a));
+      piv.quaternion.setFromEuler(eu.set(ax + sx.a, ay, az + sp.a, "XZY"));        // twist first, then raise, then swing
       elbowP.rotation.set(clamp(eAng, -2.5, 0.05), 0, 0);
       const st = IK[kind];
-      if (st.w > 0) {
-        solveArm(kind, piv, elbowP, upper, fore, qU, qE);
-        piv.quaternion.slerp(qU, st.w); elbowP.quaternion.slerp(qE, st.w);
+      if (st.on || st.active) {                       // held (or swinging back after being let go): physics + IK
+        stepIK(st, endPoint(kind, restV), dt);
+        if (st.active) { solveArm(kind, piv, elbowP, upper, fore, qU, qE); piv.quaternion.slerp(qU, st.w); elbowP.quaternion.slerp(qE, st.w); }
       }
       // the arm's actual direction (pivot + clip): raised high, the shoulder lifts with it like a real one
       down.set(0, -1, 0).applyQuaternion(qa.copy(piv.quaternion).multiply(upper.quaternion));
       const raise = Math.acos(clamp(-down.y, -1, 1));
       if (clav) clav.rotation.z += side * clamp((raise - 1.3) * 0.16, 0, 0.2);
       // the shoulder cap rides part-way with the arm, so it stays seated on it
-      if (cap) cap.quaternion.identity().slerp(piv.quaternion, 0.42);
+      if (cap) {                                       // (only the swing, not the twist around the arm, so the cap never spins)
+        const q = piv.quaternion, tw = qb.set(0, q.y, 0, q.w).normalize();
+        cap.quaternion.identity().slerp(qa.copy(q).multiply(tw.invert()), 0.42);
+      }
     };
     const talkArm = talking && !dance ? Math.sin(T * 2.3) * 0.12 : 0;
-    armSet(armLP, elbowLP, upperL, foreL, "armL", D.aLx * w, D.aLz * w, S.armLz, S.armLx, D.eL * w - talkArm, capLP, clavL, 1);
-    armSet(armRP, elbowRP, upperR, foreR, "armR", D.aRx * w, D.aRz * w, S.armRz, S.armRx, D.eR * w - talkArm * 0.6, capRP, clavR, -1);
-    if (chestP) chestP.rotation.set(D.cX * w + breathe, D.cY * w, D.cZ * w, "YXZ");
+    armSet(armLP, elbowLP, upperL, foreL, "armL", D.aLx * w, D.aLz * w, S.armLz, S.armLx, D.eL * w - talkArm, capLP, clavL, 1, D.aLy * w);
+    armSet(armRP, elbowRP, upperR, foreR, "armR", D.aRx * w, D.aRz * w, S.armRz, S.armRx, D.eR * w - talkArm * 0.6, capRP, clavR, -1, D.aRy * w);
     // legs: hip, knee, and the ankle keeps the foot flat on the floor
     const dip = D.dip * w;
     const legSet = (L, kind, hx, hz, sp, kAng) => {
@@ -644,7 +877,13 @@ async function build(THREE) {
       L.hip.quaternion.setFromEuler(eu.set(hx - dip, 0, hz + sp.a));
       let knee = clamp(kAng + 2 * dip, 0, 2.3);
       const st = IK[kind];
-      if (st.w > 0) { const e = solveLeg(kind, qU); L.hip.quaternion.slerp(qU, st.w); knee += (e - knee) * st.w; }
+      L.knee.rotation.set(knee, 0, 0);
+      L.ankle.quaternion.copy(L.hip.quaternion).multiply(L.knee.quaternion).invert();
+      if (!st.on && !st.active) restAnkle[kind === "legL" ? "L" : "R"] = L.ankle.getWorldPosition(restV) && L.hip.parent.worldToLocal(restV.clone()).y;
+      if (st.on || st.active) {
+        stepIK(st, endPoint(kind, restV), dt);
+        if (st.active) { const e = solveLeg(kind, qU); L.hip.quaternion.slerp(qU, st.w); knee += (e - knee) * st.w; }
+      }
       L.knee.rotation.set(knee, 0, 0);
       L.ankle.quaternion.copy(L.hip.quaternion).multiply(L.knee.quaternion).invert();
       L.ankle.rotateX(Math.max(0, -hx) * 0.35 * (1 - st.w));                // toes point a little when the knee comes up
@@ -654,9 +893,11 @@ async function build(THREE) {
     const legLen = RIG.legs.L ? RIG.legs.L.L1 + RIG.legs.L.L2 : 0.6;
     const sink = legLen * (1 - Math.cos(dip));                              // bending both knees lowers the body
     // wrists and fingers
-    const handSet = (h, kind, gD, pD, sD, wx, wz, Hs) => {
+    const handSet = (h, kind, gD, pD, sD, wx, wz, Hs, wg) => {
       if (!h) return;
-      h.wrist.rotation.set(wx * w + (talking && !dance ? Math.sin(T * 3.1 + (kind === "armL" ? 0 : 2)) * 0.1 : 0), 0, wz * w);
+      // wrist: its pose, a little talking motion, and it trails behind when the hand is swung around (limits: ~60° each way)
+      const ik = IK[kind], lagX = ik.active ? clamp(ik.vel.y * 0.35, -0.7, 0.7) * ik.w : 0, lagZ = ik.active ? clamp(-ik.vel.x * 0.3, -0.5, 0.5) * ik.w : 0;
+      h.wrist.rotation.set(clamp(wx * w + (talking && !dance ? Math.sin(T * 3.1 + (kind === "armL" ? 0 : 2)) * 0.1 : 0) + lagX, -1.1, 1.1), 0, clamp(wz * w + lagZ, -0.6, 0.6));
       // relaxed when idle, and they react: open toward a nearby pointer, wiggle on hover, grip while dragged, splay when startled
       let g = 0.3 + Math.sin(T * 0.9 + (kind === "armL" ? 0 : 1.7)) * 0.05, p = 0, sp = 0.1;
       if (talking && !dance) g = 0.22 + Math.sin(T * 2.7 + (kind === "armL" ? 0 : 1)) * 0.14;
@@ -667,13 +908,14 @@ async function build(THREE) {
       g += (0.04 - g) * near; sp += (0.75 - sp) * near;
       let wig = null;
       if (stage.dataset.hover === kind && hoverSub === "end" && !drag) wig = [0, 1, 2, 3, 4].map((i) => Math.sin(T * 13 - i * 0.9) * 0.28);
+      if (!wig && wg * w > 0.02) wig = [0, 1, 2, 3, 4].map((i) => Math.sin(T * 11 - i * 1.1) * wg * w);   // drumming fingers
       if (IK[kind].on) { g = 0.9; sp = 0; }
       if (T < shockUntil[kind]) { const k = (shockUntil[kind] - T) / 0.8; g += (-0.12 - g) * k; sp += (1 - sp) * k; }
       Hs.g += (g - Hs.g) * Math.min(1, dt * 12); Hs.p += (p - Hs.p) * Math.min(1, dt * 12); Hs.s += (sp - Hs.s) * Math.min(1, dt * 12);
       shapeHand(THREE, h, Hs.g, Hs.p, Hs.s, wig);
     };
-    handSet(RIG.hands.L, "armL", D.gL, D.pL, D.sL, D.wLx, D.wLz, handState.L);
-    handSet(RIG.hands.R, "armR", D.gR, D.pR, D.sR, D.wRx, D.wRz, handState.R);
+    handSet(RIG.hands.L, "armL", D.gL, D.pL, D.sL, D.wLx, D.wLz, handState.L, D.wgL);
+    handSet(RIG.hands.R, "armR", D.gR, D.pR, D.sR, D.wRx, D.wRz, handState.R, D.wgR);
 
     // turning the robot: free 360°, with a little momentum; drifts back to the front when left alone
     if (!drag || drag.kind !== "spin") {
@@ -740,8 +982,7 @@ async function build(THREE) {
     sweatEl.hidden = expr !== "embarrassed";
 
     // jokes: finish if the voice never reports the end; tell one now and then on its own
-    if (jokeOn && T > jokeEndAt) endJoke();
-    if (!jokeOn && !dance && !talking && !chatOpen && autoJokes < 3 && T - lastTouch > 40 && Math.random() < dt / 25) { autoJokes++; joke(); }
+    if (!jk && !gesture && !dance && !talking && !chatOpen && !sleepy && autoJokes < 3 && T - lastTouch > 40 && Math.random() < dt / 25) { autoJokes++; joke(); }
 
     // floating bits follow the head; the shadow follows the feet
     if (headP) {
