@@ -8,10 +8,24 @@
   const root = document.getElementById("cx");
   if (!root || typeof CONCEPTS === "undefined") return;
 
-  const N = CONCEPTS.length;
+  /* one collection of 20: the three featured projects first, then the 17 website concepts */
+  const slugOf = (t) => t.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  const ITEMS = [
+    ...(typeof PROJECTS !== "undefined" ? PROJECTS : []).map((p) => ({
+      featured: true, theme: "p-" + slugOf(p.name), name: p.name, category: p.label, image: p.image, full: p.image,
+      imagePos: p.imagePos, desc: p.desc, features: p.features, link: p.link || null, private: !!p.private,
+      status: p.private ? "Private" : p.link ? "Live" : p.label, tech: p.tech, platforms: p.platforms,
+    })),
+    ...CONCEPTS.map((c) => ({
+      featured: false, theme: c.image.split("/").pop().replace(/\.\w+$/, ""), name: c.name, category: c.category,
+      image: c.image, full: c.image.replace("img/concepts/", "img/concepts/full/"), desc: c.desc, features: c.features,
+      link: null, private: false, status: c.status || "",
+    })),
+  ];
+  const N = ITEMS.length;
   const STEP = 360 / N;
   const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const idOf = (c) => c.image.split("/").pop().replace(/\.\w+$/, "");
+  const idOf = (c) => c.theme;
   const esc = (s) => String(s).replace(/[&<>"]/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[m]));
 
   /* ---------- small icons for the toolbars ---------- */
@@ -51,15 +65,23 @@
     "bytecraft": (c) => `<span class="pr">~/${slug(c)}</span><span class="cmd">$ deploy --prod</span><span class="cur"></span>`,
     "maison-lune": () => `${I.moon}<span>Maison Lune</span>`,
   };
-  const toolbar = (c) => (TOOLBAR[idOf(c)] || ((x) => `<span>${esc(x.name)}</span>`))(c);
+  // the three featured projects use a plain browser bar showing their real address (or "private")
+  const plainBar = (x) => `<i class="tl r"></i><i class="tl y"></i><i class="tl g"></i><span class="url">${x.link ? I.lock + esc(x.link.replace(/^https?:\/\//, "").replace(/\/$/, "")) : I.lock + "private client system"}</span>`;
+  const toolbar = (c) => (TOOLBAR[idOf(c)] || plainBar)(c);
 
   /* ---------- build ---------- */
   root.innerHTML = `
+    <div class="cx-views" role="group" aria-label="How to show the projects">
+      <button type="button" class="cx-view on" data-view="carousel" aria-pressed="true"><svg viewBox="0 0 24 24"><rect x="8" y="5" width="8" height="14" rx="1.5"/><path d="M5 7v10M19 7v10M2.5 9v6M21.5 9v6"/></svg>3D carousel</button>
+      <button type="button" class="cx-view" data-view="grid" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg>Grid</button>
+      <i class="cx-view-pill" aria-hidden="true"></i>
+    </div>
+    <div class="cx-mode cx-mode-carousel">
     <div class="cx-stage" tabindex="0" role="region" aria-roledescription="carousel" aria-label="More projects: drag or use the arrow keys to spin">
       <div class="cx-ring">
-        ${CONCEPTS.map((c, i) => `
-          <button type="button" class="cv-card v-${idOf(c)}" data-i="${i}" aria-label="${esc(c.name)}, ${esc(c.category)}: open the full page">
-            <span class="cv-img"><img src="${c.image}" alt="" loading="lazy" decoding="async" draggable="false"></span>
+        ${ITEMS.map((c, i) => `
+          <button type="button" class="cv-card v-${idOf(c)}" data-i="${i}" aria-label="${esc(c.name)}, ${esc(c.category)}: open the preview">
+            <span class="cv-img"><img src="${c.image}"${c.imagePos ? ` style="object-position:${c.imagePos}"` : ""} alt="" loading="lazy" decoding="async" draggable="false"></span>
             <span class="cv-cap"><strong class="cv-name">${esc(c.name)}</strong><em class="cv-cat">${esc(c.category)}</em></span>
           </button>`).join("")}
       </div>
@@ -71,6 +93,7 @@
         <h4 class="cx-iname"></h4>
         <p class="cx-idesc"></p>
         <ul class="cx-ifeat"></ul>
+        <a class="cx-live cx-live-inline" target="_blank" rel="noopener" hidden>Visit the live site <svg viewBox="0 0 24 24"><path d="M7 17 17 7M9 7h8v8"/></svg></a>
       </div>
       <div class="cx-ctrl">
         <button type="button" class="cx-btn cx-prev" aria-label="Previous project"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
@@ -82,13 +105,35 @@
 
     <div class="cx-rail-wrap">
       <div class="cx-rail" tabindex="0" aria-label="All projects">
-        ${CONCEPTS.map((c, i) => `
+        ${ITEMS.map((c, i) => `
           <button type="button" class="cx-chip t-${idOf(c)}" data-i="${i}">
             <span class="cx-chip-img"><img src="${c.image}" alt="" loading="lazy" decoding="async" draggable="false"></span>
             <span class="cx-chip-txt"><b>${esc(c.name)}</b><em>${esc(c.category)}</em></span>
           </button>`).join("")}
       </div>
       <div class="cx-track"><i></i></div>
+    </div>
+    </div>
+    <div class="cx-mode cx-mode-grid" hidden>
+      <div class="cg-grid">
+        ${ITEMS.map((c, i) => `
+          <article class="cg-card v-${idOf(c)}" data-i="${i}">
+            <button type="button" class="cg-shot" data-i="${i}" aria-label="Preview ${esc(c.name)}">
+              <img src="${c.image}"${c.imagePos ? ` style="object-position:${c.imagePos}"` : ""} alt="${esc(c.name)} preview" loading="lazy" decoding="async">
+              <span class="cg-hover">Preview</span>
+            </button>
+            <div class="cg-body">
+              <div class="cg-meta"><span class="cg-num">${String(i + 1).padStart(2, "0")}</span><span class="cg-cat">${esc(c.category)}</span>${c.status ? `<span class="cx-badge cg-badge${c.private ? " is-private" : c.link ? " is-live" : ""}">${c.private ? I.lock : ""}${esc(c.status)}</span>` : ""}</div>
+              <h4 class="cg-name">${esc(c.name)}</h4>
+              <p class="cg-desc">${esc(c.desc)}</p>
+              <ul class="cg-feat">${c.features.slice(0, 3).map((f) => `<li>${esc(f)}</li>`).join("")}</ul>
+              <div class="cg-foot">
+                <button type="button" class="cg-open" data-i="${i}">Preview</button>
+                ${c.link ? `<a class="cg-live" href="${c.link}" target="_blank" rel="noopener">Visit site <svg viewBox="0 0 24 24"><path d="M7 17 17 7M9 7h8v8"/></svg></a>` : ""}
+              </div>
+            </div>
+          </article>`).join("")}
+      </div>
     </div>`;
 
   // preview window (kept inside the page, never a link)
@@ -109,7 +154,8 @@
         <h4 class="cx-iname"></h4>
         <p class="cx-idesc"></p>
         <ul class="cx-ifeat"></ul>
-        <p class="cx-box-note">Scroll the page on the left to see the whole homepage.</p>
+        <p class="cx-box-note"></p>
+        <a class="cx-live btn-light" target="_blank" rel="noopener" hidden>Visit the live site</a>
         <div class="cx-box-nav">
           <button type="button" class="cx-btn cx-bprev" aria-label="Previous project"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
           <button type="button" class="cx-btn cx-bnext" aria-label="Next project"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
@@ -131,12 +177,22 @@
      the front card is flat and largest, side cards turn inward with their outer edge
      towards you, and cards further out fade into the back. The ring loops forever. */
   let mobile = false, W = 290;
-  const KEY = [   // |k| → x (× card width), z (px), turn (deg), opacity
-    [0, 0, 0, 1], [0.8, -150, 38, 1], [1.38, -340, 52, 0.92], [1.8, -560, 60, 0.55], [2.1, -760, 64, 0]
+  // knots along |k| (0 = front): x (× card width), z (px), turn (deg), opacity.
+  // At |k| = 0.5, where a card leaving the front meets the one arriving, the two sit
+  // side by side with a gap, so they never overlap at the moment they swap places.
+  const KEY = [
+    [0,   0,    0,    0,  1],
+    [0.5, 0.6,  -70,  22, 1],
+    [1,   0.88, -160, 38, 1],
+    [2,   1.44, -350, 52, 0.92],
+    [3,   1.86, -570, 60, 0.55],
+    [4,   2.14, -770, 64, 0],
   ];
   const lerpKey = (t) => {
-    const i = Math.min(KEY.length - 2, Math.floor(t)), f = Math.min(1, t - i);
-    return KEY[i].map((v, j) => v + (KEY[i + 1][j] - v) * f);
+    let i = 0;
+    while (i < KEY.length - 2 && t > KEY[i + 1][0]) i++;
+    const a = KEY[i], b = KEY[i + 1], f = Math.min(1, Math.max(0, (t - a[0]) / (b[0] - a[0])));
+    return [1, 2, 3, 4].map((j) => a[j] + (b[j] - a[j]) * f);
   };
   const measure = () => {
     mobile = stage.clientWidth < 700;
@@ -160,11 +216,13 @@
 
   /* ---------- details under the carousel ---------- */
   const fill = (scope, i) => {
-    const c = CONCEPTS[i];
+    const c = ITEMS[i];
     scope.querySelector(".cx-num").textContent = `${String(i + 1).padStart(2, "0")} / ${N}`;
     scope.querySelector(".cx-icat").textContent = c.category;
     const b = scope.querySelector(".cx-badge");
     b.textContent = c.status || ""; b.hidden = !c.status;
+    const live = scope.querySelector(".cx-live");
+    if (live) { live.hidden = !c.link; if (c.link) live.href = c.link; }
     scope.querySelector(".cx-iname").textContent = c.name;
     scope.querySelector(".cx-idesc").textContent = c.desc;
     scope.querySelector(".cx-ifeat").innerHTML = c.features.map((f) => `<li>${esc(f)}</li>`).join("");
@@ -210,7 +268,8 @@
       const lift = Math.max(0, 1 - ak) ** 2;                 // front card comes forward a little
       c.style.transform = `translate(-50%, -50%) translate3d(${(sg * x * W).toFixed(1)}px, 0, ${(z + lift * 40).toFixed(1)}px) rotateY(${(-sg * turn).toFixed(2)}deg)`;
       c.style.opacity = op.toFixed(3);
-      c.style.zIndex = 100 - Math.round(ak * 10);
+      // strict stacking: nearer the front is always on top; the left card wins a tie
+      c.style.zIndex = 1000 - Math.round(ak * 200) - (k > 0 ? 1 : 0);
     }
     setFront(wrap(Math.round(pos)));
     if (visible || dragging || target !== null) raf = requestAnimationFrame(frame);
@@ -337,15 +396,19 @@
   const bimg = view.querySelector("img");
   const btb = box.querySelector(".cx-box-tb");
   const side = box.querySelector(".cx-box-side");
+  const note = box.querySelector(".cx-box-note");
   let lastFocus = null;
   const showIn = (i) => {
-    const c = CONCEPTS[i];
+    const c = ITEMS[i];
     open = i;
     box.className = `cx-box is-open t-${idOf(c)}`;
     btb.innerHTML = toolbar(c);
     // the small long thumbnail shows at once; the sharp full page swaps in when it has loaded
-    bimg.src = c.image; bimg.alt = `${c.name}: full homepage design`;
-    const full = c.image.replace("img/concepts/", "img/concepts/full/");
+    bimg.src = c.image; bimg.alt = `${c.name}: ${c.featured ? "screenshot" : "full homepage design"}`;
+    const full = c.full;
+    note.textContent = c.featured
+      ? (c.private ? "A private client system, so there is no public link." : `Built with ${(c.tech || []).join(", ")} · ${c.platforms || ""}`)
+      : "Scroll the page on the left to see the whole homepage.";
     const hi = new Image(); hi.decoding = "async";
     hi.onload = () => { if (open === i) bimg.src = full; };
     hi.src = full;
@@ -393,9 +456,43 @@
   // the preview's own scroll wheel shouldn't move the page behind it
   view.addEventListener("wheel", (e) => e.stopPropagation(), { passive: true });
 
+  /* ---------- grid view and the carousel / grid switch ---------- */
+  const modeC = root.querySelector(".cx-mode-carousel"), modeG = root.querySelector(".cx-mode-grid");
+  const vBtns = [...root.querySelectorAll(".cx-view")];
+  const pill = root.querySelector(".cx-view-pill");
+  let mode = "carousel";
+  const placePill = () => { const b = vBtns.find((x) => x.dataset.view === mode); pill.style.width = b.offsetWidth + "px"; pill.style.transform = `translateX(${b.offsetLeft - 4}px)`; };
+  const swap = (out, inn, after) => {
+    if (reduce) { out.hidden = true; inn.hidden = false; after && after(); return; }
+    out.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: "translateY(14px) scale(.985)" }], { duration: 260, easing: "ease-in" }).onfinish = () => {
+      out.hidden = true; inn.hidden = false; after && after();
+      inn.animate([{ opacity: 0, transform: "translateY(18px)" }, { opacity: 1, transform: "none" }], { duration: 460, easing: "cubic-bezier(.2,.7,.2,1)" });
+      if (inn === modeG) [...modeG.querySelectorAll(".cg-card")].forEach((el, k) =>
+        el.animate([{ opacity: 0, transform: "translateY(24px)" }, { opacity: 1, transform: "none" }], { duration: 520, delay: Math.min(k, 11) * 40, easing: "cubic-bezier(.2,.7,.2,1)", fill: "backwards" }));
+      if (window.ScrollTrigger) ScrollTrigger.refresh();
+    };
+  };
+  const setMode = (m) => {
+    if (m === mode) return;
+    mode = m;
+    vBtns.forEach((b) => { const on = b.dataset.view === m; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); });
+    placePill();
+    try { localStorage.setItem("rasWorkView", m); } catch (_) {}
+    if (m === "grid") { visible = false; swap(modeC, modeG); }
+    else swap(modeG, modeC, () => { measure(); railBar(); visible = true; kick(); });
+  };
+  vBtns.forEach((b) => b.addEventListener("click", () => setMode(b.dataset.view)));
+  modeG.addEventListener("click", (e) => {
+    const t = e.target.closest(".cg-shot, .cg-open");
+    if (t) openBox(+t.dataset.i);
+  });
+
   /* ---------- start ---------- */
   measure(); railBar();
   window.addEventListener("resize", () => { measure(); railBar(); kick(); });
   goTo(0, true);
   kick();
+  placePill(); window.addEventListener("resize", placePill);
+  try { if (localStorage.getItem("rasWorkView") === "grid") { mode = "carousel"; modeC.hidden = true; modeG.hidden = false; mode = "grid";
+    vBtns.forEach((b) => { const on = b.dataset.view === "grid"; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); }); placePill(); visible = false; } } catch (_) {}
 })();

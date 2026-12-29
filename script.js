@@ -240,27 +240,8 @@
   /* ================= WORK ================= */
   const total = String(PROJECTS.length).padStart(2, "0");
   $("#workCount").textContent = `(${PROJECTS.length + (typeof CONCEPTS !== "undefined" ? CONCEPTS.length : 0)})`;
-  // main projects: same compact card as "More projects", with a live link or a Private badge
-  $("#workStack").innerHTML = PROJECTS.map((p) => `
-    <article class="ccard pcard reveal">
-      <div class="ccard-shot">
-        <div class="ccard-bar" aria-hidden="true"><i></i><i></i><i></i><span>${p.link ? p.link.replace(/^https?:\/\//, "").replace(/\/$/, "") : p.name.toLowerCase().replace(/[^a-z0-9]+/g, "")}</span></div>
-        <div class="ccard-img pcard-media"><img src="${p.image}" alt="${p.name} screenshot" loading="lazy" decoding="async"${p.imagePos ? ` style="object-position:${p.imagePos}"` : ""}></div>
-      </div>
-      <div class="ccard-body">
-        <div class="ccard-meta"><span class="ccat">${p.label}</span>${p.private ? `<span class="cbadge pbadge">${ICON.lock} Private</span>` : ""}</div>
-        <h4 class="ccard-name">${p.name}</h4>
-        <p class="ccard-desc">${p.desc}</p>
-        <ul class="ccard-feat">${p.features.slice(0, 4).map((f) => `<li>${f}</li>`).join("")}</ul>
-        <p class="pcard-tech"><b>${p.tech.join(" · ")}</b> · ${p.platforms}</p>
-        <div class="pcard-foot">
-          <div class="pcard-metric"><b>${p.metric}</b><span>${p.metricLabel}</span></div>
-          ${p.link ? `<a class="btn-light" href="${p.link}" target="_blank" rel="noopener">View project</a>` : ""}
-        </div>
-      </div>
-    </article>`).join("");
+  /* all 20 projects (carousel and grid) live in carousel.js */
 
-  /* "More projects" carousel lives in carousel.js */
 
   /* ================= ABOUT ================= */
   $("#aboutCopy").innerHTML = ABOUT.map((p) => `<p>${p}</p>`).join("");
@@ -454,11 +435,6 @@
   };
   if (typeof MARQUEE !== "undefined") { $("#mqA").innerHTML = mqRow(MARQUEE.a); $("#mqB").innerHTML = mqRow(MARQUEE.b); }
 
-  // clicking a project picture opens the project, like its button
-  $$(".pcard").forEach((card) => {
-    const a = card.querySelector("a.btn-light"), fig = card.querySelector(".pcard-media");
-    if (a && fig) fig.addEventListener("click", () => window.open(a.href, "_blank", "noopener"));
-  });
 
   // cards that get a glowing border following the mouse
   $$(".hero-card, .brand-card, .trio-item, .fact-group, .inquiry, .ccard").forEach((el) => el.classList.add("glow"));
@@ -857,12 +833,12 @@
       let last = null;
       const setState = (t) => {
         const field = t.closest && t.closest("input, textarea, select, .player");
-        const view = t.closest && t.closest(".pcard-media, .cv-card.is-front");
+        const view = t.closest && t.closest(".cv-card.is-front, .cg-shot");
         const link = t.closest && t.closest("a, button, summary, label, .svc-card");
         cur.classList.toggle("is-hidden", !!field);
         cur.classList.toggle("is-view", !!view && !field);
         cur.classList.toggle("is-link", !!link && !view && !field);
-        label.textContent = view ? (view.classList.contains("cv-card") ? "Preview" : view.closest(".pcard").querySelector(".pbadge") ? "Private" : "View") : "";
+        label.textContent = view ? "Preview" : "";
       };
       document.addEventListener("pointermove", (e) => {
         last = e; rx(e.clientX); ry(e.clientY); dx(e.clientX); dy(e.clientY); setState(e.target);

@@ -550,3 +550,70 @@ html.cx-lock, html.cx-lock body { overflow: hidden; }
 /* keep the custom cursor above the project preview (it was hidden behind it) */
 html.has-cursor .cursor, html.has-cursor .cursor-dot { z-index: 10000; }
 html.cx-lock.has-cursor .cursor-dot { opacity: 1 !important; }
+
+/* =====================================================================
+   One collection of 20 projects: 3D carousel or grid, with a switch
+   ===================================================================== */
+.cx-views { position: relative; display: inline-flex; gap: 4px; padding: 4px; margin: 0 0 18px auto; border-radius: 999px;
+  background: rgba(255,255,255,.04); box-shadow: inset 0 0 0 1px rgba(255,255,255,.1); }
+#cx { display: flex; flex-direction: column; }
+#cx > .cx-views { align-self: flex-end; }
+.cx-view { position: relative; z-index: 1; display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 18px; border: 0; border-radius: 999px;
+  background: none; color: var(--muted); font: 600 14px var(--font); cursor: pointer; transition: color .3s; }
+.cx-view svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.cx-view.on { color: #fff; }
+.cx-view-pill { position: absolute; left: 4px; top: 4px; bottom: 4px; border-radius: 999px; background: var(--accent);
+  box-shadow: 0 8px 24px -10px rgba(184,33,63,.8); transition: transform .45s cubic-bezier(.2,.8,.2,1), width .45s cubic-bezier(.2,.8,.2,1); }
+.cx-mode[hidden] { display: none !important; }
+.cx-live-inline { display: inline-flex; align-items: center; gap: 6px; margin-top: 16px; font-weight: 700; font-size: 14px; color: var(--accent-soft); border-bottom: 1px solid currentColor; }
+.cx-live-inline svg, .cg-live svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.cx-live-inline[hidden], .cx-live[hidden] { display: none !important; }
+.cx-box-side .cx-live { align-self: flex-start; margin-top: 14px; }
+
+/* grid */
+.cg-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 22px; }
+.cg-card { display: flex; flex-direction: column; border-radius: 20px; overflow: hidden; background: var(--card);
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.07), 0 30px 60px -40px rgba(0,0,0,.9); transition: transform .45s cubic-bezier(.2,.8,.2,1), box-shadow .45s; }
+.cg-card:hover { transform: translateY(-6px); box-shadow: inset 0 0 0 1px rgba(184,33,63,.45), 0 40px 70px -40px rgba(0,0,0,.95); }
+.cg-shot { position: relative; display: block; padding: 0; border: 0; aspect-ratio: 4 / 3; overflow: hidden; background: #111; cursor: pointer; }
+.cg-shot img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; display: block; transition: object-position 1.2s cubic-bezier(.3,.7,.2,1), transform .6s; }
+@media (hover: hover) { .cg-card:hover .cg-shot img { object-position: 50% 100%; transition: object-position 7s linear, transform .6s; } }
+.cg-hover { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%) scale(.9); padding: 10px 18px; border-radius: 999px; background: rgba(10,3,5,.75);
+  backdrop-filter: blur(6px); color: #fff; font-weight: 700; font-size: 13px; opacity: 0; transition: opacity .3s, transform .3s; }
+.cg-card:hover .cg-hover, .cg-shot:focus-visible .cg-hover { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+html.has-cursor .cg-hover { display: none; }
+.cg-body { display: flex; flex-direction: column; flex: 1; padding: 18px 18px 20px; }
+.cg-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; font-family: var(--mono); font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.cg-num { color: var(--accent-soft); }
+.cg-badge { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; font-size: 9.5px; }
+.cg-badge svg { width: 10px; height: 10px; fill: none; stroke: currentColor; stroke-width: 2.4; }
+.cg-badge.is-live { color: #b6f0c8; box-shadow: inset 0 0 0 1px rgba(61,220,132,.45); background: rgba(61,220,132,.08); }
+.cg-name { margin: 12px 0 6px; font-size: 21px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.1; }
+.v-p-stock-it .cg-name, .v-p-motolite-ims .cg-name, .v-p-obsidian-ink .cg-name { font-family: var(--font); }
+.cg-desc { margin: 0; font-size: 14px; line-height: 1.55; color: #c9bcbf; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.cg-feat { list-style: none; display: flex; flex-wrap: wrap; gap: 6px; margin: 14px 0 0; padding: 0; }
+.cg-feat li { font-size: 11.5px; padding: 4px 9px; border-radius: 999px; background: rgba(255,255,255,.05); color: #d9cdd0; }
+.cg-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: auto; padding-top: 16px; }
+.cg-open { height: 38px; padding: 0 16px; border: 0; border-radius: 999px; background: #fff; color: #000; font: 600 13px var(--font); cursor: pointer; }
+.cg-open:hover { background: var(--accent); color: #fff; }
+.cg-live { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; font-weight: 700; color: var(--accent-soft); }
+/* the grid's featured three get their own fonts back from the concept themes */
+.cg-card.v-flowdesk .cg-name, .cg-card.v-learnloop .cg-name { font-family: "Space Grotesk", sans-serif; font-weight: 600; }
+.cg-card.v-sizzle-salt .cg-name, .cg-card.v-kape-corner .cg-name { font-family: "Fraunces", serif; font-weight: 600; }
+.cg-card.v-haven-stays .cg-name, .cg-card.v-keystone .cg-name { font-family: "Playfair Display", serif; font-weight: 700; }
+.cg-card.v-gadget-bay .cg-name, .cg-card.v-northpoint .cg-name { font-family: "Montserrat", sans-serif; text-transform: uppercase; font-size: 18px; }
+.cg-card.v-islas-travel .cg-name, .cg-card.v-snip-style .cg-name { font-family: "Outfit", sans-serif; font-weight: 600; }
+.cg-card.v-mira-santos .cg-name, .cg-card.v-neon-nights .cg-name { font-family: "Syne", sans-serif; text-transform: uppercase; font-size: 19px; }
+.cg-card.v-daily-ledger .cg-name { font-family: "DM Serif Display", serif; font-weight: 400; }
+.cg-card.v-pulse-fitness .cg-name, .cg-card.v-torque-motors .cg-name { font-family: "Bebas Neue", sans-serif; font-weight: 400; font-size: 28px; letter-spacing: .02em; }
+.cg-card.v-bytecraft .cg-name { font-family: var(--mono); font-weight: 500; font-size: 18px; }
+.cg-card.v-maison-lune .cg-name { font-family: "Cormorant Garamond", serif; font-style: italic; font-weight: 600; font-size: 25px; }
+
+@media (max-width: 1200px) { .cg-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 900px) { .cg-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; } }
+@media (max-width: 560px) {
+  .cg-grid { grid-template-columns: 1fr; }
+  #cx > .cx-views { align-self: stretch; }
+  .cx-view { flex: 1; justify-content: center; }
+}
+.cx-view { white-space: nowrap; }
