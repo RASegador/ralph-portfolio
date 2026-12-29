@@ -1,0 +1,79 @@
+/* =====================================================================
+   RAS Bot chat (bottom-left). Toned-down crimson to match the site.
+   ===================================================================== */
+.rb { --rb-acc: var(--accent, #b8213f); position: fixed; left: 22px; bottom: 22px; z-index: 9000; font-family: var(--font, "Inter Tight", sans-serif); }
+.rb-launch { position: relative; display: block; width: 66px; height: 66px; padding: 0; border: 0; border-radius: 50%; cursor: pointer; background: #fff;
+  box-shadow: 0 0 0 3px rgba(255,255,255,.12), 0 18px 40px -12px rgba(0,0,0,.8), 0 0 40px -8px rgba(184,33,63,.7); transition: transform .35s cubic-bezier(.2,.8,.2,1); }
+.rb-launch:hover { transform: translateY(-3px) scale(1.04); }
+.rb-launch img { display: block; width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
+.rb-ring { position: absolute; inset: -6px; border-radius: 50%; border: 2px solid var(--rb-acc); opacity: 0; animation: rbPing 2.6s ease-out infinite; pointer-events: none; }
+.rb.is-open .rb-ring { display: none; }
+@keyframes rbPing { 0% { transform: scale(.85); opacity: .9; } 80%, 100% { transform: scale(1.35); opacity: 0; } }
+
+.rb-teaser { position: absolute; left: 80px; bottom: 10px; width: 230px; padding: 12px 30px 12px 14px; border-radius: 16px 16px 16px 4px; background: #fff; color: #1a1013;
+  font-size: 13.5px; line-height: 1.45; box-shadow: 0 20px 40px -16px rgba(0,0,0,.7); cursor: pointer; animation: rbPop .5s cubic-bezier(.2,.8,.2,1); }
+.rb-teaser b { display: block; font-size: 14px; }
+.rb-teaser button { position: absolute; right: 6px; top: 4px; width: 22px; height: 22px; border: 0; background: none; font-size: 18px; color: #888; cursor: pointer; }
+.rb-teaser[hidden] { display: none; }
+@keyframes rbPop { from { opacity: 0; transform: translateY(10px) scale(.95); } to { opacity: 1; transform: none; } }
+
+.rb-panel { position: absolute; left: 0; bottom: 84px; display: flex; flex-direction: column; width: 370px; height: min(560px, calc(100vh - 140px));
+  border-radius: 22px; overflow: hidden; background: #120508; color: #f1e6e8;
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.08), 0 40px 90px -30px rgba(0,0,0,.95), 0 0 70px -30px rgba(184,33,63,.6);
+  transform-origin: 30px 100%; animation: rbOpen .4s cubic-bezier(.2,.8,.2,1); }
+.rb-panel[hidden] { display: none; }
+@keyframes rbOpen { from { opacity: 0; transform: translateY(14px) scale(.96); } to { opacity: 1; transform: none; } }
+
+.rb-head { display: flex; align-items: center; gap: 12px; padding: 14px 14px 14px 16px; background: linear-gradient(180deg, #1d080d, #150609); border-bottom: 1px solid rgba(255,255,255,.07); }
+.rb-ava { position: relative; flex: none; width: 44px; height: 44px; }
+.rb-ava img { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; background: #fff; }
+.rb-wave { position: absolute; right: -4px; bottom: -2px; display: flex; align-items: flex-end; gap: 2px; height: 14px; padding: 2px 4px; border-radius: 8px; background: var(--rb-acc); opacity: 0; transition: opacity .2s; }
+.rb-wave b { width: 2px; height: 4px; border-radius: 1px; background: #fff; }
+.rb.is-talking .rb-wave { opacity: 1; }
+.rb.is-talking .rb-wave b { animation: rbEq .6s ease-in-out infinite alternate; }
+.rb.is-talking .rb-wave b:nth-child(2) { animation-delay: -.2s; } .rb.is-talking .rb-wave b:nth-child(3) { animation-delay: -.4s; } .rb.is-talking .rb-wave b:nth-child(4) { animation-delay: -.1s; }
+@keyframes rbEq { from { height: 3px; } to { height: 10px; } }
+.rb.is-talking .rb-ava img, .rb.is-talking .rb-launch img { animation: rbNod 1.2s ease-in-out infinite; }
+@keyframes rbNod { 50% { transform: translateY(-1px) rotate(-2deg); } }
+.rb-title { flex: 1; min-width: 0; }
+.rb-title b { display: block; font-size: 16px; }
+.rb-title small { display: flex; align-items: center; gap: 6px; font-size: 12px; color: #b9a8ab; }
+.rb-dot { width: 7px; height: 7px; border-radius: 50%; background: #3ddc84; box-shadow: 0 0 8px #3ddc84; }
+.rb-icon { display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 50%; background: rgba(255,255,255,.06); color: #fff; cursor: pointer; }
+.rb-icon:hover { background: rgba(184,33,63,.35); }
+.rb-icon svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.rb-voice .off { display: none; } .rb-voice.muted .on { display: none; } .rb-voice.muted .off { display: inline; } .rb-voice.muted { color: #b9a8ab; }
+
+.rb-log { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 16px 14px 8px; display: flex; flex-direction: column; gap: 10px; scrollbar-width: thin; }
+.rb-msg { display: flex; align-items: flex-end; gap: 8px; max-width: 88%; animation: rbPop .35s ease; }
+.rb-msg img { flex: none; width: 28px; height: 28px; border-radius: 50%; object-fit: cover; background: #fff; }
+.rb-msg p { margin: 0; padding: 10px 13px; border-radius: 16px 16px 16px 4px; background: #22090f; font-size: 14px; line-height: 1.5; box-shadow: inset 0 0 0 1px rgba(255,255,255,.06); overflow-wrap: anywhere; }
+.rb-msg.me { align-self: flex-end; }
+.rb-msg.me p { border-radius: 16px 16px 4px 16px; background: var(--rb-acc); color: #fff; box-shadow: none; }
+.rb-msg.warn p { background: #2a0d13; }
+.rb-acts { display: flex; gap: 8px; margin-top: 10px; }
+.rb-act { padding: 6px 12px; border-radius: 999px; background: #fff; color: #1a1013; font-size: 12.5px; font-weight: 700; }
+.rb-typing { display: inline-flex; gap: 4px; padding: 3px 2px; }
+.rb-typing b { width: 7px; height: 7px; border-radius: 50%; background: #c9a3aa; animation: rbDot 1s ease-in-out infinite; }
+.rb-typing b:nth-child(2) { animation-delay: .15s; } .rb-typing b:nth-child(3) { animation-delay: .3s; }
+@keyframes rbDot { 0%, 80%, 100% { opacity: .3; transform: none; } 40% { opacity: 1; transform: translateY(-3px); } }
+
+.rb-chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 14px 8px; }
+.rb-chips:empty { display: none; }
+.rb-chips button { padding: 7px 11px; border: 0; border-radius: 999px; background: rgba(184,33,63,.14); color: #f0cdd3; font: 600 12.5px var(--font, inherit); cursor: pointer; box-shadow: inset 0 0 0 1px rgba(184,33,63,.45); }
+.rb-chips button:hover { background: rgba(184,33,63,.3); }
+.rb-form { display: flex; align-items: flex-end; gap: 8px; margin: 4px 12px 0; padding: 6px 6px 6px 14px; border-radius: 18px; background: #1d080d; box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); }
+.rb-in { flex: 1; resize: none; max-height: 120px; padding: 8px 0; border: 0; outline: none; background: none; color: #fff; font: 14px/1.4 var(--font, inherit); }
+.rb-in::placeholder { color: #8f7c80; }
+.rb-send { flex: none; display: grid; place-items: center; width: 38px; height: 38px; padding: 0; border: 0; border-radius: 50%; background: var(--rb-acc); color: #fff; cursor: pointer; }
+.rb-send svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
+.rb-note { margin: 8px 14px 12px; font-size: 11px; color: #8f7c80; text-align: center; }
+
+@media (max-width: 760px) {
+  .rb { left: 14px; bottom: 14px; }
+  .rb-launch { width: 56px; height: 56px; }
+  .rb-teaser { left: 66px; width: 200px; bottom: 4px; }
+  .rb-panel { position: fixed; left: 8px; right: 8px; bottom: 80px; width: auto; height: min(70vh, 560px); }
+  .rb-in { font-size: 16px; }   /* stops iPhone zooming in on the box */
+}
+@media (prefers-reduced-motion: reduce) { .rb-ring, .rb-panel, .rb-msg, .rb-teaser { animation: none; } }
