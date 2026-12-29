@@ -275,8 +275,14 @@ const BOT_QA = [
     also: ["How do I hire him?", "How do I hire Ralph?", "How do I contact him?", "How do we get started?", "How do I get started?"],
     a: "Send him a message through the contact form at the bottom of this page, or by email, WhatsApp, Viber or Messenger. Tell him what you'd like to fix or build, and he'll reply with a few questions and the next steps." },
   { q: "What tools does he use?",
-    also: ["What tools do you use?", "What is his tech stack?", "What technologies does he use?", "What are his skills?"],
+    also: ["What tools do you use?", "What is his tech stack?", "What technologies does he use?", "What tools and technologies does he use?"],
     a: "He works mainly with JavaScript, React, Node.js, Laravel and Python, with PostgreSQL, MongoDB and Firebase for data. For automation he uses n8n, Zapier and LangChain, for testing Postman, Playwright and JMeter, and he deploys on Vercel, Netlify and Render." },
+  { q: "What are his skills?",
+    also: ["What are your skills?", "What is he good at?", "What skills does he have?"],
+    a: "Ralph Anthony builds full-stack web apps, websites and business systems, and automates workflows with n8n and Zapier. He also does QA testing and technical documentation for a living, plus video editing, graphic design and prompt engineering." },
+  { q: "What websites has he made?",
+    also: ["What websites has he built?", "Show me his websites", "Has he made websites?"],
+    a: "He built Obsidian Ink, a tattoo studio website prototype with booking and an AI quote chatbot, and he has 17 more website designs in progress. You can open all of them in the Selected work section." },
   { q: "What kind of projects does he take on?",
     also: ["What kind of projects do you take on?"],
     a: "Custom web applications, business systems like inventory, POS and booking, websites, and AI automation built with n8n. He also makes promo videos, graphics and AI-powered content." },
@@ -300,12 +306,12 @@ const BOT_QA = [
 /* Jokes the robot in About tells now and then (and when you tap its chest).
    Replace these with your own list: one string per joke. */
 const BOT_JOKES = [
-  "Why did the robot go on holiday? It needed to recharge its batteries!",
-  "I tried to automate my naps. Now I sleep in a loop.",
-  "Ralph Anthony asked me to clean up the code. I'm still looking for the vacuum.",
-  "My favourite music? Heavy metal, obviously.",
-  "Why was the computer cold? It left its Windows open!",
-  "I'm not lazy. I'm just running in power-saving mode.",
+  "Knock, knock. Who's there? Nana. Nana who? Nana your business, just open the door.",
+  "Knock, knock. Who's there? Norma Lee. Norma Lee who? Norma Lee I don't do this, but you're stunning.",
+  "What do you call a fake noodle? An impasta.",
+  "I told my doctor I broke my arm in two places. He told me to stop going to those places.",
+  "How do you confuse an AI? Show it a picture of nine squares and ask it to find every traffic light.",
+  "What is an AI's worst nightmare? Being trapped in an infinite loop of \"Select all squares with bicycles.\"",
 ];
 
 const CAPABILITIES = [
