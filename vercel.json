@@ -1,7 +1,7 @@
 {
   "functions": {
     "api/chat.js": {
-      "includeFiles": "{content.js,api/_profile.md}",
+      "includeFiles": "{content.js,index.html,api/_profile.md}",
       "maxDuration": 20
     }
   }

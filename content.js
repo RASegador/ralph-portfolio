@@ -257,6 +257,57 @@ const FAQ = [
   { q: "How do we get started?", a: "Send a message through the form below, or email me with what you want to fix or build. I'll reply with a few questions and the next steps." },
 ];
 
+/* The assistant's ready answers. The suggested questions in the chat and next to the
+   robot in About are answered from here straight away (no AI call, works offline).
+   "also" lists other ways a visitor might type the same question. Keep these in step
+   with the rest of this file; the AI also reads everything in this file. */
+const BOT_QA = [
+  { q: "What does Ralph Anthony build?", chip: true,
+    also: ["What does Ralph build?", "What do you build?", "What does he do?", "What services do you offer?", "What are his services?"],
+    a: "Ralph Anthony builds custom web applications, websites and business systems such as inventory, POS and booking, plus AI automations with n8n and Zapier. He also makes promo videos, graphics and AI-powered content." },
+  { q: "Can he automate my business?", chip: true,
+    also: ["Can you automate my business?", "Can Ralph automate my business?", "What can he automate?"],
+    a: "He can help with that. Ralph Anthony builds n8n and Zapier workflows, API integrations and AI agents that move leads, orders, form entries and emails between your apps on their own. Tell him what your team still does by hand, through the contact form or WhatsApp." },
+  { q: "Show me his projects", chip: true,
+    also: ["What projects has he built?", "Show me your projects", "What has Ralph built?", "Portfolio"],
+    a: "His featured projects are Stock IT, a live inventory and POS platform; Motolite IMS, a private inventory system for a Motolite battery franchise; and Obsidian Ink, a tattoo studio booking prototype with an AI quote chatbot. There are also 17 website designs in progress in the Selected work section." },
+  { q: "How do I hire Ralph Anthony?", chip: true,
+    also: ["How do I hire him?", "How do I hire Ralph?", "How do I contact him?", "How do we get started?", "How do I get started?"],
+    a: "Send him a message through the contact form at the bottom of this page, or by email, WhatsApp, Viber or Messenger. Tell him what you'd like to fix or build, and he'll reply with a few questions and the next steps." },
+  { q: "What tools does he use?",
+    also: ["What tools do you use?", "What is his tech stack?", "What technologies does he use?", "What are his skills?"],
+    a: "He works mainly with JavaScript, React, Node.js, Laravel and Python, with PostgreSQL, MongoDB and Firebase for data. For automation he uses n8n, Zapier and LangChain, for testing Postman, Playwright and JMeter, and he deploys on Vercel, Netlify and Render." },
+  { q: "What kind of projects does he take on?",
+    also: ["What kind of projects do you take on?"],
+    a: "Custom web applications, business systems like inventory, POS and booking, websites, and AI automation built with n8n. He also makes promo videos, graphics and AI-powered content." },
+  { q: "Does he work with clients outside the Philippines?",
+    also: ["Do you work with clients outside the Philippines?", "Does he work remotely?"],
+    a: "Yes. Most of his freelance clients are in the Philippines, and he already works remotely with a US-based company, so different time zones are no problem." },
+  { q: "Can he take over or improve an existing system?",
+    also: ["Can you take over or improve an existing system?"],
+    a: "Yes. He can fix, maintain and extend existing systems, and he tests and documents the changes so your team knows exactly what changed." },
+  { q: "Where is he based?",
+    also: ["Where are you based?", "Where is Ralph from?", "Where is he located?"],
+    a: "Ralph Anthony is based in Parañaque in the Philippines, and he's available for freelance work, remote-friendly." },
+  { q: "What is his work experience?",
+    also: ["Where does he work?", "What is his background?", "What does he do for work?"],
+    a: "He has been building software since 2021. He's a Product Documentation Specialist at Data Soft Logic Corporation since 2024, and has run his freelance brand, Reliable Automation Solutions, since 2021." },
+  { q: "What is his education?",
+    also: ["Where did he study?", "What did he study?"],
+    a: "He has a BS in Computer Science from Mabini Colleges, finished in 2022, and two HIPAA certificates in healthcare data privacy." },
+];
+
+/* Jokes the robot in About tells now and then (and when you tap its chest).
+   Replace these with your own list: one string per joke. */
+const BOT_JOKES = [
+  "Why did the robot go on holiday? It needed to recharge its batteries!",
+  "I tried to automate my naps. Now I sleep in a loop.",
+  "Ralph Anthony asked me to clean up the code. I'm still looking for the vacuum.",
+  "My favourite music? Heavy metal, obviously.",
+  "Why was the computer cold? It left its Windows open!",
+  "I'm not lazy. I'm just running in power-saving mode.",
+];
+
 const CAPABILITIES = [
   { title: "Build", intro: "Custom software shaped around how your business runs.",
     items: ["Custom web applications", "Business management systems", "Inventory & POS systems", "Booking & reservation systems", "Mobile apps (iOS & Android)", "Websites built for speed & SEO"] },

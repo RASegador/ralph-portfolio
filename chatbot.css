@@ -79,32 +79,47 @@
 @media (prefers-reduced-motion: reduce) { .rb-ring, .rb-panel, .rb-msg, .rb-teaser { animation: none; } }
 .rb-acts { flex-wrap: wrap; }
 
-/* ---------- 3D robot assistant in the About section (mascot.js) ---------- */
-.about-bot { display: grid; grid-template-columns: minmax(260px, 380px) minmax(0, 1fr); align-items: center; gap: clamp(24px, 5vw, 70px);
-  margin-bottom: clamp(70px, 11vh, 120px); padding: clamp(20px, 3vw, 36px); border-radius: 28px;
-  background: radial-gradient(70% 90% at 20% 60%, rgba(184,33,63,.16), transparent 70%), rgba(255,255,255,.02);
-  box-shadow: inset 0 0 0 1px rgba(255,255,255,.06); }
-.ab-stage { position: relative; height: clamp(320px, 36vw, 460px); cursor: pointer; outline: none; -webkit-tap-highlight-color: transparent; }
-.ab-stage canvas { position: relative; z-index: 1; display: block; width: 100% !important; height: 100% !important; }
-.ab-stage:focus-visible { box-shadow: 0 0 0 2px var(--accent); border-radius: 20px; }
-.ab-fallback { position: absolute; left: 50%; top: 50%; width: 62%; max-width: 240px; height: auto; transform: translate(-50%, -55%); border-radius: 50%;
+/* ---------- 3D robot assistant in the About section (mascot.js) ----------
+   No box around it: the canvas is larger than its area and spills over it,
+   so arms, dances and spins are never cut off. */
+.robot-zone { position: relative; margin-top: clamp(-40px, -3vh, -10px); padding: 0 var(--pad, 24px); overflow-x: clip; }
+.about-bot { position: relative; max-width: 1200px; margin: 0 auto clamp(40px, 8vh, 100px); text-align: center; }
+.ab-stage { position: relative; height: clamp(460px, 52vw, 680px); outline: none; touch-action: pan-y; -webkit-tap-highlight-color: transparent; }
+.ab-canvas { position: absolute; left: -4%; right: -4%; top: -16%; bottom: -6%; z-index: 1; pointer-events: none; }
+.ab-canvas canvas { display: block; width: 100% !important; height: 100% !important; }
+.ab-stage[data-hover="head"], .ab-stage[data-hover="body"] { cursor: pointer; }
+.ab-stage[data-hover^="arm"], .ab-stage[data-hover^="leg"] { cursor: grab; }
+.ab-stage:focus-visible { box-shadow: 0 0 0 2px var(--accent); border-radius: 24px; }
+.ab-fallback { position: absolute; left: 50%; top: 50%; width: 46%; max-width: 280px; height: auto; transform: translate(-50%, -55%); border-radius: 50%; cursor: pointer;
   box-shadow: 0 30px 60px -30px rgba(0,0,0,.9); transition: opacity .6s; }
 .about-bot.has-3d .ab-fallback { opacity: 0; pointer-events: none; }
-.ab-floor { position: absolute; left: 22%; right: 22%; bottom: 4%; height: 26px; border-radius: 50%; background: radial-gradient(closest-side, rgba(0,0,0,.7), transparent); }
-.about-bot.is-talking .ab-floor { animation: rbShadow .5s ease-in-out infinite alternate; }
-@keyframes rbShadow { to { transform: scaleX(.92); opacity: .8; } }
-.ab-talk { display: flex; flex-direction: column; align-items: flex-start; gap: 18px; }
-.ab-bubble { position: relative; margin: 0; max-width: 560px; padding: 22px 26px; border-radius: 22px 22px 22px 6px; background: #fff; color: #1a1013;
-  font-size: clamp(17px, 1.5vw, 21px); line-height: 1.45; box-shadow: 0 30px 60px -36px rgba(0,0,0,.9); }
-.ab-bubble::before { content: ""; position: absolute; left: -10px; bottom: 14px; border: 10px solid transparent; border-right-color: #fff; border-left: 0; }
-.ab-qs { display: flex; flex-wrap: wrap; gap: 8px; }
-.ab-qs button { padding: 10px 15px; border: 0; border-radius: 999px; background: rgba(184,33,63,.14); color: #f0cdd3; font: 600 14px var(--font, inherit); cursor: pointer;
-  box-shadow: inset 0 0 0 1px rgba(184,33,63,.45); transition: background .25s; }
-.ab-qs button:hover { background: rgba(184,33,63,.32); }
+.ab-floor { position: absolute; left: 50%; bottom: 0; width: 34%; height: 34px; border-radius: 50%; transform: translateX(-50%);
+  background: radial-gradient(closest-side, rgba(0,0,0,.75), transparent); }
+.ab-floor::after { content: ""; position: absolute; inset: -40% -30%; border-radius: 50%; background: radial-gradient(closest-side, rgba(184,33,63,.22), transparent); }
+.ab-hint { margin: 18px auto 0; max-width: 520px; font-family: var(--mono); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+/* little floating symbols around its head: stars (dizzy), notes (dancing), zzz (sleepy), ? ! and a sweat drop */
+.ab-fx { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+.ab-fx > * { position: absolute; left: var(--hx, 50%); top: var(--hy, 20%); }
+.ab-stars { width: 0; height: 0; }
+.ab-stars i { position: absolute; left: 0; top: -70px; font-style: normal; font-size: 22px; color: #ffd84a; text-shadow: 0 0 10px rgba(255,216,74,.8);
+  animation: abOrbit 1.1s linear infinite; }
+.ab-stars i:nth-child(2) { animation-delay: -.28s; font-size: 16px; } .ab-stars i:nth-child(3) { animation-delay: -.55s; } .ab-stars i:nth-child(4) { animation-delay: -.83s; font-size: 16px; }
+@keyframes abOrbit { from { transform: rotate(0deg) translateX(70px) rotate(0deg) scaleY(1); } to { transform: rotate(360deg) translateX(70px) rotate(-360deg); } }
+.ab-notes i, .ab-zzz i { position: absolute; font-style: normal; font-weight: 800; opacity: 0; animation: abFloat 2.2s ease-out infinite; }
+.ab-notes i { font-size: 28px; color: #ff7a93; text-shadow: 0 0 12px rgba(184,33,63,.8); }
+.ab-notes i:nth-child(1) { left: -110px; } .ab-notes i:nth-child(2) { left: 80px; animation-delay: .7s; } .ab-notes i:nth-child(3) { left: -40px; animation-delay: 1.4s; }
+.ab-zzz { margin-left: 50px; }
+.ab-zzz i { font-size: 22px; color: #cfd6ff; }
+.ab-zzz i:nth-child(2) { left: 14px; animation-delay: .7s; font-size: 28px; } .ab-zzz i:nth-child(3) { left: 30px; animation-delay: 1.4s; font-size: 36px; }
+@keyframes abFloat { 0% { opacity: 0; transform: translateY(-40px) scale(.6); } 25% { opacity: 1; } 100% { opacity: 0; transform: translate(14px, -150px) scale(1.1) rotate(10deg); } }
+.ab-mark { margin: -150px 0 0 56px; font-size: 46px; font-weight: 900; color: #fff; text-shadow: 0 0 18px rgba(184,33,63,.9); animation: abPop .45s cubic-bezier(.2,1.6,.4,1); }
+.ab-sweat { font-size: 30px; margin: -110px 0 0 60px; animation: abDrip 1.4s ease-in infinite; }
+@keyframes abPop { from { transform: scale(.2); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes abDrip { 0% { transform: translateY(0); opacity: 1; } 100% { transform: translateY(28px); opacity: 0; } }
+.ab-fx [hidden] { display: none; }
 @media (max-width: 760px) {
-  .about-bot { grid-template-columns: 1fr; }
-  .ab-stage { height: 320px; }
-  .ab-bubble::before { left: 40px; top: -10px; bottom: auto; border: 10px solid transparent; border-bottom-color: #fff; border-top: 0; }
+  .ab-stage { height: 440px; }
+  .ab-canvas { left: -6%; right: -6%; top: -10%; }
 }
 
 /* ---------- chat button lives in the message dock on the right, under LinkedIn ---------- */

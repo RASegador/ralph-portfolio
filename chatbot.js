@@ -8,7 +8,13 @@
   const WA = link("whatsapp", "#contact"), VIBER = link("viber", "#contact"), MSGR = link("messenger", "#contact");
   const AVATAR = "img/ras-bot.webp";
   const GREETING = "Hi! I'm Ralph Anthony's AI assistant. Ask me about his services, projects or how to work with him.";
-  const CHIPS = ["What does Ralph Anthony build?", "Can he automate my business?", "Show me his projects", "How do I hire him?"];
+  // ready answers from content.js: suggested questions are answered straight away, no AI needed
+  const QA = typeof BOT_QA !== "undefined" ? BOT_QA : [];
+  const CHIPS = QA.filter((x) => x.chip).map((x) => x.q);
+  const norm = (t) => String(t).toLowerCase().replace(/[^a-z0-9ñ ]+/g, " ").replace(/\s+/g, " ").trim();
+  const READY = new Map();
+  QA.forEach((x) => [x.q, ...(x.also || [])].forEach((k) => READY.set(norm(k), x.a)));
+  const readyAnswer = (t) => READY.get(norm(t)) || null;
   const store = {
     get(k, d) { try { const v = sessionStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (_) { return d; } },
     set(k, v) { try { sessionStorage.setItem(k, JSON.stringify(v)); } catch (_) {} },
@@ -75,7 +81,7 @@
     statusEl.textContent = on ? "Speaking…" : "Online · knows Ralph Anthony's work";
     window.dispatchEvent(new CustomEvent("rasbot:speaking", { detail: { on } }));
   };
-  const speak = (text) => {
+  const speak = (text, opts = {}) => {
     if (!synth || !voiceOn || !text) return;
     synth.cancel();
     // short sentences keep some browsers from cutting long speech off
@@ -84,7 +90,7 @@
       const u = new SpeechSynthesisUtterance(p.trim());
       if (voice) u.voice = voice;
       u.lang = voice ? voice.lang : "en-US";
-      u.pitch = 1.15; u.rate = 1.04; u.volume = 1;
+      u.pitch = opts.pitch || 1.15; u.rate = opts.rate || 1.04; u.volume = 1;
       if (i === 0) u.onstart = () => talking(true);
       if (i === parts.length - 1) { u.onend = () => talking(false); u.onerror = () => talking(false); }
       synth.speak(u);
@@ -120,6 +126,8 @@
   chipsEl.addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) send(b.textContent); });
 
   const fallback = (kind) => {
+    window.dispatchEvent(new CustomEvent("rasbot:thinking", { detail: { on: false } }));
+    window.dispatchEvent(new CustomEvent("rasbot:reply", { detail: { text: "", kind: "error" } }));
     const msg = kind === "not_configured"
       ? "My AI brain isn't switched on yet, so I can't chat properly today. You can still reach Ralph through the contact form, WhatsApp, Viber, or Facebook Messenger."
       : kind === "rate_limited"
@@ -132,20 +140,38 @@
     speak(msg);
   };
 
+  // tell the 3D robot what's happening in the chat, so its face and body can react
+  const emit = (name, detail) => window.dispatchEvent(new CustomEvent(name, { detail }));
   async function send(text) {
     text = String(text || "").trim().slice(0, 600);
     if (!text || busy) return;
     busy = true; chipsEl.innerHTML = ""; input.value = ""; grow();
     hush();
     history.push({ role: "user", content: text }); store.set("rasBotHistory", history.slice(-20));
+    emit("rasbot:asked", { text });
     bubble("user", linkify(text));
+    const ready = readyAnswer(text);
+    if (ready) {
+      const typing0 = bubble("assistant", "<i class='rb-typing'><b></b><b></b><b></b></i>", "typing");
+      await new Promise((r) => setTimeout(r, 450));            // a short "thinking" beat, then the answer
+      typing0.remove();
+      history.push({ role: "assistant", content: ready }); store.set("rasBotHistory", history.slice(-20));
+      emit("rasbot:reply", { text: ready, kind: "ready" });
+      bubble("assistant", linkify(ready));
+      speak(ready);
+      busy = false; input.focus({ preventScroll: true });
+      return;
+    }
     const typing = bubble("assistant", "<i class='rb-typing'><b></b><b></b><b></b></i>", "typing");
+    emit("rasbot:thinking", { on: true });
     try {
       const r = await fetch("/api/chat", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ messages: history.slice(-12) }) });
       const data = await r.json().catch(() => ({}));
       typing.remove();
       if (r.ok && data.reply) {
         history.push({ role: "assistant", content: data.reply }); store.set("rasBotHistory", history.slice(-20));
+        emit("rasbot:thinking", { on: false });
+        emit("rasbot:reply", { text: data.reply, kind: "ai" });
         bubble("assistant", linkify(data.reply));
         speak(data.reply);
       } else {
@@ -189,5 +215,7 @@
   // a friendly hello bubble, once per visit, after the intro has played
   if (!store.get("rasBotTeased", false)) setTimeout(() => { if (panel.hidden) teaser.hidden = false; }, 9000);
 
-  window.RASBot = { open, close, send };
+  // used by the 3D robot for its own voice lines (pokes, jokes); returns true if it will be heard
+  const say = (text, opts) => { speak(text, opts); return !!(synth && voiceOn); };
+  window.RASBot = { open, close, send, say, hush, voiceOn: () => voiceOn };
 })();
