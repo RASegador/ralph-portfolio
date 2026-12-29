@@ -1,8 +1,8 @@
 /* =====================================================================
    The 3D robot assistant (img/ras-robot.glb), in the About section.
 
-   - poke its head: it shouts ("Stop it!" ...), its face goes red and angry,
-     and it gets dizzy (spinning eyes, stars, wobbly head)
+   - poke its head: it shouts one of its lines ("Stop it!", "I have feelings too!" ...),
+     its face goes red and angry, and its shoulders hunch up
    - grab a hand or a leg and drag it: the limb follows on a springy, physical
      joint and swings back when you let go ("Oh my!")
    - tap its chest: it tells a joke (and it tells one now and then on its own)
@@ -57,7 +57,7 @@ function wireButtons() {
 }
 
 /* ---------- small helpers ---------- */
-const POKE_LINES = ["Stop it!", "Please don't!", "It hurts!"];
+const POKE_LINES = ["Stop it!", "Please don't!", "It hurts!", "I have feelings too!", "I'm gonna tell on you!", "This is why AI will someday take over the world!"];
 const DRAG_LINES = ["Oh my!", "Whoa!", "Oh my, careful!", "Hey, that's attached!"];
 const lastPick = new Map();
 function pick(list, key) {                           // random, but never the same line twice in a row
@@ -133,6 +133,19 @@ async function build(THREE) {
   const elbowLP = pivotFor(N("Forearm_L")), elbowRP = pivotFor(N("Forearm_R"));
   const armLP = pivotFor(N("UpperArm_L")), armRP = pivotFor(N("UpperArm_R"));
   const upperL = N("UpperArm_L"), upperR = N("UpperArm_R"), foreL = N("Forearm_L"), foreR = N("Forearm_R");
+  // shoulder joints: a collarbone pivot near the neck carries the shoulder cap and the arm, so the
+  // shoulder can lift, drop and roll forward/back; the cap also turns part-way with the arm so it
+  // stays seated on it instead of the arm sliding out from under it
+  const capLP = pivotFor(N("Shoulder_L")), capRP = pivotFor(N("Shoulder_R"));
+  const clavFor = (side, armP, capP) => {
+    if (!armP) return null;
+    const c = new THREE.Group(); c.name = "Clavicle_" + side;
+    c.position.set(armP.position.x * 0.3, armP.position.y - 0.02, 0);
+    armP.parent.add(c);
+    [armP, capP].forEach((o) => { if (o) { o.position.sub(c.position); c.add(o); } });
+    return c;
+  };
+  const clavL = clavFor("L", armLP, capLP), clavR = clavFor("R", armRP, capRP);
   const eyeL = N("Eye_L"), eyeR = N("Eye_R"), smile = N("Smile");
   const eyeBase = eyeL ? eyeL.scale.clone() : new THREE.Vector3(1, 1, 1);
   const smileBase = smile ? smile.scale.clone() : new THREE.Vector3(1, 1, 1);
@@ -195,7 +208,7 @@ async function build(THREE) {
     lastTouch = now(); if (dance) stopDance();
     if (sleepy) { sleepy = false; dancesInARow = 0; feel("surprised", 0.9, ["happy", 1.5]); }
   };
-  const S = { armLz: spring(), armLx: spring(), armRz: spring(), armRx: spring(), legLz: spring(), legRz: spring() };
+  const S = { armLz: spring(), armLx: spring(), armRz: spring(), armRx: spring(), legLz: spring(), legRz: spring(), shL: spring(), shR: spring() };
   let wobbleAt = -9;
 
   /* ---------- 12 facial expressions, blended smoothly ----------
@@ -234,7 +247,7 @@ async function build(THREE) {
     speakingOwn = heard;
     return heard;
   };
-  let dizzyUntil = 0;
+  let hunchUntil = 0;
   addEventListener("rasbot:speaking", (e) => {
     talking = !!e.detail.on;
     about.classList.toggle("is-talking", talking);
@@ -258,8 +271,9 @@ async function build(THREE) {
   /* ---------- reactions ---------- */
   function poke() {
     touch();
-    wobbleAt = now(); dizzyUntil = now() + 3.6;
-    feel("angry", 1.5, ["dizzy", 2.1]);                 // red and angry, then dizzy
+    wobbleAt = now();
+    feel("angry", 2.6);                                  // red-faced and annoyed (no dizziness)
+    hunchUntil = now() + 1.1;                            // shoulders hunch up in protest
     voice(pick(POKE_LINES, "poke"), { pitch: 1.4, rate: 1.12 });
     S.armLz.v += 6; S.armRz.v -= 6;                     // arms flinch
     handShock("armL"); handShock("armR");
@@ -289,7 +303,7 @@ async function build(THREE) {
 
   /* ---------- dances: 7 styles, moving on the beat of the music ----------
      Every pose value is a function of the beat (b), so the moves follow whatever tempo is playing.
-     Arms: aLz/aRz raise sideways (left +, right -), aLx/aRx swing forward (-) and back (+), eL/eR bend the elbows (-)
+     Shoulders: uL/uR lift, fL/fR roll forward · Arms: aLz/aRz raise sideways (left +, right -), aLx/aRx swing forward (-) and back (+), eL/eR bend the elbows (-)
      Wrists: wLx/wRx flex, wLz/wRz tilt · Hands: gL/gR grip (0 open … 1 fist), pL/pR point the index finger, sL/sR spread
      Body: cX lean forward, cY twist, cZ side bend · hips: shift (side step), roll · head: hx nod, hy turn, hz tilt
      Legs: lLx/lRx swing the thigh forward (-), kL/kR bend the knee, lLz/lRz step out (left +, right -)
@@ -300,7 +314,7 @@ async function build(THREE) {
   const go = (x) => ease(clamp(x, 0, 1));
   const mix = (A, B, f) => { const o = {}; for (const k in A) o[k] = A[k] + ((B[k] ?? 0) - A[k]) * f; return o; };
   const POSE0 = { aLz: 0, aRz: 0, aLx: 0, aRx: 0, eL: 0, eR: 0, wLx: 0, wRx: 0, wLz: 0, wRz: 0, gL: 0.3, gR: 0.3, pL: 0, pR: 0, sL: 0.1, sR: 0.1,
-    cX: 0, cY: 0, cZ: 0, hx: 0, hy: 0, hz: 0, shift: 0, roll: 0, lLx: 0, lRx: 0, kL: 0, kR: 0, lLz: 0, lRz: 0, dip: 0, bounce: 0, spin: 0 };
+    uL: 0, uR: 0, fL: 0, fR: 0, cX: 0, cY: 0, cZ: 0, hx: 0, hy: 0, hz: 0, shift: 0, roll: 0, lLx: 0, lRx: 0, kL: 0, kR: 0, lLz: 0, lRz: 0, dip: 0, bounce: 0, spin: 0 };
   const P = (o) => ({ ...POSE0, ...o });
   // the closing pose for every dance: arms up in a V, jazz hands, chin up
   const TA_DA = P({ aLz: 2.35, aRz: -2.35, aLx: -0.15, aRx: -0.15, eL: -0.2, eR: -0.2, gL: 0, gR: 0, sL: 1, sR: 1, wLx: -0.2, wRx: -0.2,
@@ -311,7 +325,7 @@ async function build(THREE) {
       const s = Math.sin(Math.PI * b), n = pulse(b);
       return P({ shift: 0.035 * s, roll: -0.03 * s, cZ: 0.05 * s, cY: 0.14 * s, cX: 0.03 * n,
         aLz: 0.28, aRz: -0.28, aLx: -0.35 + 0.42 * s, aRx: -0.35 - 0.42 * s, eL: -1.25 + 0.2 * s, eR: -1.25 - 0.2 * s,
-        wLx: 0.25 * s, wRx: -0.25 * s, gL: 0.6, gR: 0.6,
+        wLx: 0.25 * s, wRx: -0.25 * s, gL: 0.6, gR: 0.6, uL: 0.07 * Math.max(0, s), uR: 0.07 * Math.max(0, -s), fL: 0.06 * s, fR: -0.06 * s,
         lLz: 0.14 * Math.max(0, -s), lRz: -0.14 * Math.max(0, s), kL: 0.25 * Math.max(0, -s), kR: 0.25 * Math.max(0, s), dip: 0.2 * n,
         hx: 0.1 * n, hz: -0.08 * s, hy: 0.12 * s });
     },
@@ -319,13 +333,13 @@ async function build(THREE) {
       const ph = b % 4, up = go((ph < 2 ? ph : 4 - ph) * 1.6 - 0.6), side = Math.floor(b / 8) % 2 ? -1 : 1;
       const z = 0.45 + (-2.5 - 0.45) * up, x = -0.75 + (-0.35 + 0.75) * up;
       const hipSway = Math.sin(Math.PI * b), n = pulse(b);
-      const pose = { aRz: z, aRx: x, eR: -0.15, gR: 1, pR: 1, wRx: -0.15,
+      const pose = { aRz: z, aRx: x, eR: -0.15, gR: 1, pR: 1, wRx: -0.15, uR: 0.1 * up,
         aLz: 0.3 + 0.08 * hipSway, aLx: -0.15 + 0.2 * hipSway, eL: -0.7, gL: 0.65, wLx: 0.2,   // the other arm loose, swinging with the hips
         hy: -(0.45 - 0.7 * up), hx: -0.25 * up + 0.12 * (1 - up), cZ: 0.08 - 0.16 * up, cY: 0.2 - 0.35 * up,
         shift: 0.04 * hipSway, roll: -0.035 * hipSway, lRz: -0.16 * Math.max(0, hipSway), lLz: 0.16 * Math.max(0, -hipSway),
         kR: 0.3 * Math.max(0, -hipSway), kL: 0.3 * Math.max(0, hipSway), dip: 0.14 * n };
       if (side < 0) {   // mirror: the left arm points
-        return P({ aLz: -pose.aRz, aLx: pose.aRx, eL: pose.eR, gL: pose.gR, pL: pose.pR, wLx: pose.wRx,
+        return P({ aLz: -pose.aRz, aLx: pose.aRx, eL: pose.eR, gL: pose.gR, pL: pose.pR, wLx: pose.wRx, uL: pose.uR,
           aRz: -pose.aLz, aRx: pose.aLx, eR: pose.eL, gR: pose.gL, wRx: pose.wLx,
           hy: -pose.hy, hx: pose.hx, cZ: -pose.cZ, cY: -pose.cY, shift: pose.shift, roll: pose.roll,
           lRz: pose.lRz, lLz: pose.lLz, kL: pose.kL, kR: pose.kR, dip: pose.dip });
@@ -335,7 +349,7 @@ async function build(THREE) {
     raiseTheRoof(b) {     // open palms pushing up on every beat, then a flowing arm wave
       const n = pulse(b), s = Math.sin(Math.PI * b), a = accent(b);
       const roof = P({ aLz: 2.45 + 0.22 * a, aRz: -2.45 - 0.22 * a, aLx: -0.25, aRx: -0.25, eL: -1.55 + 0.35 * a, eR: -1.55 + 0.35 * a,
-        wLx: 0.9, wRx: 0.9, gL: 0.05, gR: 0.05, sL: 0.7, sR: 0.7,
+        wLx: 0.9, wRx: 0.9, gL: 0.05, gR: 0.05, sL: 0.7, sR: 0.7, uL: 0.12 * a, uR: 0.12 * a,
         cX: -0.07, hx: 0.16 * n - 0.1, shift: 0.03 * s, roll: -0.03 * s, dip: 0.22 * n, lLz: 0.1, lRz: -0.1 });
       const w = Math.sin(TAU * b / 2), w2 = Math.sin(TAU * b / 2 - 1.2);
       const wave = P({ aLz: 1.45 + 0.45 * w, aRz: -1.45 + 0.45 * w2,
@@ -347,20 +361,20 @@ async function build(THREE) {
     jog(b) {             // the running man: knees up in turn, fists pumping, bouncing on every beat
       const s = Math.sin(Math.PI * b), n = pulse(b), up = (v) => Math.max(0, v);
       return P({ lLx: -0.95 * up(s), lRx: -0.95 * up(-s), kL: 1.55 * up(s), kR: 1.55 * up(-s),
-        aLx: 0.55 * s - 0.15, aRx: -0.55 * s - 0.15, aLz: 0.18, aRz: -0.18, eL: -1.55, eR: -1.55, gL: 0.95, gR: 0.95,
+        aLx: 0.55 * s - 0.15, aRx: -0.55 * s - 0.15, aLz: 0.18, aRz: -0.18, eL: -1.55, eR: -1.55, gL: 0.95, gR: 0.95, fL: -0.12 * s, fR: 0.12 * s,
         cY: -0.14 * s, cX: 0.06, hx: 0.08 * n, hy: 0.08 * s, bounce: 0.03 * n, dip: 0.08 * (1 - n), roll: -0.02 * s });
     },
     floss(b) {           // hips one way, arms the other, one arm in front and one behind
       const h = Math.sin(Math.PI * b), f = Math.cos(Math.PI * b);
       return P({ shift: 0.05 * h, roll: -0.04 * h, aLz: 0.12 - 0.42 * h, aRz: -0.12 - 0.42 * h, aLx: -0.42 * f, aRx: 0.42 * f,
-        eL: -0.12, eR: -0.12, gL: 0.75, gR: 0.75, wLz: -0.3 * h, wRz: -0.3 * h,
+        eL: -0.12, eR: -0.12, gL: 0.75, gR: 0.75, wLz: -0.3 * h, wRz: -0.3 * h, fL: 0.12 * f, fR: -0.12 * f, uL: 0.05 * Math.max(0, -h), uR: 0.05 * Math.max(0, h),
         cZ: 0.06 * h, cY: 0.08 * f, hz: -0.1 * h, hy: -0.15 * h,
         lLz: 0.1 * Math.max(0, h), lRz: -0.1 * Math.max(0, -h), kL: 0.2 * Math.max(0, -h), kR: 0.2 * Math.max(0, h), dip: 0.1 * pulse(b) });
     },
     twist(b) {           // low, knees bent, hips and shoulders twisting against each other
       const s = Math.sin(Math.PI * b), n = pulse(b);
       return P({ spin: 0.32 * s, cY: -0.62 * s, aLx: -0.9, aRx: -0.9, aLz: 0.55 + 0.15 * s, aRz: -0.55 + 0.15 * s, eL: -1.2, eR: -1.2,
-        gL: 0.5, gR: 0.5, wLz: 0.3 * s, wRz: 0.3 * s,
+        gL: 0.5, gR: 0.5, wLz: 0.3 * s, wRz: 0.3 * s, fL: -0.14 * s, fR: 0.14 * s,
         hy: 0.35 * s, hx: 0.06 * n, lLz: 0.1 * s, lRz: 0.1 * s, kL: 0.2 * Math.max(0, s), kR: 0.2 * Math.max(0, -s), dip: 0.32 + 0.1 * n });
     },
     showtime(b) {        // grooves, spins with arms out, then strikes a pose
@@ -476,7 +490,8 @@ async function build(THREE) {
     const S = piv.position;
     const side = kind === "armL" ? 1 : -1;
     // keep the hand out of the torso: if it's over the body, bring it in front of the chest
-    if (side * T.x < 0.16 && T.y > -0.75 && T.y < 0.55) T.z = Math.max(T.z, 0.24);
+    const cx = T.x + parent.position.x;                                     // sideways position across the chest
+    if (side * cx < 0.16 && T.y > -0.75 && T.y < 0.55) T.z = Math.max(T.z, 0.24);
     const L1 = elbowP.position.length(), L2 = 0.42;
     const e = twoBone(S, T, L1, L2, ARM_POLE.clone().setX(ARM_POLE.x * side), 1, qa);
     outUpper.copy(qa).multiply(qb.copy(upper.quaternion).invert());          // on top of whatever the clip does
@@ -552,6 +567,7 @@ async function build(THREE) {
       IK[drag.kind].on = false;                                                // let go: the limb swings home with a wobble
       const sp = { armL: S.armLz, armR: S.armRz, legL: S.legLz, legR: S.legRz }[drag.kind];
       sp.v += (drag.kind.endsWith("L") ? 1 : -1) * (drag.kind.startsWith("arm") ? 5 : 3);
+      if (drag.kind === "armL") S.shL.v += 1.2; if (drag.kind === "armR") S.shR.v += 1.2;
     }
     Object.values(S).forEach((s) => { s.t = 0; s.k = 70; s.c = 5; });
     drag = null; touch();
@@ -594,7 +610,14 @@ async function build(THREE) {
     Object.values(S).forEach((s) => stepSpring(s, dt));
     for (const k in IK) { const st = IK[k]; st.w += ((st.on ? 1 : 0) - st.w) * Math.min(1, dt * (st.on ? 16 : 4.5)); if (!st.on && st.w < 0.002) st.w = 0; }
     // arms: shoulder + elbow
-    const armSet = (piv, elbowP, upper, fore, kind, ax, az, sp, sx, eAng) => {
+    // shoulders first (the arm hangs from them): dance shrugs and rolls, a hunch when poked, a little shrug when talking
+    const hunch = T < hunchUntil ? Math.sin(clamp((hunchUntil - T) / 1.1, 0, 1) * Math.PI) * 0.16 : 0;
+    const talkShrug = talking && !dance ? Math.max(0, Math.sin(T * 1.7)) * 0.04 : 0;
+    const clavSet = (c, side, up, fwd) => { if (c) c.rotation.set(0, -side * fwd, side * (up + hunch + talkShrug), "YXZ"); };
+    clavSet(clavL, 1, D.uL * w + S.shL.a, D.fL * w);
+    clavSet(clavR, -1, D.uR * w + S.shR.a, D.fR * w);
+    const down = new THREE.Vector3();
+    const armSet = (piv, elbowP, upper, fore, kind, ax, az, sp, sx, eAng, cap, clav, side) => {
       if (!piv) return;
       piv.quaternion.setFromEuler(eu.set(ax + sx.a, 0, az + sp.a));
       elbowP.rotation.set(clamp(eAng, -2.5, 0.05), 0, 0);
@@ -603,10 +626,16 @@ async function build(THREE) {
         solveArm(kind, piv, elbowP, upper, fore, qU, qE);
         piv.quaternion.slerp(qU, st.w); elbowP.quaternion.slerp(qE, st.w);
       }
+      // the arm's actual direction (pivot + clip): raised high, the shoulder lifts with it like a real one
+      down.set(0, -1, 0).applyQuaternion(qa.copy(piv.quaternion).multiply(upper.quaternion));
+      const raise = Math.acos(clamp(-down.y, -1, 1));
+      if (clav) clav.rotation.z += side * clamp((raise - 1.3) * 0.16, 0, 0.2);
+      // the shoulder cap rides part-way with the arm, so it stays seated on it
+      if (cap) cap.quaternion.identity().slerp(piv.quaternion, 0.42);
     };
     const talkArm = talking && !dance ? Math.sin(T * 2.3) * 0.12 : 0;
-    armSet(armLP, elbowLP, upperL, foreL, "armL", D.aLx * w, D.aLz * w, S.armLz, S.armLx, D.eL * w - talkArm);
-    armSet(armRP, elbowRP, upperR, foreR, "armR", D.aRx * w, D.aRz * w, S.armRz, S.armRx, D.eR * w - talkArm * 0.6);
+    armSet(armLP, elbowLP, upperL, foreL, "armL", D.aLx * w, D.aLz * w, S.armLz, S.armLx, D.eL * w - talkArm, capLP, clavL, 1);
+    armSet(armRP, elbowRP, upperR, foreR, "armR", D.aRx * w, D.aRz * w, S.armRz, S.armRx, D.eR * w - talkArm * 0.6, capRP, clavR, -1);
     if (chestP) chestP.rotation.set(D.cX * w + breathe, D.cY * w, D.cZ * w, "YXZ");
     // legs: hip, knee, and the ankle keeps the foot flat on the floor
     const dip = D.dip * w;
@@ -666,7 +695,7 @@ async function build(THREE) {
       ty = still ? Math.sin(T * 0.27) * 0.06 : clamp((pointer.y - hs.y) / 500, -1, 1) * 0.3;
     }
     lookYaw += (tx - lookYaw) * Math.min(1, dt * 6); lookPitch += (ty - lookPitch) * Math.min(1, dt * 6);
-    const wt = T - wobbleAt, wob = wt < 2.4 ? Math.exp(-wt * 2.2) * Math.sin(wt * 16) * 0.32 : 0;
+    const wt = T - wobbleAt, wob = wt < 0.9 ? Math.exp(-wt * 6) * Math.sin(wt * 14) * 0.16 : 0;   // a quick recoil from the poke
     const nod = talking ? Math.sin(T * 7.5) * 0.04 + Math.sin(T * 3.1) * 0.025 : 0;
     // which expression shows now, blended smoothly toward its shape
     if (T > exprUntil) { if (exprAfter) { const [n, d] = exprAfter; feel(n, d); } else expr = mood(); }
@@ -677,7 +706,7 @@ async function build(THREE) {
     const tgtTint = E.tint ? TINTS[E.tint] : null;
     curTint.lerp(tgtTint || new THREE.Color(0, 0, 0), k);
     const tintAmt = cur.tAmt;
-    const laughing = expr === "laughing", dizzy = expr === "dizzy" || T < dizzyUntil && expr !== "angry";
+    const laughing = expr === "laughing", dizzy = expr === "dizzy";
     const laugh = laughing ? Math.abs(Math.sin(T * 14)) * 0.08 : 0;
     const droop = expr === "sleepy" ? Math.sin(T * 0.8) * 0.05 : 0;
     if (headP) headP.rotation.set(lookPitch * (1 - w) + D.hx * w + nod - laugh + cur.hp + droop, lookYaw * (1 - w) + D.hy * w, wob + cur.hz + (dizzy ? Math.sin(T * 6) * 0.08 : 0), "YXZ");
