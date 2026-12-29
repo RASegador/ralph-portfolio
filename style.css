@@ -1217,3 +1217,7 @@ html.has-cursor .film-skip { cursor: none; }
 /* toned-down crimson: deeper accent and a darker, quieter red glow in the background */
 .aura { opacity: .3; }
 .ambient { background: radial-gradient(120% 80% at 50% -10%, rgba(184,33,63,.10), transparent 60%), linear-gradient(180deg, #17060a 0%, #0d0306 45%, #060102 100%); }
+
+/* longer service descriptions: spaced paragraphs */
+.svc-desc { margin-bottom: 14px; max-width: 52ch; }
+.svc-desc:has(+ .svc-tags) { margin-bottom: 24px; }

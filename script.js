@@ -107,7 +107,7 @@
       <div class="svc-copy">
         <span class="svc-num" aria-hidden="true">${s.num}</span>
         <h3 class="svc-title" id="svc-${s.id}-title">${s.title}</h3>
-        <p class="svc-desc">${s.description}</p>
+        ${[].concat(s.description).map((d) => `<p class="svc-desc">${d}</p>`).join("")}
         <ul class="svc-tags">${s.tags.map((t) => `<li>${t}</li>`).join("")}</ul>
         <a class="svc-cta" href="#contact" data-form="${s.form}">Start a project <span aria-hidden="true">→</span></a>
       </div>
