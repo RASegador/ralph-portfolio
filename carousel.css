@@ -617,3 +617,9 @@ html.has-cursor .cg-hover { display: none; }
   .cx-view { flex: 1; justify-content: center; }
 }
 .cx-view { white-space: nowrap; }
+
+/* the switch sits on its own row with its hint text beside it */
+.cx-viewbar { display: flex; align-items: center; justify-content: flex-end; gap: 16px; margin-bottom: 18px; }
+#cx .cx-viewbar .cx-views { margin: 0; }
+.cx-viewhint { margin: 0; font-family: var(--mono); font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+@media (max-width: 560px) { .cx-viewbar { flex-direction: column; align-items: stretch; gap: 10px; } .cx-viewhint { text-align: center; } .cx-viewbar .cx-views { display: flex; } }

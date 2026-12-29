@@ -71,10 +71,13 @@
 
   /* ---------- build ---------- */
   root.innerHTML = `
+    <div class="cx-viewbar">
+    <p class="cx-viewhint">Switch between a 3D carousel and a grid</p>
     <div class="cx-views" role="group" aria-label="How to show the projects">
       <button type="button" class="cx-view on" data-view="carousel" aria-pressed="true"><svg viewBox="0 0 24 24"><rect x="8" y="5" width="8" height="14" rx="1.5"/><path d="M5 7v10M19 7v10M2.5 9v6M21.5 9v6"/></svg>3D carousel</button>
       <button type="button" class="cx-view" data-view="grid" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg>Grid</button>
       <i class="cx-view-pill" aria-hidden="true"></i>
+    </div>
     </div>
     <div class="cx-mode cx-mode-carousel">
     <div class="cx-stage" tabindex="0" role="region" aria-roledescription="carousel" aria-label="More projects: drag or use the arrow keys to spin">
