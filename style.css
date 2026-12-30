@@ -301,6 +301,7 @@ html.film-on .nav, html.film-on .progress { opacity: 0; }
   gap: clamp(32px, 5vw, 80px); align-items: center;
   scroll-margin-top: 90px;
 }
+.svc:nth-child(even) { grid-template-columns: minmax(0, 1fr) minmax(0, 1.7fr); }   /* the video keeps the wide column on either side */
 .svc:nth-child(even) .svc-media { order: 2; }
 .svc-media { position: relative; perspective: 1400px; }
 /* soft light behind each video */
@@ -628,7 +629,7 @@ html.film-on .nav, html.film-on .progress { opacity: 0; }
 @media (max-width: 1100px) {
   .hero-panel { grid-template-columns: minmax(0, 1fr) 320px; }
   .services-head { grid-template-columns: 1fr; }
-  .svc { grid-template-columns: 1fr; gap: 34px; }
+  .svc, .svc:nth-child(even) { grid-template-columns: 1fr; gap: 34px; }
   .svc:nth-child(even) .svc-media { order: 0; }
   .svc-num { top: -0.5em; font-size: clamp(100px, 22vw, 170px); }
   .wcard { grid-template-columns: 1fr; position: relative; top: auto; min-height: 0; }
