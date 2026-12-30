@@ -20,7 +20,7 @@ function twerkActive(t, beat) {
   return P({
     spin: Math.PI * turn,
     // bent over, wide stance, knees bent
-    cX: (0.42 + 0.12 * pop - 0.05 * counter) * bend, dip: 0.32 * bend, kL: 0.08 * bend, kR: 0.08 * bend,
+    cX: (0.58 + 0.1 * pop - 0.04 * counter) * bend, dip: 0.38 * bend, kL: 0.1 * bend, kR: 0.1 * bend,   // (cX peaks at 0.68 of the 0.7 limit)
     lLz: 0.12 * bend, lRz: -0.12 * bend,
     // the hips: a sharp pop up on the beat, a smaller one on the "and", rocking side to side
     bounce: (0.045 * pop + 0.015 * counter) * bend, roll: 0.045 * sway * bend, shift: 0.018 * sway * bend, cZ: -0.04 * sway * bend,
@@ -28,7 +28,7 @@ function twerkActive(t, beat) {
     aLx: -0.9 * bend, aRx: -0.9 * bend, aLz: 0.22 * bend, aRz: -0.22 * bend, eL: -0.35 * bend, eR: -0.35 * bend,
     gL: 0.3 + 0.4 * bend, gR: 0.3 + 0.4 * bend, pinL: bend, pinR: bend,
     // looking back over its shoulder at you, bobbing with the beat
-    hy: 0.9 * bend, hx: (-0.15 + 0.06 * pop) * bend, hz: 0.1 * sway * bend,
+    hy: 0.9 * bend, hx: (-0.22 + 0.06 * pop) * bend, hz: 0.1 * sway * bend,
   });
 }
 export function twerkPose(t, te, beat = (s) => s * 2.2) {

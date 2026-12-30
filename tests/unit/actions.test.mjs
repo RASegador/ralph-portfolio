@@ -14,7 +14,7 @@ test("twerk turns away from the viewer", () => {
 test("twerk bends over with both hands on the knees", () => {
   const p = twerkPose(1.5, null);
   assert.equal(p.pinL, 1); assert.equal(p.pinR, 1);
-  assert.ok(p.cX > 0.3, `cX ${p.cX}`); assert.ok(p.dip > 0.25, `dip ${p.dip}`);
+  assert.ok(p.cX > 0.55, `cX ${p.cX}`); assert.ok(p.dip > 0.35, `dip ${p.dip}`);   // bent well over (Ralph: "bend the back more")
 });
 
 test("twerk hips bump on the beat", () => {

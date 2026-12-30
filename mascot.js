@@ -22,6 +22,7 @@ import { ROUTINES, TA_DA, Choreographer } from "./robot-dance.js";
 import { SONGS, TWERK_SONG, beatFromTime, playableSongs, isPlayable, chorusOf } from "./songs.js";
 import { SongDance } from "./robot-songs.js";
 import { createSongPlayer } from "./song-player.js";
+import { createGears } from "./robot-gears.js";
 
 const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const okGL = (() => { try { const c = document.createElement("canvas"); return !!(c.getContext("webgl2") || c.getContext("webgl")); } catch (_) { return false; } })();
@@ -208,7 +209,7 @@ async function build(THREE) {
     if (sleepy) { sleepy = false; feel("surprised", 0.9, ["happy", 1.5]); }
   };
   const S = { armLz: spring(), armLx: spring(), armRz: spring(), armRx: spring(), legLz: spring(), legRz: spring(), shL: spring(), shR: spring() };
-  let wobbleAt = -9;
+  let wobbleAt = -9, bonk = 0, gearT = 0;
 
   /* ---------- 12 facial expressions, blended smoothly ----------
      eL/eR: eye width, height · tilt: + angry brows, - sad · mx/my: mouth width, height (negative = frown)
@@ -278,10 +279,21 @@ async function build(THREE) {
   addEventListener("rasbot:open", (e) => { if (e.detail.on) { doWave(); touch(); } });
 
   /* ---------- reactions ---------- */
+  // a poke on the head is a bonk: the head snaps back and wobbles, a few gears pop out, shocked then dizzy
+  const gearsGroup = new THREE.Group(); scene.add(gearsGroup);
+  const gears = createGears(THREE, gearsGroup), gearTmp = new THREE.Vector3();
+  function popGears() {
+    const k = robot.getWorldScale(gearTmp).x || 1;
+    gearsGroup.scale.setScalar(k);
+    const top = headP.localToWorld(HEAD_C.clone());
+    top.y += HEAD_R * 0.75 * k;                          // from the top of the head
+    gears.burst(top.divideScalar(k));
+  }
   function poke() {
     touch();
     wobbleAt = now();
-    feel("angry", 2.6);                                  // red-faced and annoyed (no dizziness)
+    popGears();
+    feel("surprised", 0.45, ["dizzy", 1.3]);            // shocked, then seeing stars, then back to its usual face
     hunchUntil = now() + 1.1;                            // shoulders hunch up in protest
     voice(pick(POKE_LINES, "poke"), { pitch: 1.4, rate: 1.12 });
     S.armLz.v += 6; S.armRz.v -= 6;                     // arms flinch
@@ -1046,7 +1058,9 @@ async function build(THREE) {
       playAllSongs: (on) => { playAll = !!on; },                  // (tests: treat every song with a video as playable)
       clearance,
       clearanceWho: () => clearWho,
-      screen: (kind) => { const v = endPoint(kind, new THREE.Vector3()).project(camera), r = cv.getBoundingClientRect(); return { x: r.left + ((v.x + 1) / 2) * r.width, y: r.top + ((1 - v.y) / 2) * r.height }; },
+      snap: () => { renderer.render(scene, camera); return renderer.domElement.toDataURL("image/png"); },   // (a frame, as drawn now)
+      gearsVisible: () => gears.visible(), gearSpread: () => gears.spread(), gearSpin: () => gears.spin(),
+      screen: (kind) => { const v = (kind === "head" ? headP.localToWorld(HEAD_C.clone()) : endPoint(kind, new THREE.Vector3())).project(camera), r = cv.getBoundingClientRect(); return { x: r.left + ((v.x + 1) / 2) * r.width, y: r.top + ((1 - v.y) / 2) * r.height }; },
       maxFrameDelta: () => frameDelta,
       resetFrameDelta: () => { frameDelta = 0; },
       joints: () => {                                       // where the shoulders, elbows and hands are (robot space, metres)
@@ -1064,7 +1078,7 @@ async function build(THREE) {
           track: dance && !dance.stopping ? dance.track : null, beat: dance ? dance.beat : null,
           music: !!(window.RASMusic && window.RASMusic.playing) || !!(songPlayer && songPlayer.state === "playing"),
           songState: songPlayer ? songPlayer.state : "none",
-          twerkBeat: lastTwerkBeat, lift: lastLift, facing, handKnee: [+handKnee.armL.toFixed(3), +handKnee.armR.toFixed(3)], pose: { ...applied }, bad, gesture: gesture ? gesture.name : null };
+          twerkBeat: lastTwerkBeat, gears: gears.active(), bonk: +bonk.toFixed(3), lift: lastLift, facing, handKnee: [+handKnee.armL.toFixed(3), +handKnee.armR.toFixed(3)], pose: { ...applied }, bad, gesture: gesture ? gesture.name : null };
       },
     };
   }
@@ -1258,7 +1272,9 @@ async function build(THREE) {
       ty = still ? Math.sin(T * 0.27) * 0.06 : clamp((pointer.y - hs.y) / 500, -1, 1) * 0.3;
     }
     lookYaw += (tx - lookYaw) * Math.min(1, dt * 6); lookPitch += (ty - lookPitch) * Math.min(1, dt * 6);
-    const wt = T - wobbleAt, wob = wt < 0.9 ? Math.exp(-wt * 6) * Math.sin(wt * 14) * 0.16 : 0;   // a quick recoil from the poke
+    // the bonk: the head snaps back, then wobbles side to side and settles (about a second)
+    const wt = T - wobbleAt; bonk = wt < 1.2 ? Math.exp(-wt * 4.5) : 0;
+    const wob = bonk * Math.sin(wt * 13) * 0.22, bonkPitch = -0.16 * bonk * Math.cos(wt * 16), bonkYaw = 0.12 * bonk * Math.sin(wt * 9);
     const nod = talking ? Math.sin(T * 7.5) * 0.04 + Math.sin(T * 3.1) * 0.025 : 0;
     // which expression shows now, blended smoothly toward its shape
     if (T > exprUntil) { if (exprAfter) { const [n, d] = exprAfter; feel(n, d); } else expr = mood(); }
@@ -1272,7 +1288,7 @@ async function build(THREE) {
     const laughing = expr === "laughing", dizzy = expr === "dizzy";
     const laugh = laughing ? Math.abs(Math.sin(T * 14)) * 0.08 : 0;
     const droop = expr === "sleepy" ? Math.sin(T * 0.8) * 0.05 : 0;
-    if (headP) headP.rotation.set(lookPitch * (1 - w) + D.hx * w + nod - laugh + cur.hp + droop, lookYaw * (1 - w) + D.hy * w, wob + cur.hz + (dizzy ? Math.sin(T * 6) * 0.08 : 0), "YXZ");
+    if (headP) headP.rotation.set(lookPitch * (1 - w) + D.hx * w + nod - laugh + cur.hp + droop + bonkPitch, lookYaw * (1 - w) + D.hy * w + bonkYaw, wob + cur.hz + (dizzy ? Math.sin(T * 6) * 0.08 : 0), "YXZ");
 
     // face: natural blinking and little eye darts, the current expression, talking
     if (T > blinkAt) blinkAt = T + 2.2 + Math.random() * 3.5;
@@ -1313,6 +1329,7 @@ async function build(THREE) {
     }
     if (floor) { floor.style.transform = `translateX(calc(-50% + ${((D.shift + D.px) * w * 0.96 * stage.clientHeight / size.y).toFixed(1)}px)) scaleX(${Math.max(0.4, 1 - D.bounce * w * 4 - lastLift * 1.4)})`; floor.style.opacity = String(Math.max(0.35, 1 - lastLift * 1.8)); }
 
+    { const gT = now(); gears.update(gearT ? Math.min(0.25, gT - gearT) : 0); gearT = gT; }   // the bonk gears, on real time
     renderer.render(scene, camera);
     requestAnimationFrame(tick);
   };
