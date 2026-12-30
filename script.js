@@ -247,9 +247,7 @@
   $("#aboutCopy").innerHTML = ABOUT.map((p) => `<p>${p}</p>`).join("");
   $("#nowList").innerHTML = NOW.map((n) => `<li><strong>${n.role}</strong><span>${n.org}</span><em>${n.since}</em></li>`).join("");
   $("#eduList").innerHTML = EDUCATION.map((n) => `<li><strong>${n.title}</strong><span>${n.org}</span><em>${n.year}</em></li>`).join("");
-  $("#stack").innerHTML = STACK.map((g) =>
-    `<div class="stack-group"><dt>${g.label}</dt><dd>${g.items.map((s) => `<span class="stack-item">${s}</span>`).join("")}</dd></div>`
-  ).join("");
+  /* Skills & tools are built by tools.js */
   $("#journeyList").innerHTML = JOURNEY.map((s) => `
     <li class="step reveal">
       <span class="step-year">${s.year}</span>

@@ -12,6 +12,7 @@
 <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="carousel.css">
   <link rel="stylesheet" href="chatbot.css">
+  <link rel="stylesheet" href="tools.css">
 </head>
 <body>
 
@@ -219,9 +220,17 @@
         </div>
       </div>
     </div>
-    <div class="stack reveal">
-      <span class="mono-label">Skills &amp; tools</span>
-      <dl class="stack-grid" id="stack"></dl>
+    <!-- Skills & tools: filter by category, hover (or tap) a tool to see what it is (tools.js) -->
+    <div class="stack tools reveal" id="tools">
+      <div class="tools-head">
+        <span class="mono-label">Skills &amp; tools</span>
+        <div class="tools-filter" id="toolsFilter" role="tablist" aria-label="Filter tools by category"></div>
+      </div>
+      <div class="tools-readout" id="toolsReadout" aria-live="polite">
+        <span class="tr-icon" aria-hidden="true"></span>
+        <span class="tr-text"><span class="tr-cat"></span><strong class="tr-name"></strong><span class="tr-desc"></span></span>
+      </div>
+      <ul class="tools-grid" id="stack"></ul>
     </div>
     <div class="journey-wrap">
       <span class="mono-label reveal">Journey</span>
@@ -301,7 +310,9 @@
 <script src="vendor/ScrollTrigger.min.js"></script>
 <script src="vendor/lenis.min.js"></script>
 <script src="content.js"></script>
+<script src="tool-icons.js"></script>
 <script src="script.js"></script>
+<script src="tools.js"></script>
   <script src="carousel.js"></script>
   <script src="chatbot.js"></script>
   <script src="robot-music.js"></script>
