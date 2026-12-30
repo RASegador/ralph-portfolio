@@ -37,7 +37,7 @@ export const SONGS = [
 ];
 
 // Twerk: starts where the song's opening line begins (start), keeps the hips on its beat
-export const TWERK_SONG = song({ id: "baby-got-back", title: "Baby Got Back", artist: "Sir Mix-A-Lot", videoId: "X53ZSxkQ3Ho", bpm: 133, seconds: 261,
+export const TWERK_SONG = song({ id: "baby-got-back", title: "Baby Got Back", artist: "Sir Mix-A-Lot", videoId: "X53ZSxkQ3Ho", bpm: 133, seconds: 261, start: 29, downbeat: 29,   // (Ralph: start at 0:29)
   plan: [["intro", 4], ["verse", 16], ["chorus", 8], ["verse", 16], ["chorus", 8], ["verse", 16], ["chorus", 8]] });
 
 export const isPlayable = (s) => !!(s && s.videoId);   // its official video is known (a recorded cue sheet makes the sync exact)
