@@ -2,9 +2,9 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { SONGS, TWERK_SONG, beatFromTime, playableSongs, chorusOf } from "../../songs.js";
 
-const TITLES = ["Macarena", "Do You Remember", "I Gotta Feeling", "Boogie Wonderland", "Beat It", "Sweet Dreams (Are Made of This)", "Party Rock Anthem", "Uptown Funk"];
+const TITLES = ["Do You Remember", "I Gotta Feeling", "Boogie Wonderland", "Beat It", "Sweet Dreams (Are Made of This)", "Party Rock Anthem", "Uptown Funk"];
 
-test("the eight dance songs and the twerk song are listed", () => {
+test("the seven dance songs and the twerk song are listed", () => {
   assert.deepEqual(SONGS.map((s) => s.title).sort(), [...TITLES].sort());
   assert.equal(TWERK_SONG.title, "Baby Got Back");
   const ids = [...SONGS, TWERK_SONG].map((s) => s.id);
@@ -26,8 +26,8 @@ test("every song with its official video plays (a cue sheet only sharpens the sy
   for (const s of playableSongs()) assert.ok(s.videoId, s.id);
   const fake = [{ id: "a", recorded: true, videoId: "x" }, { id: "b", recorded: false, videoId: "y" }, { id: "c", recorded: true, videoId: "" }];
   assert.deepEqual(playableSongs(fake).map((s) => s.id), ["a", "b"]);
-  // Ralph's official videos: Macarena and Baby Got Back are in, Do You Remember waits for its link
-  assert.deepEqual(playableSongs().map((s) => s.id).sort(), ["beat-it", "boogie-wonderland", "i-gotta-feeling", "macarena", "party-rock-anthem", "sweet-dreams", "uptown-funk"]);
+  // Ralph's official videos (Macarena taken out at his request); Do You Remember waits for its link
+  assert.deepEqual(playableSongs().map((s) => s.id).sort(), ["beat-it", "boogie-wonderland", "i-gotta-feeling", "party-rock-anthem", "sweet-dreams", "uptown-funk"]);
   assert.equal(TWERK_SONG.videoId, "X53ZSxkQ3Ho");
 });
 
@@ -47,8 +47,9 @@ test("a dance run is the song's first chorus, on the bar", () => {
   }
 });
 
-test("Macarena plays from its official video", () => {
-  const m = SONGS.find((s) => s.id === "macarena");
-  assert.ok(m && m.artist.includes("Los del R") && m.videoId === "zWaymcVmJ-A", "macarena listed");
-  assert.equal(playableSongs([m]).length, 1);
+test("Beat It starts at 0:45, Party Rock Anthem at 1:54, Macarena is out", () => {
+  const b = SONGS.find((s) => s.id === "beat-it"), pr = SONGS.find((s) => s.id === "party-rock-anthem");
+  assert.equal(b.start, 45); assert.equal(b.downbeat, 45);
+  assert.equal(pr.start, 114); assert.equal(pr.downbeat, 114);
+  assert.ok(!SONGS.some((s) => s.id === "macarena"));
 });

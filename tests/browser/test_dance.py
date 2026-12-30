@@ -19,7 +19,7 @@ def test_random_no_repeat(page):
         seen.append(s["track"]); last = s["track"]
         page.evaluate("window.__shao.request('dance')")
         wait_for(page, lambda s: s["action"] is None, 3)
-    assert len(set(seen)) >= 6, seen
+    assert len(set(seen)) >= 4, seen          # (6 songs in the playlist now)
 
 START = """(async () => { const m = await import('/songs.js'); const s = m.SONGS.find(x => x.id === '%s'); return { start: s.start || 0 }; })()"""
 

@@ -26,13 +26,12 @@ const song = (o) => {
 };
 
 export const SONGS = [
-  song({ id: "macarena", title: "Macarena", artist: "Los del Río (Bayside Boys Remix)", videoId: "zWaymcVmJ-A", bpm: 103, seconds: 231 }),
   song({ id: "do-you-remember", title: "Do You Remember", artist: "Jay Sean ft. Sean Paul & Lil Jon", videoId: "", bpm: 126, seconds: 210 }),
   song({ id: "i-gotta-feeling", title: "I Gotta Feeling", artist: "The Black Eyed Peas", videoId: "uSD4vsh1zDA", bpm: 128, seconds: 289 }),
   song({ id: "boogie-wonderland", title: "Boogie Wonderland", artist: "Earth, Wind & Fire with The Emotions", videoId: "god7hAPv8f0", bpm: 132, seconds: 289 }),
-  song({ id: "beat-it", title: "Beat It", artist: "Michael Jackson", videoId: "oRdxUFDoQe0", bpm: 139, seconds: 258 }),
+  song({ id: "beat-it", title: "Beat It", artist: "Michael Jackson", videoId: "oRdxUFDoQe0", bpm: 139, seconds: 258, start: 45, downbeat: 45 }),   // (Ralph: start at 0:45)
   song({ id: "sweet-dreams", title: "Sweet Dreams (Are Made of This)", artist: "Eurythmics", videoId: "qeMFqkcPYcg", bpm: 126, seconds: 215 }),
-  song({ id: "party-rock-anthem", title: "Party Rock Anthem", artist: "LMFAO ft. Lauren Bennett & GoonRock", videoId: "KQ6zr6kCPj8", bpm: 130, seconds: 263 }),
+  song({ id: "party-rock-anthem", title: "Party Rock Anthem", artist: "LMFAO ft. Lauren Bennett & GoonRock", videoId: "KQ6zr6kCPj8", bpm: 130, seconds: 263, start: 114, downbeat: 114 }),   // (Ralph: start at 1:54)
   song({ id: "uptown-funk", title: "Uptown Funk", artist: "Mark Ronson ft. Bruno Mars", videoId: "OPf0YbXqDm0", bpm: 115, seconds: 270 }),
 ];
 

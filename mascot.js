@@ -281,6 +281,42 @@ async function build(THREE) {
   /* ---------- reactions ---------- */
   // a poke on the head is a bonk: the head snaps back and wobbles, a few gears pop out, shocked then dizzy
   const gearsGroup = new THREE.Group(); scene.add(gearsGroup);
+  /* ---------- the turntable: while it dances or twerks, the robot stands on a round platform that slowly turns ----------
+     A dark metal disc with a glowing red rim and a few spokes (so you can see it turn), under the feet on the floor.
+     It grows in when the move starts, turns one full circle every 12 s, then brings the robot back to face the front
+     and shrinks away. The robot's own moves (and anyone dragging it round) turn it on top of the platform. */
+  const platform = new THREE.Group(); platform.visible = false; scene.add(platform);
+  {
+    const R = 0.62, H = 0.05;
+    const disc = new THREE.Mesh(new THREE.CylinderGeometry(R, R * 1.03, H, 64), new THREE.MeshStandardMaterial({ color: 0x1b0d12, metalness: 0.7, roughness: 0.32 }));
+    disc.position.y = -H / 2 - 0.003;
+    const glow = new THREE.MeshStandardMaterial({ color: 0xd42a4a, emissive: 0xd42a4a, emissiveIntensity: 1.4, metalness: 0.2, roughness: 0.5 });
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(R * 0.985, 0.012, 8, 96), glow);
+    rim.rotation.x = Math.PI / 2; rim.position.y = -0.002;
+    platform.add(disc, rim);
+    for (let i = 0; i < 6; i++) {                       // spokes, so the turning reads
+      const sp = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.004, R * 0.34), glow);
+      const a = (i / 6) * TAU; sp.position.set(Math.sin(a) * R * 0.76, -0.002, Math.cos(a) * R * 0.76); sp.rotation.y = a;
+      platform.add(sp);
+    }
+  }
+  let ttA = 0, ttV = 0, platW = 0, ttT = 0;                        // the platform's angle, speed, and how far it's grown in
+  const TT_SPEED = TAU / 12;
+  function turntable(dt) {
+    const on = !!(dance && !dance.stopping) || !!(action && action.name === "twerk" && action.endAt === null);
+    if (on) { ttV += (TT_SPEED - ttV) * Math.min(1, dt * 1.5); ttA += ttV * dt; }
+    else {                                                // ease back to facing the front, the short way round
+      ttV = 0;
+      const goal = TAU * Math.round(ttA / TAU);
+      ttA += (goal - ttA) * Math.min(1, dt * 2.2);
+      if (Math.abs(goal - ttA) < 1e-3) ttA = 0;
+    }
+    platW += ((on ? 1 : 0) - platW) * Math.min(1, dt * (on ? 3 : 2.2));
+    if (!on && platW < 0.01) platW = 0;
+    platform.visible = platW > 0.005;
+    platform.scale.setScalar(Math.max(0.001, platW));
+    platform.rotation.y = yaw + ttA;
+  }
   const gears = createGears(THREE, gearsGroup), gearTmp = new THREE.Vector3();
   function popGears() {
     const k = robot.getWorldScale(gearTmp).x || 1;
@@ -1072,14 +1108,14 @@ async function build(THREE) {
       hold: (o) => { heldPose = o ? P(o) : null; if (o) { actionW = lastW = 1; if (!action) action = { name: "flex", t0: now(), endAt: null, held: true }; } else if (action && action.held) action = null; },
       state: () => {
         const bad = Object.values(applied).some((v) => !Number.isFinite(v)) || !Number.isFinite(rig.rotation.y) || !Number.isFinite(rig.position.y);
-        const facing = ((rig.rotation.y % TAU) + TAU) % TAU;
+        const facing = (((rig.rotation.y - ttA) % TAU) + TAU) % TAU;   // the body's own turn, on the platform
         return { action: dance && !dance.stopping ? "dance" : action && action.endAt === null ? action.name : null,
           expr, tint: cur.tAmt,
           routine: dance && !dance.stopping ? (dance.kind === "song" ? dance.sd.moveAt(dance.beat) : dance.choreo.routineAt(dance.beat)) : null,
           track: dance && !dance.stopping ? dance.track : null, beat: dance ? dance.beat : null,
           music: !!(songPlayer && songPlayer.state === "playing"),
           songState: songPlayer ? songPlayer.state : "none",
-          twerkBeat: lastTwerkBeat, gears: gears.active(), bonk: +bonk.toFixed(3), lift: lastLift, facing, handKnee: [+handKnee.armL.toFixed(3), +handKnee.armR.toFixed(3)], pose: { ...applied }, bad, gesture: gesture ? gesture.name : null };
+          twerkBeat: lastTwerkBeat, gears: gears.active(), bonk: +bonk.toFixed(3), turntable: ttA, platform: platW, lift: lastLift, facing, handKnee: [+handKnee.armL.toFixed(3), +handKnee.armR.toFixed(3)], pose: { ...applied }, bad, gesture: gesture ? gesture.name : null };
       },
     };
   }
@@ -1258,7 +1294,8 @@ async function build(THREE) {
       yaw += yawV * dt; yawV *= Math.pow(0.02, dt);
       if (T - lastTouch > 4 && Math.abs(yawV) < 0.2) { const front = Math.round(yaw / (Math.PI * 2)) * Math.PI * 2; yaw += (front - yaw) * Math.min(1, dt * 1.5); }
     }
-    rig.rotation.y = yaw + (w < 1 ? D.spin - TAU * Math.round(D.spin / TAU) : D.spin) * w;   // fading in or out: the short way round
+    { const tN = now(); turntable(ttT ? Math.min(0.25, tN - ttT) : 0); ttT = tN; }   // (on real time, like the gears)
+    rig.rotation.y = yaw + ttA + (w < 1 ? D.spin - TAU * Math.round(D.spin / TAU) : D.spin) * w;   // (the move's own turn: fading in or out, the short way round)
     rig.rotation.z = D.roll * w;
     rig.position.y = D.bounce * w - sink + D.lift * w;
     rig.position.x = (D.shift + D.px) * w;

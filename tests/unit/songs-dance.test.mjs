@@ -78,13 +78,6 @@ test("Beat It: kick with a point", () => {
   assert.ok(anyCell("beat-it", (p) => (p.lLx < -0.6 || p.lRx < -0.6) && (p.pL > 0.5 || p.pR > 0.5)));
 });
 
-test("Party Rock Anthem: the chorus is a shuffle, knees switching every half beat", () => {
-  const s = byId["party-rock-anthem"], d = new SongDance(s);
-  for (const [a, e] of parts(s).filter((p) => p[2] === "chorus")) for (let b = a + 0.25; b + 0.5 < e; b += 0.5) {
-    const p = d.pose(b), q = d.pose(b + 0.5);
-    assert.ok(Math.sign(p.kL - p.kR) !== Math.sign(q.kL - q.kR) && Math.abs(p.kL - p.kR) > 0.05, `chorus beat ${b}`);
-  }
-});
 
 test("Sweet Dreams: robotic hits that snap and hold", () => {
   const s = byId["sweet-dreams"], d = new SongDance(s);
@@ -116,18 +109,6 @@ test("I Gotta Feeling: hands up and bouncing in the chorus", () => {
   assert.ok(range(a, e - 1, 1).some((b) => { const p = d.pose(b); return p.aLz > 2.2 && p.aRz < -2.2 && p.bounce > 0.005; }));
 });
 
-test("Macarena: the arm sequence on every beat, a quarter turn each round, back to the front after the chorus", () => {
-  const s = byId["macarena"], d = new SongDance(s), c = chorusOf(s);
-  assert.equal(d.moveAt(c.start + 1), "macArms"); assert.equal(d.moveAt(c.start + 9), "macHips");
-  // a new hand position (or a palm turning up) on each of the 8 arm beats (held on the beat, so sample just before the next)
-  const spots = [];
-  for (let k = 0; k < 8; k++) { const p = d.pose(c.start + k + 0.6); spots.push([p.hRx * p.hR, p.hRy * p.hR, p.hLx * p.hL, p.hLy * p.hL, p.wRx, p.wLx].map((v) => v.toFixed(2)).join()); }
-  assert.ok(new Set(spots).size >= 7, `only ${new Set(spots).size} distinct arm positions`);
-  const sp = (b) => d.pose(b).spin;
-  assert.ok(Math.abs(sp(c.start + 16.4) - sp(c.start + 0.4) - Math.PI / 2) < 0.02, "a quarter turn per round");
-  const turned = (sp(c.end - 0.3) - sp(c.start + 0.4)) / (2 * Math.PI);
-  assert.ok(Math.abs(turned - Math.round(turned)) < 0.01, `ends facing the front (${turned} turns)`);
-});
 
 test("a video that runs longer than planned: the dance keeps going smoothly, repeating its last 16 beats", () => {
   for (const s of SONGS) {
@@ -136,5 +117,13 @@ test("a video that runs longer than planned: the dance keeps going smoothly, rep
     for (let b = e - 4 + 0.02; b < e + 48; b += 0.02) { const p = d.pose(b); worst = Math.max(worst, poseDelta(p, prev)); prev = p; }
     assert.ok(worst < max, `${s.id}: jump ${worst.toFixed(2)} past the end`);
     assert.equal(d.moveAt(e + 3), d.moveAt(e - 13), `${s.id}: same move one cycle later`);
+  }
+});
+
+test("Party Rock Anthem: the chorus is a shuffle, knees switching every half beat", () => {
+  const s = byId["party-rock-anthem"], d = new SongDance(s);
+  for (const [a, e] of parts(s).filter((p) => p[2] === "chorus")) for (let b = a + 0.25; b + 0.5 < e; b += 0.5) {
+    const p = d.pose(b), q = d.pose(b + 0.5);
+    assert.ok(Math.sign(p.kL - p.kR) !== Math.sign(q.kL - q.kR) && Math.abs(p.kL - p.kR) > 0.05, `chorus beat ${b}`);
   }
 });

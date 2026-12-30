@@ -221,71 +221,9 @@ const REMEMBER = {
     chorus: ["rememberPoint", "retroStep", "rememberPoint", "bringBack"], bridge: ["armSwing", "bringBack"], outro: ["retroStep", "bodyRock"] },
 };
 
-/* ===================== Macarena — Los del Río (Bayside Boys Remix) =====================
-   the Macarena itself in the chorus, one hand per beat: right arm out, left arm out, palms up, hands to the
-   opposite shoulders, behind the head, to the opposite front hips, to the back pockets, three hip circles,
-   then a hop and a quarter turn to face the next wall ("Hey, Macarena!"). Rumba steps and claps elsewhere. */
-const H = (x, y, z, p = 0) => ({ x, y, z, p });              // a hand position (body space, metres)
-const handsAt = (R, L) => ({ ...(R ? { hR: 1, hRx: R.x, hRy: R.y, hRz: R.z, hRp: R.p } : { hR: 0 }),
-  ...(L ? { hL: 1, hLx: L.x, hLy: L.y, hLz: L.z, hLp: L.p } : { hL: 0 }) });
-const MAC = {   // where each hand is after each of the 8 arm beats, then the 4 hip beats (null = hanging loose)
-  outR: H(-0.25, 1.1, 0.68), outL: H(0.25, 1.1, 0.68),
-  shR: H(0.06, 1.18, 0.48, 1), shL: H(-0.06, 1.22, 0.54, 1),   // across to the opposite shoulder (forearms crossed in front of the chest, elbows out)
-  headR: H(-0.36, 1.74, -0.17, 1), headL: H(0.37, 1.76, -0.19, 1),
-  hipR: H(0.18, 0.82, 0.28), hipL: H(-0.18, 0.86, 0.32),
-  backR: H(-0.3, 0.74, -0.2, 0.5), backL: H(0.3, 0.74, -0.2, 0.5),
-};
-const ARM_STEPS = [[MAC.outR, null, 0, 0], [MAC.outR, MAC.outL, 0, 0], [MAC.outR, MAC.outL, 1, 0], [MAC.outR, MAC.outL, 1, 1],
-  [MAC.shR, MAC.outL, 0, 1], [MAC.shR, MAC.shL, 0, 0], [MAC.headR, MAC.shL, 0, 0], [MAC.headR, MAC.headL, 0, 0]];
-const HIP_STEPS = [[MAC.hipR, MAC.headL], [MAC.hipR, MAC.hipL], [MAC.backR, MAC.hipL], [MAC.backR, MAC.backL]];
-// one beat of the sequence: the new hand moves in the first 40% of the beat, then holds
-const macStep = (steps, b, from, make) => {
-  const i = Math.min(Math.floor(b), steps.length - 1), prev = i === 0 ? from : make(steps[i - 1]), next = make(steps[i]);
-  const f = b >= steps.length ? 1 : go(frac(b) / 0.4), p = mix(prev, next, f), arc = 0.3 * Math.sin(Math.PI * f);
-  // a hand on its way somewhere new travels on an arc out in front of the body and to its side, never through it
-  for (const s of ["L", "R"]) if (p["h" + s] > 0 && Math.hypot(next["h" + s + "x"] - prev["h" + s + "x"], next["h" + s + "y"] - prev["h" + s + "y"], next["h" + s + "z"] - prev["h" + s + "z"]) > 0.05) {
-    p["h" + s + "z"] += arc; p["h" + s + "x"] += (s === "L" ? 1 : -1) * 0.5 * arc;     // forward and out to its own side
-  }
-  return p;
-};
-const macBounce = (b) => { const s = sn(Math.PI * b); return { dip: 0.08 * pulse(b), shift: 0.02 * s, roll: -0.015 * s, kL: 0.12 * up(-s), kR: 0.12 * up(s) }; };
-const LOOSE = P({ gL: 0.4, gR: 0.4 });
-const MACARENA = {
-  cells: {
-    macArms: cell(8, (b) => {
-      const make = ([R, L, palmR, palmL]) => P({ ...handsAt(R, L), gR: 0.1, gL: 0.1, sR: 0.5, sL: 0.5, wRx: 0.9 * palmR - 0.2, wLx: 0.9 * palmL - 0.2 });
-      return P({ ...macStep(ARM_STEPS, b, LOOSE, make), ...macBounce(b), hx: 0.05 });
-    }),
-    macHips: cell(8, (b) => {
-      const make = ([R, L]) => P({ ...handsAt(R, L), gR: 0.3, gL: 0.3 });
-      const arms = b < 4 ? macStep(HIP_STEPS, b, make([MAC.headR, MAC.headL]), make) : make(HIP_STEPS[3]);
-      const circ = clamp(b - 4, 0, 3), wig = b >= 4 && b < 7 ? 1 : 0;     // three hip circles on beats 5-7
-      const hop = b >= 7 ? sn(Math.PI * clamp((b - 7) / 0.8, 0, 1)) : 0, turn = go((b - 6.6) / 1.0);
-      const p = P({ ...arms, ...(wig ? { shift: 0.045 * sn(TAU * circ), roll: -0.04 * sn(TAU * circ), cZ: 0.06 * sn(TAU * circ), hz: 0.05 * cs(TAU * circ), dip: 0.12 }
-        : macBounce(b)), bounce: 0.06 * hop, hx: -0.1 * hop });
-      p.spin = (Math.PI / 2) * turn;                                     // a quarter turn to face the next wall
-      return p;
-    }),
-    hipSway: cell(4, (b) => { const s = sn(Math.PI * b);
-      return P({ ...handsAt(MAC.backR, MAC.backL), ...stepOut(s, 0.12), shift: 0.05 * s, roll: -0.04 * s, cZ: 0.05 * s, hy: 0.15 * s, dip: 0.1 * pulse(b), gL: 0.3, gR: 0.3 }); }),
-    clapStep: cell(4, (b) => { const s = sn(Math.PI * b);   // step-touch, clapping on 2 and 4
-      const clap = onBeat(b + 1, 0.16) * ((Math.round(b) % 2 + 2) % 2), gap = 0.22 * (1 - clap);
-      return P({ ...handsAt(H(-0.06 - gap, 1.15, 0.42), H(0.06 + gap, 1.15, 0.42)), ...stepOut(s, 0.14), gL: 0.05, gR: 0.05, sL: 0.6, sR: 0.6,
-        dip: 0.1 * pulse(b), hx: 0.06 * clap, cY: 0.1 * s }); }),
-    salsaStep: cell(4, (b) => { const s = sn(Math.PI * b / 2), n = pulse(b);   // the rumba box: forward on 1, back on 3
-      return P({ ...handsAt(H(-0.3, 0.98 + 0.04 * s, 0.32), H(0.3, 0.98 - 0.04 * s, 0.32)), lLx: -0.3 * up(s), lRx: 0.25 * up(-s), kL: 0.2 * up(s), kR: 0.2 * up(-s),
-        shift: 0.04 * s, roll: -0.03 * s, cY: 0.12 * s, hy: 0.1 * s, dip: 0.08 * n, gL: 0.5, gR: 0.5 }); }),
-  },
-  // "¡Ay!": hands on the back pockets, hip popped out, chin up
-  signature: P({ ...handsAt(MAC.backR, MAC.backL), shift: 0.05, roll: -0.04, cZ: 0.08, hx: -0.15, hy: 0.25, kR: 0.2, gL: 0.3, gR: 0.3 }),
-  plan: { intro: ["hipSway", "clapStep"], verse: ["salsaStep", "hipSway", "clapStep"], pre: ["clapStep", "hipSway"],
-    chorus: ["macArms", "macHips"], bridge: ["salsaStep", "clapStep"], outro: ["macArms", "macHips"] },
-};
-
 export const SONG_MOVES = {
   "beat-it": BEAT_IT, "uptown-funk": UPTOWN, "party-rock-anthem": PARTY_ROCK, "sweet-dreams": SWEET,
   "i-gotta-feeling": FEELING, "boogie-wonderland": BOOGIE, "do-you-remember": REMEMBER,
-  macarena: MACARENA,
 };
 export const SONG_PLANS = Object.fromEntries(Object.entries(SONG_MOVES).map(([id, m]) => [id, m.plan]));
 
@@ -306,7 +244,7 @@ export class SongDance {
       for (let b = p.start, i = 0; b < p.end; i++) {
         const name = list[i % list.length], c = M.cells[name], len = Math.min(c.len, Math.max(4, p.end - b));
         this.timeline.push({ name, start: b, len, spinOff });
-        spinOff += c.fn(len, 1).spin;                       // turns carry on (a Macarena round ends a quarter turn round)
+        spinOff += c.fn(len, 1).spin;                       // turns carry on into the next move
         b += len;
       }
     }

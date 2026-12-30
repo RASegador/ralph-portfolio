@@ -202,3 +202,7 @@ Use properly licensed recordings or authorized audio sources.
 - **No silent failures:** YouTube's player is set up when the robot section comes on screen, so a press starts the song
   inside the click. If a song can't load, the card says so (and the robot keeps dancing on the song's tempo); if the
   browser blocks autoplay, the card asks for a tap on the video.
+- (Dec 31) Macarena removed from the playlist (Ralph). Baby Got Back starts at 0:29, Beat It at 0:45, Party Rock Anthem at 1:54.
+- (Dec 31) Turntable: during Dance and Twerk the robot stands on a round platform (dark disc, glowing red rim and spokes)
+  that grows in and turns one full circle every 12 s; when the move ends it brings the robot back to face the front and
+  shrinks away. Flex and Levitate stay still.
