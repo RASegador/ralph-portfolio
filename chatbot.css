@@ -83,7 +83,7 @@
    No box around it: the canvas is larger than its area and spills over it,
    so arms, dances and spins are never cut off. */
 .robot-zone {
-  position: relative; max-width: 1360px; margin: clamp(-30px, -2vh, -8px) auto 0; padding: 0 var(--pad, 24px) clamp(40px, 8vh, 100px);
+  position: relative; max-width: 1360px; margin: 0 auto; padding: clamp(60px, 10vh, 120px) var(--pad, 24px) clamp(40px, 8vh, 100px);
   display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); align-items: center; gap: clamp(24px, 4vw, 64px);
   overflow-x: clip; overflow-y: visible;
 }
@@ -93,7 +93,10 @@
 .rz-intro { position: relative; z-index: 2; max-width: 560px; }
 .rz-title { margin: 0 0 18px; font-size: clamp(38px, 4.6vw, 68px); font-weight: 800; line-height: .95; letter-spacing: -0.045em; }
 .rz-title em { font-style: normal; color: var(--accent-soft); }
-.rz-lead { margin: 0 0 26px; font-size: clamp(16px, 1.25vw, 18px); line-height: 1.6; color: #cfcfd4; max-width: 46ch; }
+.rz-sub { margin: -6px 0 18px; font-family: var(--mono); font-size: 12px; letter-spacing: .16em; text-transform: uppercase; color: var(--accent-soft); }
+.rz-why { margin: 0 0 26px; padding-top: 16px; border-top: 1px solid rgba(255,255,255,.08); font-size: 14px; color: var(--muted); }
+.rz-why b { color: var(--fg); font-weight: 700; margin-right: 4px; }
+.rz-lead { margin: 0 0 20px; font-size: clamp(16px, 1.25vw, 18px); line-height: 1.6; color: #cfcfd4; max-width: 46ch; }
 .rz-h { display: block; margin-bottom: 12px; font-family: var(--mono); font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
 .rz-topics { list-style: none; margin: 0 0 28px; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
 .rz-topics button {

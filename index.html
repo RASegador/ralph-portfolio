@@ -108,6 +108,37 @@
     <span class="wipe-line" id="wipeLine" aria-hidden="true"></span>
   </div>
 
+  <!-- ============ 3D ROBOT ASSISTANT ============ -->
+  <section class="robot-zone" id="robot" aria-labelledby="robotTitle">
+    <!-- what the assistant is, and how to talk to it -->
+    <div class="rz-intro">
+      <h2 class="rz-title" id="robotTitle">Meet <em>Xiao Xiao</em></h2>
+      <p class="rz-sub">Ralph's AI assistant</p>
+      <p class="rz-lead">This robot is the portfolio's interactive AI assistant. Ask it anything about Ralph Anthony and his work, or just have a casual chat with it. It answers in the chat and reads its replies out loud.</p>
+      <p class="rz-why"><b>Why Xiao Xiao?</b> It's Ralph's nickname.</p>
+
+      <ol class="rz-steps">
+        <li><b>Open the chat</b> with the button below, or the robot icon on the right edge of the screen.</li>
+        <li><b>Ask a question</b> in your own words, about Ralph Anthony or anything else.</li>
+        <li><b>Listen to the answer.</b> Xiao Xiao speaks the reply and its face reacts as it talks. You can mute the voice in the chat.</li>
+      </ol>
+
+      <div class="rz-actions">
+        <button type="button" class="btn-accent rz-chat"><span>Chat with Xiao Xiao</span></button>
+        <button type="button" class="rz-music" aria-pressed="true"><span class="rz-eq" aria-hidden="true"><i></i><i></i><i></i></span><span class="rz-music-t">Dance music on</span></button>
+      </div>
+    </div>
+
+    <!-- the 3D robot (mascot.js). It talks through the main chat. -->
+    <div class="about-bot" id="aboutBot">
+      <div class="ab-stage" tabindex="0" aria-label="Xiao Xiao, Ralph Anthony's 3D robot assistant. Press Enter to hear a joke.">
+        <img class="ab-fallback" src="img/ras-bot.webp" alt="Xiao Xiao, Ralph Anthony's robot assistant" width="256" height="256">
+        <span class="ab-floor"></span>
+      </div>
+      <button type="button" class="ab-dance" hidden><span>Make Me Dance!</span><i aria-hidden="true">♪</i></button>
+    </div>
+  </section>
+
   <!-- ============ STATEMENT ============ -->
   <section class="block statement" aria-label="What I believe">
     <p class="statement-text" id="statementText"></p>
@@ -119,36 +150,6 @@
   <section class="marquee" aria-hidden="true">
     <div class="mq-row mq-a"><div class="mq-track" id="mqA"></div></div>
     <div class="mq-row mq-b"><div class="mq-track" id="mqB"></div></div>
-  </section>
-
-  <!-- ============ 3D ROBOT ASSISTANT ============ -->
-  <section class="robot-zone" id="robot" aria-labelledby="robotTitle">
-    <!-- what the assistant is, and how to talk to it -->
-    <div class="rz-intro">
-      <span class="mono-label">Interactive AI assistant</span>
-      <h2 class="rz-title" id="robotTitle">Meet Ralph Anthony's <em>AI assistant</em></h2>
-      <p class="rz-lead">This robot is the portfolio's interactive AI assistant. Ask it anything about Ralph Anthony and his work, or just have a casual chat with it. It answers in the chat and reads its replies out loud.</p>
-
-      <ol class="rz-steps">
-        <li><b>Open the chat</b> with the button below, or the robot icon on the right edge of the screen.</li>
-        <li><b>Ask a question</b> in your own words, about Ralph Anthony or anything else.</li>
-        <li><b>Listen to the answer.</b> The robot speaks the reply and its face reacts as it talks. You can mute the voice in the chat.</li>
-      </ol>
-
-      <div class="rz-actions">
-        <button type="button" class="btn-accent rz-chat"><span>Chat with the assistant</span></button>
-        <button type="button" class="rz-music" aria-pressed="true"><span class="rz-eq" aria-hidden="true"><i></i><i></i><i></i></span><span class="rz-music-t">Dance music on</span></button>
-      </div>
-    </div>
-
-    <!-- the 3D robot (mascot.js). It talks through the main chat. -->
-    <div class="about-bot" id="aboutBot">
-      <div class="ab-stage" tabindex="0" aria-label="Ralph Anthony's 3D robot assistant. Press Enter to hear a joke.">
-        <img class="ab-fallback" src="img/ras-bot.webp" alt="Ralph Anthony's robot assistant" width="256" height="256">
-        <span class="ab-floor"></span>
-      </div>
-      <button type="button" class="ab-dance" hidden><span>Make Me Dance!</span><i aria-hidden="true">♪</i></button>
-    </div>
   </section>
 
   <!-- ============ MY SERVICES ============ -->
