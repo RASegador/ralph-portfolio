@@ -256,6 +256,20 @@
     </li>`).join("");
 
   /* ================= FAQ ================= */
+  // side by side with the contact card, the questions share out the leftover height so the last
+  // line meets the bottom of the card (measured from the layout, so entrance animations don't matter)
+  const layoutBottom = (el) => { let y = el.offsetHeight; for (let e = el; e; e = e.offsetParent) y += e.offsetTop; return y; };
+  const fitFaq = () => {
+    const list = $("#faqList"), card = $("#inquiry");
+    if (!list || !card) return;
+    list.style.removeProperty("--faq-pad");
+    if (window.innerWidth <= 1000 || $$(".faq-item[open]", list).length > 1) return;   // stacked, or the visitor has opened more
+    const n = $$(".faq-item", list).length, gap = layoutBottom(card) - layoutBottom(list);
+    if (n && gap > -n * 16 && gap < n * 30) list.style.setProperty("--faq-pad", (22 + gap / (2 * n)).toFixed(2) + "px");
+  };
+  window.addEventListener("load", fitFaq);
+  window.addEventListener("resize", fitFaq);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitFaq);
   $("#faqList").innerHTML = FAQ.map((f, i) => `
     <details class="faq-item reveal"${i === 0 ? " open" : ""}>
       <summary>${f.q}<span class="faq-icon" aria-hidden="true"></span></summary>

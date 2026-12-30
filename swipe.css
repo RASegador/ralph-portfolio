@@ -30,7 +30,8 @@
 }
 .qc .sec-side { text-align: left; }
 .qc-faq .mono-label { display: block; margin-bottom: 16px; }
-.qc-faq .faq-item summary { font-size: clamp(18px, 1.6vw, 23px); padding: 22px 0; }
+/* --faq-pad is set by script.js so the last FAQ line meets the bottom of the contact card */
+.qc-faq .faq-item summary { font-size: clamp(18px, 1.6vw, 23px); padding: var(--faq-pad, 22px) 0; }
 .qc-faq .faq-answer p { padding-right: 40px; font-size: 16px; }
 /* the robot, the "Have a project in mind?" line and the form, stacked in one column */
 .qc-contact { display: flex; flex-direction: column; gap: clamp(28px, 3vw, 40px); }
