@@ -25,7 +25,7 @@ const song = (o) => {
 };
 
 export const SONGS = [
-  song({ id: "macarena", title: "Macarena", artist: "Los del Río (Bayside Boys Remix)", videoId: "", bpm: 103, seconds: 231 }),
+  song({ id: "macarena", title: "Macarena", artist: "Los del Río (Bayside Boys Remix)", videoId: "zWaymcVmJ-A", bpm: 103, seconds: 231 }),
   song({ id: "do-you-remember", title: "Do You Remember", artist: "Jay Sean ft. Sean Paul & Lil Jon", videoId: "", bpm: 126, seconds: 210 }),
   song({ id: "i-gotta-feeling", title: "I Gotta Feeling", artist: "The Black Eyed Peas", videoId: "uSD4vsh1zDA", bpm: 128, seconds: 289 }),
   song({ id: "boogie-wonderland", title: "Boogie Wonderland", artist: "Earth, Wind & Fire with The Emotions", videoId: "god7hAPv8f0", bpm: 132, seconds: 289 }),
@@ -36,7 +36,7 @@ export const SONGS = [
 ];
 
 // Twerk: starts where the song's opening line begins (start), keeps the hips on its beat
-export const TWERK_SONG = song({ id: "baby-got-back", title: "Baby Got Back", artist: "Sir Mix-A-Lot", videoId: "", bpm: 133, seconds: 261,
+export const TWERK_SONG = song({ id: "baby-got-back", title: "Baby Got Back", artist: "Sir Mix-A-Lot", videoId: "X53ZSxkQ3Ho", bpm: 133, seconds: 261,
   plan: [["intro", 4], ["verse", 16], ["chorus", 8], ["verse", 16], ["chorus", 8], ["verse", 16], ["chorus", 8]] });
 
 export const isPlayable = (s) => !!(s && s.recorded && s.videoId);
