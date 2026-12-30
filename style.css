@@ -819,7 +819,8 @@ html.has-cursor input, html.has-cursor textarea, html.has-cursor select { cursor
 .glow:hover::before { opacity: 1; }
 
 /* ---------- section titles rise out of a mask ---------- */
-.js .rise-mask { display: block; overflow: hidden; padding-bottom: .08em; margin-bottom: -.08em; }
+/* the tight letter-spacing pulls the box in past the last letter, so the mask gets room at the sides (cancelled by the margins, so nothing shifts) */
+.js .rise-mask { display: block; overflow: hidden; padding: 0 .12em .08em; margin: 0 -.12em -.08em; }
 .js .rise-inner { display: block; }
 
 /* footer wordmark: crimson glow under the letters */
