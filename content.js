@@ -261,7 +261,6 @@ const FAQ = [
   { q: "Do you help after launch?", a: "Yes. I handle the whole journey: planning, UI/UX design, development, deployment, and support after launch." },
   { q: "Can you make videos and graphics too?", a: "Yes. Besides software, I do video editing, promo videos, graphic and digital design, and AI-powered content." },
   { q: "Where are you based?", a: "Parañaque, in the Philippines. I work remotely, so you can be anywhere." },
-  { q: "What tools do you work with?", a: "Mainly JavaScript, React, Node.js, Laravel and Python, with PostgreSQL, MongoDB and Firebase for data. n8n, Zapier and LangChain for automation, Postman, Playwright and JMeter for testing, and Vercel, Netlify and Render for hosting." },
   { q: "How do we get started?", a: "Send a message through the form below, or email me with what you want to fix or build. I'll reply with a few questions and the next steps." },
 ];
 

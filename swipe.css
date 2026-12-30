@@ -24,19 +24,17 @@
 .sec-title .tl { display: inline-block; }
 
 /* ============ QUESTIONS & CONTACT: one section ============ */
-.qc-grid {
-  display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
-  gap: clamp(40px, 6vw, 96px); align-items: start;
-}
+/* the FAQ in two columns of five, then the robot + "Have a project in mind?" beside the contact form */
 .qc .sec-side { text-align: left; }
 .qc-faq .mono-label { display: block; margin-bottom: 16px; }
-/* --faq-pad is set by script.js so the last FAQ line meets the bottom of the contact card */
-.qc-faq .faq-item summary { font-size: clamp(18px, 1.6vw, 23px); padding: var(--faq-pad, 22px) 0; }
+.qc .faq-list { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 clamp(32px, 5vw, 80px); align-items: start; border-top: 0; }
+.qc .faq-col { border-top: 1px solid #2a2a30; }
+.qc-faq .faq-item summary { font-size: clamp(18px, 1.6vw, 23px); padding: 22px 0; }
 .qc-faq .faq-answer p { padding-right: 40px; font-size: 16px; }
-/* the robot, the "Have a project in mind?" line and the form, stacked in one column */
-.qc-contact { display: flex; flex-direction: column; gap: clamp(28px, 3vw, 40px); }
-.qc .contact-title { font-size: clamp(40px, 4.6vw, 70px); }
-@media (max-width: 1000px) {
-  .qc-grid { grid-template-columns: 1fr; }
+.qc-contact { margin-top: clamp(90px, 13vh, 150px); align-items: center; }
+@media (max-width: 860px) {
+  .qc .faq-list { grid-template-columns: 1fr; }
+  .qc .faq-col + .faq-col { border-top: 0; }
   .qc-faq .faq-answer p { padding-right: 0; }
+  .qc-contact { margin-top: 80px; }
 }

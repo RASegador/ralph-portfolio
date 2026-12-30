@@ -4,7 +4,9 @@
 
    - it stands in its own box, arms crossed over its chest (confident, a little intimidating)
    - its head and eyes follow the mouse, gently (the body barely turns)
-   - now and then it uncrosses one arm to wave, then folds it back; it breathes and sways a little
+   - when it comes into view it waves with both hands, then now and then does one of its other moves
+     (two thumbs up, pointing over at the contact form, flexing, clapping, typing), folding its arms
+     again in between; it breathes and sways a little
    - when the Contact section scrolls into view it says "Do you have a project in mind? Don't be shy!"
      (voice only, no caption), moving its mouth, head and body as it talks; once per visit to the
      section: it says it again only after you've scrolled away and come back
@@ -70,7 +72,7 @@ async function build(THREE, host) {
   const arm = {};
   for (const side of ["L", "R"]) {
     const elbow = pivotFor(N("Forearm_" + side)), shoulder = pivotFor(N("UpperArm_" + side)), cap = pivotFor(N("Shoulder_" + side));
-    arm[side] = { shoulder, elbow, cap, hand: RIG.hands[side], g: { g: 0.6, p: 0, s: 0.1 } };
+    arm[side] = { shoulder, elbow, cap, hand: RIG.hands[side], g: { g: 0.6, p: 0, s: 0.1 }, wig: [0, 0, 0, 0, 0] };
   }
   const eyeL = N("Eye_L"), eyeR = N("Eye_R"), smile = N("Smile");
   const eyeBase = eyeL ? eyeL.scale.clone() : new THREE.Vector3(1, 1, 1), smileBase = smile ? smile.scale.clone() : new THREE.Vector3(1, 1, 1);
@@ -89,9 +91,6 @@ async function build(THREE, host) {
   const mixer = new THREE.AnimationMixer(robot);
   const idleClip = gltf.animations.find((a) => a.name === "Idle");
   if (idleClip) mixer.clipAction(idleClip).play();
-  let waveAt = -9, waving = false, waveW = 0;
-  const WAVE_LEN = 3.0;
-  const doWave = () => { if (waving) return; waving = true; waveAt = now(); setFace("happy", WAVE_LEN); };
 
   /* the arm poses. Arm values: x swings forward (-), y twists the arm, z raises it sideways (left +, right -),
      e bends the elbow (-), wx/wz the wrist; g grip (0 open … 1 fist), sp finger spread */
@@ -99,9 +98,49 @@ async function build(THREE, host) {
     L: { x: -0.5, y: -1.0, z: 0.16, e: -2.05, wx: 0.1, wz: 0.15, g: 0.55, sp: 0.05 },   // left forearm on top
     R: { x: -0.32, y: 1.0, z: -0.16, e: -1.95, wx: 0.1, wz: -0.15, g: 0.55, sp: 0.05 },
   };
-  // waving: upper arm out to the side, forearm up (the twist turns the elbow's bend upward), hand open, waving at the elbow and wrist
-  const wavePose = (t) => ({ x: -0.3, y: 1.45, z: 0.42, e: -2.05 + 0.25 * Math.sin(t * 9), wx: 0, wz: 0.3 * Math.sin(t * 9 + 1.2), g: 0.03, sp: 0.75 });
+  // every pose has the same fields (th: thumb out of a fist, pt: index pointing, wg: fingers drumming)
+  const DEF = { x: 0, y: 0, z: 0, e: 0, wx: 0, wz: 0, g: 0.5, sp: 0.1, th: 0, pt: 0, wg: 0 };
+  const full = (P) => ({ ...DEF, ...P });
+  const mirror = (P) => ({ ...P, y: -P.y, z: -P.z, wz: -P.wz });       // a left-arm pose for the right arm
+  CROSSED.L = full(CROSSED.L); CROSSED.R = full(CROSSED.R);
   const lerpPose = (a, b, f) => { const o = {}; for (const k in a) o[k] = a[k] + (b[k] - a[k]) * f; return o; };
+  // waving: upper arm out to the side, forearm up (the twist turns the elbow's bend upward), hand open, waving at the elbow and wrist
+  const wavePose = (t) => full({ x: -0.3, y: 1.45, z: 0.42, e: -2.05 + 0.25 * Math.sin(t * 9), wz: 0.3 * Math.sin(t * 9 + 1.2), g: 0.03, sp: 0.75 });
+
+  /* its moves: f(t) gives both arms (left pose, right pose) and, if it likes, a head turn (hp, hy, hr) */
+  const MOVES = {
+    // both hands up, waving (a touch out of step, like a real person)
+    wave: { len: 3.4, face: "happy", f: (t) => ({ L: wavePose(t), R: mirror(wavePose(t + 0.35)) }) },
+    // two thumbs up, with a little pump and a nod
+    thumbs: { len: 2.8, face: "happy", f: (t) => {
+      const b = Math.max(0, Math.sin(t * 7)) * 0.1;
+      const P = full({ x: -0.6 - b, y: 0.5, z: 0.3, e: -1.9 - b, wx: 0, wz: 0.45, g: 1, sp: 0, th: 1 });
+      return { L: P, R: mirror(P), hp: Math.sin(t * 7) * 0.05 };
+    } },
+    // points across to the contact form ("over there!") and looks that way, the other arm stays folded
+    point: { len: 2.8, face: "happy", f: (t) => {
+      const jab = Math.max(0, Math.sin(t * 5.5)) * 0.1;
+      return { L: full({ x: -1.0 - jab, y: 0, z: 0.42, e: -0.3, g: 1, sp: 0, pt: 1 }), R: CROSSED.R, hy: 0.3, hr: -0.05 };
+    } },
+    // makes a muscle with both arms
+    flex: { len: 2.8, face: "happy", f: (t) => {
+      const pump = Math.sin(t * 6) * 0.12;
+      const P = full({ x: -0.1, y: 1.45, z: 0.62, e: -2.15 + pump, wx: 0.2, wz: -0.2, g: 1, sp: 0 });
+      return { L: P, R: mirror(P), hp: -0.06 };
+    } },
+    // claps in front of its chest
+    clap: { len: 2.6, face: "happy", f: (t) => {
+      const c = 0.5 + 0.5 * Math.sin(t * 13);                         // 0 hands apart … 1 together
+      const P = full({ x: -0.62, y: -0.42 - c * 0.22, z: 0.05, e: -1.5, wx: 0, wz: 0.35, g: 0.05, sp: 0.15 });
+      return { L: P, R: mirror(P) };
+    } },
+    // types on an invisible keyboard, very busy
+    type: { len: 3.0, face: null, f: (t) => {
+      const P = full({ x: -0.42, y: -0.18, z: 0.08, e: -1.35, wx: -0.35, wz: 0.1, g: 0.25, sp: 0.2, wg: 1 });
+      return { L: P, R: mirror(P), hp: 0.18, hy: Math.sin(t * 1.4) * 0.12 };
+    } },
+  };
+  const OTHERS = Object.keys(MOVES).filter((k) => k !== "wave");
   const eu = new THREE.Euler(), qa = new THREE.Quaternion(), qb = new THREE.Quaternion();
   function setArm(side, P) {
     const A = arm[side];
@@ -109,7 +148,14 @@ async function build(THREE, host) {
     A.shoulder.quaternion.setFromEuler(eu.set(P.x, P.y, P.z, "XZY"));      // twist, then raise, then swing
     A.elbow.rotation.set(Math.max(-2.4, Math.min(0.05, P.e)), 0, 0);
     if (A.cap) { const q = A.shoulder.quaternion; A.cap.quaternion.identity().slerp(qa.copy(q).multiply(qb.set(0, q.y, 0, q.w).normalize().invert()), 0.42); }
-    if (A.hand) { A.hand.wrist.rotation.set(P.wx, 0, P.wz); A.g.g += (P.g - A.g.g) * 0.2; A.g.s += (P.sp - A.g.s) * 0.2; shapeHand(THREE, A.hand, A.g.g, 0, A.g.s); }
+    if (A.hand) {
+      A.hand.wrist.rotation.set(P.wx, 0, P.wz);
+      A.g.g += (P.g - A.g.g) * 0.2; A.g.s += (P.sp - A.g.s) * 0.2; A.g.p += (P.pt - A.g.p) * 0.2;
+      // the thumb sticks out of the fist for a thumbs up; the fingers drum when it types
+      const T = performance.now() / 1000;
+      for (let i = 0; i < 5; i++) A.wig[i] = i === 0 ? -P.th * A.g.g * 0.85 : P.wg * 0.35 * Math.sin(T * 16 + i * 1.7 + (side === "R" ? 0.8 : 0));
+      shapeHand(THREE, A.hand, A.g.g, A.g.p, A.g.s, A.wig);
+    }
   }
 
   // framing: from the waist up (the lower half is below the frame, fading out)
@@ -150,8 +196,23 @@ async function build(THREE, host) {
     angry: { eX: 1, eY: 0.8, tilt: 0.55, mx: 0.85, my: -0.9, tint: 1 },
   };
   const cur = { ...F.neutral };
-  let angryAt = -9, nextWave = now() + 2.5 + Math.random() * 3, blinkAt = now() + 2, yaw = 0, pitch = 0, roll = 0, eyeX = 0, eyeY = 0;
+  let angryAt = -9, nextMove = now() + 2.5 + Math.random() * 2, blinkAt = now() + 2, yaw = 0, pitch = 0, roll = 0, eyeX = 0, eyeY = 0;
   let lastLine = "";
+  // the routine: a two-hand wave first, then the other moves in a shuffled order, then a wave again …
+  let move = null, moveName = "", moveAt = -9, moveW = 0, queue = ["wave"];
+  const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const startMove = (name) => {
+    move = MOVES[name]; moveName = name; moveAt = now();
+    if (move.face) setFace(move.face, move.len);
+  };
+  const nextName = () => {
+    if (!queue.length) {
+      queue = shuffle(OTHERS.slice());
+      if (queue[0] === moveName) queue.push(queue.shift());          // never the same move twice in a row
+      queue.push("wave");
+    }
+    return queue.shift();
+  };
 
   // poke: click/tap on the robot itself
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
@@ -166,8 +227,8 @@ async function build(THREE, host) {
     if (!onRobot(e.clientX, e.clientY)) return;
     angryAt = now();
     face = "angry"; faceUntil = now() + 2.6;                  // the angry face wins until it calms down
-    waving = false;                                            // a wave stops; the arm folds back
-    nextWave = now() + 5 + Math.random() * 4;
+    move = null;                                               // whatever it was doing stops; the arms fold back
+    nextMove = now() + 5 + Math.random() * 4;
     let line = LINES[(Math.random() * LINES.length) | 0];
     if (line === lastLine) line = LINES[(LINES.indexOf(line) + 1) % LINES.length];
     lastLine = line;
@@ -198,7 +259,9 @@ async function build(THREE, host) {
     if (!heard) { mine = false; return; }                           // voice muted or not available: stay quiet
     armed = false; pending = now();
     setFace("happy", 3.5);
-    nextWave = Math.max(nextWave, now() + 4);                       // no wave over the line
+    queue = queue.filter((n) => n !== "wave");
+    if (!move || moveName !== "wave") startMove("wave");          // it waves with both hands as it says hello
+    nextMove = now() + MOVES.wave.len + 2;
   }
   new IntersectionObserver((es) => es.forEach((e) => {
     if (e.isIntersecting) { if (armed) { clearTimeout(greetTimer); greetTimer = setTimeout(greet, 700); } }
@@ -216,12 +279,13 @@ async function build(THREE, host) {
     const angry = face === "angry" && T < faceUntil;
     if (T > faceUntil && face !== "neutral") face = "neutral";
 
-    // an occasional wave (never while angry): one arm uncrosses, waves, folds back
-    if (!angry && !waving && T > nextWave) { doWave(); nextWave = T + 7 + Math.random() * 9; }
-    const wt = T - waveAt;
-    if (waving && wt > WAVE_LEN) waving = false;
-    const waveTarget = waving ? (wt < WAVE_LEN - 0.55 ? 1 : 0) : 0;
-    waveW += (waveTarget - waveW) * Math.min(1, dt * 5.5);
+    // the routine (never while angry): unfold the arms, do the move, fold them again, rest a little
+    if (!angry && !move && T > nextMove) startMove(nextName());
+    const mt = T - moveAt;
+    if (move && mt > move.len) { move = null; nextMove = T + 2.2 + Math.random() * 2.5; }
+    const moveTarget = move ? (mt < move.len - 0.55 ? 1 : 0) : 0;
+    moveW += (moveTarget - moveW) * Math.min(1, dt * 5.5);
+    const mv = move ? move.f(mt) : (moveW > 0.001 && moveName ? MOVES[moveName].f(mt) : null);
     const at0 = T - angryAt, jolt = at0 < 0.45 ? Math.sin(at0 / 0.45 * Math.PI) : 0;
     // angry: the arms clamp tighter across the chest with a quick jolt
     const tight = (face === "angry" && T < faceUntil ? 0.12 : 0) + jolt * 0.12;
@@ -229,8 +293,9 @@ async function build(THREE, host) {
     const breathe = Math.sin(T * 1.6) * 0.02;
     cl.x += breathe; cr.x += breathe;
     const armBob = talkW * Math.sin(T * 4.4) * 0.05; cl.x += armBob; cr.x += armBob * 0.8;   // the crossed arms bob as it talks
-    setArm("L", waveW > 0.001 ? lerpPose(cl, wavePose(wt), ease(waveW)) : cl);
-    setArm("R", cr);
+    const mw = mv ? ease(clamp(moveW, 0, 1)) : 0;
+    setArm("L", mw > 0.001 ? lerpPose(cl, mv.L, mw) : cl);
+    setArm("R", mw > 0.001 ? lerpPose(cr, mv.R, mw) : cr);
 
     // where the pointer is, relative to the head on screen
     headP.getWorldPosition(hv); hv.project(camera);
@@ -248,7 +313,9 @@ async function build(THREE, host) {
     talkW += ((talking ? 1 : 0) - talkW) * Math.min(1, dt * 6);
     // talking: little nods and tilts of the head, a gentle sway of the body
     const tNod = (Math.sin(T * 5.2) * 0.045 + Math.sin(T * 2.3) * 0.02) * talkW, tTilt = Math.sin(T * 2.9) * 0.05 * talkW;
-    headP.rotation.set(pitch - recoil * 0.6 + tNod, yaw, roll + tTilt + (angry ? Math.sin(T * 3) * 0.02 : 0), "YXZ");
+    const mh = mv && !angry ? mw : 0;                               // the move's own head turn, if it has one
+    headP.rotation.set(pitch - recoil * 0.6 + tNod + (mv && mv.hp || 0) * mh, yaw + (mv && mv.hy || 0) * mh,
+      roll + tTilt + (angry ? Math.sin(T * 3) * 0.02 : 0) + (mv && mv.hr || 0) * mh, "YXZ");
     rig.rotation.y = yaw * 0.12 + Math.sin(T * 1.7) * 0.035 * talkW;   // the body follows only a touch
     rig.rotation.z = Math.sin(T * 2.2) * 0.012 * talkW;
     rig.position.z = -recoil * 0.25;
@@ -278,7 +345,11 @@ async function build(THREE, host) {
   };
   new IntersectionObserver((es) => {
     const vis = es.some((e) => e.isIntersecting);
-    if (vis && !running) { running = true; clock.getDelta(); nextWave = Math.min(nextWave, now() + 1.2); requestAnimationFrame(tick); }
+    if (vis && !running) {
+      running = true; clock.getDelta();
+      if (!move) { queue = ["wave", ...queue.filter((n) => n !== "wave")]; nextMove = now() + 1.2; }   // back in view: a wave first
+      requestAnimationFrame(tick);
+    }
     else if (!vis) running = false;
   }).observe(host);
 }

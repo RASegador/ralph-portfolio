@@ -270,46 +270,44 @@
       <h2 class="sec-title" id="qcTitle">Questions &amp; contact</h2>
       <p class="sec-side">The things people usually ask before we start, and how to reach me.</p>
     </div>
-    <div class="qc-grid">
-      <div class="qc-faq" id="faq">
-        <span class="mono-label reveal">FAQ</span>
-        <div class="faq-list" id="faqList"></div>
+    <div class="qc-faq" id="faq">
+      <span class="mono-label reveal">FAQ</span>
+      <div class="faq-list" id="faqList"></div>
+    </div>
+    <div class="contact-grid qc-contact">
+      <div class="contact-info">
+        <!-- a half-body Shao Shao that watches the mouse, waves now and then, and gets angry when poked (contact-bot.js) -->
+        <div class="contact-bot" id="contactBot" tabindex="0" role="img" aria-label="Shao Shao, Ralph Anthony's robot assistant, waving hello"></div>
+        <span class="mono-label reveal">Contact</span>
+        <h2 class="contact-title reveal" id="contactTitle">Have a project in <em>mind</em>?</h2>
+        <p class="contact-sub reveal">Tell me what you're trying to fix or build, and let's talk it through.</p>
       </div>
-      <div class="qc-contact">
-        <div class="contact-info">
-          <!-- a half-body Shao Shao that watches the mouse, waves now and then, and gets angry when poked (contact-bot.js) -->
-          <div class="contact-bot" id="contactBot" tabindex="0" role="img" aria-label="Shao Shao, Ralph Anthony's robot assistant, waving hello"></div>
-          <span class="mono-label reveal">Contact</span>
-          <h2 class="contact-title reveal" id="contactTitle">Have a project in <em>mind</em>?</h2>
-          <p class="contact-sub reveal">Tell me what you're trying to fix or build, and let's talk it through.</p>
+      <form class="inquiry reveal" id="inquiry" novalidate>
+        <div class="field-row">
+          <label class="field">
+            <span>Name</span>
+            <input type="text" name="name" autocomplete="name" required maxlength="120">
+          </label>
+          <label class="field">
+            <span>Email</span>
+            <input type="email" name="email" autocomplete="email" required maxlength="160">
+          </label>
         </div>
-        <form class="inquiry reveal" id="inquiry" novalidate>
-          <div class="field-row">
-            <label class="field">
-              <span>Name</span>
-              <input type="text" name="name" autocomplete="name" required maxlength="120">
-            </label>
-            <label class="field">
-              <span>Email</span>
-              <input type="email" name="email" autocomplete="email" required maxlength="160">
-            </label>
-          </div>
-          <label class="field">
-            <span>What do you need?</span>
-            <select name="service" id="serviceSelect" required></select>
-          </label>
-          <label class="field">
-            <span>Message</span>
-            <textarea name="message" rows="5" required maxlength="4000" placeholder="A few lines about your project, goals, and timeline."></textarea>
-          </label>
-          <!-- spam trap: real people never see or fill this -->
-          <input type="checkbox" name="botcheck" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
-          <div class="form-foot">
-            <button type="submit" class="send">Send inquiry <span aria-hidden="true">→</span></button>
-            <p class="form-status" id="formStatus" role="status" aria-live="polite"></p>
-          </div>
-        </form>
-      </div>
+        <label class="field">
+          <span>What do you need?</span>
+          <select name="service" id="serviceSelect" required></select>
+        </label>
+        <label class="field">
+          <span>Message</span>
+          <textarea name="message" rows="5" required maxlength="4000" placeholder="A few lines about your project, goals, and timeline."></textarea>
+        </label>
+        <!-- spam trap: real people never see or fill this -->
+        <input type="checkbox" name="botcheck" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+        <div class="form-foot">
+          <button type="submit" class="send">Send inquiry <span aria-hidden="true">→</span></button>
+          <p class="form-status" id="formStatus" role="status" aria-live="polite"></p>
+        </div>
+      </form>
     </div>
   </section>
 </main>
