@@ -246,7 +246,7 @@ const NOW = [
 ];
 const EDUCATION = [
   { title: "BS Computer Science", org: "Mabini Colleges", year: "2022" },
-  { title: "Capstone Project of the Year Award", org: "", year: "" },
+  { title: "Capstone Project of the Year Award", org: "", year: "2022" },
   { title: "HIPAA certificates (2)", org: "Healthcare data privacy", year: "" },
 ];
 
@@ -304,7 +304,7 @@ const BOT_QA = [
     a: "He has been building software since 2021. He's a Product Documentation Specialist at Data Soft Logic Corporation since 2024, and has run his freelance brand, Reliable Automation Solutions, since 2021." },
   { q: "What is his education?",
     also: ["Where did he study?", "What did he study?"],
-    a: "He has a BS in Computer Science from Mabini Colleges, finished in 2022, and received the Capstone Project of the Year Award. He also holds two HIPAA certificates in healthcare data privacy." },
+    a: "He has a BS in Computer Science from Mabini Colleges, finished in 2022, and received the Capstone Project of the Year Award that same year. He also holds two HIPAA certificates in healthcare data privacy." },
 ];
 
 /* Jokes the robot tells when you tap its chest (and now and then on its own).

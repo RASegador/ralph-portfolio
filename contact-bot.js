@@ -100,7 +100,7 @@ async function build(THREE, host) {
     R: { x: -0.32, y: 1.0, z: -0.16, e: -1.95, wx: 0.1, wz: -0.15, g: 0.55, sp: 0.05 },
   };
   // waving: upper arm out to the side, forearm up (the twist turns the elbow's bend upward), hand open, waving at the elbow and wrist
-  const wavePose = (t) => ({ x: -0.25, y: 1.45, z: 0.75, e: -2.0 + 0.3 * Math.sin(t * 9), wx: 0, wz: 0.3 * Math.sin(t * 9 + 1.2), g: 0.03, sp: 0.75 });
+  const wavePose = (t) => ({ x: -0.3, y: 1.45, z: 0.42, e: -2.05 + 0.25 * Math.sin(t * 9), wx: 0, wz: 0.3 * Math.sin(t * 9 + 1.2), g: 0.03, sp: 0.75 });
   const lerpPose = (a, b, f) => { const o = {}; for (const k in a) o[k] = a[k] + (b[k] - a[k]) * f; return o; };
   const eu = new THREE.Euler(), qa = new THREE.Quaternion(), qb = new THREE.Quaternion();
   function setArm(side, P) {

@@ -282,6 +282,6 @@ form.inquiry .field input, form.inquiry .field select, form.inquiry .field texta
   .about-photo { justify-self: start; max-width: 360px; order: -1; }
 }
 
-/* About: the line beside the title stays on one line (it may wrap again on small screens) */
-.about .sec-side { white-space: nowrap; max-width: none; }
-@media (max-width: 760px) { .about .sec-side { white-space: normal; } }
+/* About: the tagline sits on one line, centred above the photo (it may wrap on small screens) */
+.ap-tagline { margin: 0 0 18px; text-align: center; white-space: nowrap; font-size: 16px; line-height: 1.5; color: var(--muted); }
+@media (max-width: 980px) { .ap-tagline { white-space: normal; text-align: left; } }

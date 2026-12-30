@@ -786,7 +786,7 @@
 
       // ---- cards tilt toward wherever the mouse points ----
       const TILT = [
-        [".trio-item, .svc-card, .fact-group", 9],
+        [".trio-item, .svc-card", 9],             // (the About fact lists stay still)
         [".ccard", 5],
         [".hero-card", 6],
         [".wcard", 3.5],
