@@ -1,5 +1,5 @@
 /* ================= Skills & tools (tools.js) ================= */
-.tools { margin-bottom: clamp(70px, 11vh, 120px); }
+.tools { margin-bottom: clamp(70px, 11vh, 120px); overflow-x: clip; container-type: inline-size; }
 .tools-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 24px; padding-bottom: 18px; border-bottom: 1px solid var(--line); }
 .tools-head .mono-label { margin: 0; }
 
@@ -40,86 +40,103 @@
 .tools-readout.swap .tr-icon, .tools-readout.swap .tr-text { animation: trIn .42s cubic-bezier(.2,.7,.2,1); }
 @keyframes trIn { from { opacity: 0; transform: translateX(calc(var(--dir, 0) * 14px)) translateY(calc((1 - var(--dir, 0) * var(--dir, 0)) * 6px)); } to { opacity: 1; transform: none; } }
 
-/* the grid of tool cards */
-.tools-grid {
-  --gx: -999px; --gy: -999px;
-  position: relative; list-style: none; margin: 0; padding: 0;
-  display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 12px;
+/* ---------- the dual orbit ----------
+   Everything is sized in em: 1em = 1/68 of the orbit's width, so the whole system scales evenly. */
+.orbit {
+  --spin-out: 110s; --spin-in: 70s;
+  position: relative; width: min(680px, 100cqw); aspect-ratio: 1; margin: clamp(10px, 3vh, 30px) auto 0;
+  font-size: calc(min(680px, 100cqw) / 68);                     /* fits the column it's in, never wider */
 }
-/* a soft light that follows the mouse across the grid */
-.tools-grid::before {
-  content: ""; position: absolute; inset: -40px; pointer-events: none; z-index: 0; opacity: 0; transition: opacity .5s;
-  background: radial-gradient(260px circle at calc(var(--gx) + 40px) calc(var(--gy) + 40px), rgba(184,33,63,.16), transparent 70%);
-}
-.tools-grid.lit::before { opacity: 1; }
-.tool { position: relative; z-index: 1; perspective: 700px; --rx: -999px; --ry: -999px; }
-.tool[hidden] { display: none; }
-.tool-card {
-  --tx: 0deg; --ty: 0deg; --ix: 0px; --iy: 0px;
-  position: relative; width: 100%; aspect-ratio: 1 / 0.92; cursor: pointer; font: inherit; color: var(--fg);
-  display: grid; grid-template-rows: 1fr auto; justify-items: center; align-items: center; gap: 6px; padding: 16px 8px 13px;
-  border-radius: 18px; border: 1px solid rgba(255,255,255,.07);
-  background: linear-gradient(160deg, rgba(255,255,255,.045), rgba(255,255,255,.01) 60%), rgba(14,7,10,.6);
-  transform: rotateX(var(--tx)) rotateY(var(--ty)); transform-style: preserve-3d;
-  transition: transform .45s cubic-bezier(.2,.7,.2,1), border-color .35s, box-shadow .45s, background .45s;
-}
-/* the card's rim catches the light when the mouse is near */
-.tool-card::before {
-  content: ""; position: absolute; inset: -1px; border-radius: inherit; padding: 1px; pointer-events: none;
-  background: radial-gradient(150px circle at var(--rx) var(--ry), color-mix(in srgb, var(--brand) 70%, white 10%), transparent 70%);
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude;
-  opacity: .9;
-}
-.tool-shine {
-  position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity .35s;
-  background: radial-gradient(120px circle at var(--rx) var(--ry), color-mix(in srgb, var(--brand) 22%, transparent), transparent 70%);
-}
-.tool-icon {
-  width: 40px; height: 40px; display: grid; place-items: center;
-  transform: translate3d(var(--ix), var(--iy), 0) translateZ(0);
-  filter: grayscale(1) brightness(1.5) contrast(.9) opacity(.62);
-  transition: transform .45s cubic-bezier(.2,.7,.2,1), filter .4s;
-}
-.tool-icon svg { width: 100%; height: 100%; overflow: visible; }
-.tool-mono {
-  display: grid; place-items: center; min-width: 36px; height: 36px; padding: 0 6px; border-radius: 10px;
-  font-family: var(--mono); font-size: 13px; font-weight: 800; letter-spacing: -.02em; color: var(--brand, #df7f8f);
-  border: 1.5px solid currentColor; background: color-mix(in srgb, var(--brand, #df7f8f) 12%, transparent);
-}
-.tool-name { font-size: 12.5px; font-weight: 600; color: #bdbdc4; text-align: center; line-height: 1.2; transition: color .3s, transform .45s cubic-bezier(.2,.7,.2,1); }
+.orbit-tracks { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.orbit-tracks .trk { fill: none; stroke: rgba(255,255,255,.09); stroke-width: 1; }
+.orbit-tracks .trk.dash { stroke: rgba(223,127,143,.16); stroke-dasharray: 2 7; }
+.orbit-tracks .sweep { transform-origin: 340px 340px; animation: orbSpin 14s linear infinite; animation-play-state: paused; opacity: .8; }
+.orbit-tracks .sweep-b { animation-duration: 10s; animation-direction: reverse; }
+.orbit.is-live .orbit-tracks .sweep { animation-play-state: running; }
 
-/* hover / focus / the one in the readout */
-.tool-card:hover, .tool-card:focus-visible, .tool-card.is-on {
-  border-color: color-mix(in srgb, var(--brand) 45%, transparent);
-  background: linear-gradient(160deg, color-mix(in srgb, var(--brand) 14%, transparent), rgba(255,255,255,.01) 65%), rgba(14,7,10,.7);
-  box-shadow: 0 22px 40px -22px rgba(0,0,0,.95), 0 0 0 1px color-mix(in srgb, var(--brand) 25%, transparent), 0 14px 40px -18px color-mix(in srgb, var(--brand) 60%, transparent);
+.orbit-hub {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 17em; height: 17em; border-radius: 50%;
+  display: grid; place-content: center; text-align: center; pointer-events: none;
+  background: radial-gradient(circle, rgba(20,8,12,.9) 55%, rgba(20,8,12,0) 72%);
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.06), 0 0 60px -10px rgba(184,33,63,.45);
 }
-.tool-card:hover .tool-shine, .tool-card.is-on .tool-shine { opacity: 1; }
-.tool-card:hover .tool-icon, .tool-card:focus-visible .tool-icon, .tool-card.is-on .tool-icon {
-  filter: drop-shadow(0 6px 16px color-mix(in srgb, var(--brand) 65%, transparent)) drop-shadow(0 0 2px color-mix(in srgb, var(--brand) 50%, transparent));
-  transform: translate3d(var(--ix), calc(var(--iy) - 4px), 0) translateZ(30px) scale(1.14);
-}
-.tool-card:hover .tool-name, .tool-card.is-on .tool-name { color: var(--fg); transform: translateZ(14px); }
-.tool-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
-.tool-card:active { transform: rotateX(var(--tx)) rotateY(var(--ty)) scale(.96); }
+.orbit-hub b { font-size: 5.4em; font-weight: 800; line-height: 1; letter-spacing: -0.05em; color: var(--fg); }
+.orbit-hub span { margin-top: .5em; font-family: var(--mono); font-size: 1.15em; letter-spacing: .3em; text-transform: uppercase; color: var(--accent-soft); }
 
-/* entrance: cards pop in one after another */
-.tools-grid.pre .tool { opacity: 0; transform: translateY(16px) scale(.94); }
-.tools-grid.in .tool { animation: toolIn .6s cubic-bezier(.2,.7,.2,1) backwards; animation-delay: calc(min(var(--i), 30) * 22ms); }
-@keyframes toolIn { from { opacity: 0; transform: translateY(16px) scale(.94); } }
+/* each ring turns; each logo turns back the other way, so it stays upright */
+.ring { position: absolute; inset: 0; list-style: none; margin: 0; padding: 0; pointer-events: none; animation: orbSpin var(--spin-out) linear infinite; animation-play-state: paused; }
+.ring-inner { animation-duration: var(--spin-in); animation-direction: reverse; }
+.orbit.is-live .ring { animation-play-state: running; }
+.node { --r: 30.5em; position: absolute; left: 50%; top: 50%; width: 0; height: 0; transform: rotate(var(--a)) translateX(var(--r)) rotate(calc(-1 * var(--a))); }
+.ring-inner .node { --r: 19.4em; }
+.node-btn {
+  position: absolute; left: -2.6em; top: -2.6em; width: 5.2em; height: 5.2em; padding: 0; cursor: pointer; pointer-events: auto;
+  display: grid; place-items: center; border-radius: 50%; font: inherit; color: var(--fg);
+  border: 1px solid rgba(255,255,255,.1); background: radial-gradient(circle at 35% 30%, rgba(255,255,255,.07), rgba(14,7,10,.92) 70%);
+  box-shadow: 0 .8em 1.8em -1em rgba(0,0,0,.9);
+  animation: orbSpin var(--spin-out) linear infinite reverse; animation-play-state: paused;
+  transition: border-color .35s, box-shadow .4s, background .4s;
+}
+.ring-inner .node-btn { animation-duration: var(--spin-in); animation-direction: normal; }
+.orbit.is-live .node-btn { animation-play-state: running; }
+/* hovering a logo pauses its ring, so it's easy to read and click */
+.orbit .ring:has(.node-btn:hover), .orbit .ring:has(.node-btn:focus-visible), .orbit .ring:has(.node-btn:hover) .node-btn, .orbit .ring:has(.node-btn:focus-visible) .node-btn { animation-play-state: paused; }
+
+.node-logo {
+  width: 2.5em; height: 2.5em; display: grid; place-items: center;
+  filter: grayscale(1) brightness(1.5) contrast(.9) opacity(.66);
+  transition: transform .4s cubic-bezier(.2,.7,.2,1), filter .4s;
+}
+.node-logo svg { width: 100%; height: 100%; overflow: visible; }
+.node-btn .tool-mono { min-width: 2.3em; height: 2.3em; padding: 0 .35em; font-size: 1.05em; border-radius: .7em; }
+.node-name {
+  position: absolute; top: calc(100% + .7em); left: 50%; transform: translate(-50%, -.4em); white-space: nowrap; pointer-events: none;
+  font-size: max(11px, 1.25em); font-weight: 700; color: var(--fg); padding: .3em .75em; border-radius: 999px;
+  background: rgba(14,7,10,.92); border: 1px solid color-mix(in srgb, var(--brand) 45%, transparent);
+  box-shadow: 0 .4em 1.4em -0.4em color-mix(in srgb, var(--brand) 60%, transparent);
+  opacity: 0; transition: opacity .25s, transform .3s cubic-bezier(.2,.7,.2,1); z-index: 3;
+}
+.node-btn:hover, .node-btn:focus-visible, .node-btn.is-on {
+  z-index: 2; border-color: color-mix(in srgb, var(--brand) 60%, transparent);
+  background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--brand) 28%, transparent), rgba(14,7,10,.95) 72%);
+  box-shadow: 0 0 0 .35em color-mix(in srgb, var(--brand) 14%, transparent), 0 0 2.6em -0.2em color-mix(in srgb, var(--brand) 70%, transparent);
+}
+.node:has(.node-btn:hover), .node:has(.node-btn.is-on), .node:has(.node-btn:focus-visible) { z-index: 5; }
+.node-btn:hover .node-logo, .node-btn:focus-visible .node-logo, .node-btn.is-on .node-logo {
+  filter: drop-shadow(0 0 .7em color-mix(in srgb, var(--brand) 70%, transparent)); transform: scale(1.25);
+}
+.node-btn:hover .node-name, .node-btn:focus-visible .node-name, .node-btn.is-on .node-name { opacity: 1; transform: translate(-50%, 0); }
+.node-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+/* a category picked from the chips: its logos light up, the rest step back */
+.orbit.is-filtered .node:not(.is-match) .node-btn { opacity: .22; }
+.orbit.is-filtered .node.is-match .node-btn { border-color: color-mix(in srgb, var(--brand) 55%, transparent); box-shadow: 0 0 2em -0.4em color-mix(in srgb, var(--brand) 70%, transparent); }
+.orbit.is-filtered .node.is-match .node-logo { filter: none; }
+.node-btn { transition: border-color .35s, box-shadow .4s, background .4s, opacity .45s; }
+
+/* entrance: the logos fly out from the centre onto their orbits */
+.node { transition: transform 1.1s cubic-bezier(.2,.7,.2,1); transition-delay: calc(var(--k) * 18ms); }
+.orbit:not(.in) .node { transform: rotate(var(--a)) translateX(0) rotate(calc(-1 * var(--a))) scale(.3); }
+.orbit:not(.in) .node-btn { opacity: 0; }
+
+@keyframes orbSpin { to { transform: rotate(360deg); } }
 
 @media (max-width: 760px) {
   .tools-head { flex-direction: column; align-items: flex-start; }
   .tools-filter { flex-wrap: nowrap; overflow-x: auto; max-width: 100%; padding-bottom: 4px; scrollbar-width: none; }
   .tools-filter::-webkit-scrollbar { display: none; }
   .tools-filter button { flex: none; }
-  .tools-grid { grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 9px; }
-  .tool-card { border-radius: 15px; padding: 12px 6px 10px; }
-  .tool-icon { width: 32px; height: 32px; }
-  .tool-name { font-size: 11.5px; }
   .tools-readout { min-height: 66px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .tool-card, .tool-icon, .tool-name { transition: none; }
-  .tools-grid.in .tool { animation: none; }
+  .ring, .node-btn, .orbit-tracks .sweep { animation: none !important; }
+  .node { transition: none; }
 }
+
+/* lettered badge for tools without an open logo */
+.tool-mono {
+  display: grid; place-items: center; min-width: 36px; height: 36px; padding: 0 6px; border-radius: 10px;
+  font-family: var(--mono); font-size: 13px; font-weight: 800; letter-spacing: -.02em; color: var(--brand, #df7f8f);
+  border: 1.5px solid currentColor; background: color-mix(in srgb, var(--brand, #df7f8f) 12%, transparent);
+}
+.orbit .node-btn .tool-mono { min-width: 2.3em; height: 2.3em; padding: 0 .35em; font-size: 1.05em; border-radius: .7em; }

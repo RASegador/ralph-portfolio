@@ -1,18 +1,16 @@
 /* =====================================================================
-   Skills & tools (About section): every tool in its own card with its logo.
+   Skills & tools (About section): all the tools on two orbits.
 
-   - filter by category (All, Languages, Frontend & mobile, …); the cards that stay
-     glide to their new places and the others fade out
-   - hover a card: it tilts toward the mouse in 3D, its logo lifts out, lights up in the
-     tool's own colour and glows; a light follows the mouse across the whole grid
-   - the readout above the grid shows the tool's name, category and what it is,
-     sliding to the next one as you move between cards (tap on phones, focus with the keyboard)
+   - inner ring: languages, frontend & mobile, backend; outer ring: everything else
+   - the rings turn slowly in opposite directions at different speeds; the logos stay upright
+   - hover (or tap / focus) a logo: that ring pauses, the logo lights up in the tool's colour with
+     a glow and its name appears; the bar above says what the tool is
+   - the category chips light up that category's logos and dim the rest
    Data: STACK in content.js (names and groups), TOOL_ICONS / TOOL_INFO in tool-icons.js.
    ===================================================================== */
 (() => {
-  const grid = document.getElementById("stack"), filterEl = document.getElementById("toolsFilter"), readout = document.getElementById("toolsReadout");
-  if (!grid || typeof STACK === "undefined") return;
-  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const orbit = document.getElementById("stack"), filterEl = document.getElementById("toolsFilter"), readout = document.getElementById("toolsReadout");
+  if (!orbit || typeof STACK === "undefined") return;
   const fine = matchMedia("(hover: hover) and (pointer: fine)").matches;
   const ICONS = typeof TOOL_ICONS !== "undefined" ? TOOL_ICONS : {}, INFO = typeof TOOL_INFO !== "undefined" ? TOOL_INFO : {};
   const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -22,38 +20,46 @@
     return ic.mono ? `<span class="tool-mono">${esc(ic.mono)}</span>` : ic.svg;
   };
 
-  /* ---------- build ---------- */
+  /* ---------- build the two rings ---------- */
+  const INNER = ["Languages", "Frontend & mobile", "Backend"];
   const tools = [];
-  STACK.forEach((g) => g.items.forEach((name) => tools.push({ name, cat: g.label, color: (ICONS[name] && ICONS[name].color) || "#df7f8f" })));
-  grid.innerHTML = tools.map((t, i) => `
-    <li class="tool" data-cat="${esc(t.cat)}" style="--brand:${t.color};--i:${i}">
-      <button type="button" class="tool-card" data-i="${i}" aria-label="${esc(t.name)}: ${esc(INFO[t.name] || t.cat)}">
-        <span class="tool-shine" aria-hidden="true"></span>
-        <span class="tool-icon" aria-hidden="true">${iconHTML(t.name)}</span>
-        <span class="tool-name">${esc(t.name)}</span>
-      </button>
-    </li>`).join("");
-  const cats = ["All", ...STACK.map((g) => g.label)];
-  filterEl.innerHTML = cats.map((c, i) => {
-    const n = c === "All" ? tools.length : tools.filter((t) => t.cat === c).length;
-    return `<button type="button" role="tab" aria-selected="${i === 0}" data-cat="${esc(c)}">${esc(c)}<sup>${n}</sup></button>`;
-  }).join("");
-  const items = [...grid.children], cards = items.map((li) => li.firstElementChild);
+  STACK.forEach((g) => g.items.forEach((name) => tools.push({ name, cat: g.label, color: (ICONS[name] && ICONS[name].color) || "#df7f8f", inner: INNER.includes(g.label) })));
+  const place = (list, ul) => {
+    ul.innerHTML = list.map((t, k) => {
+      const a = (k / list.length) * 360 - 90;               // evenly spaced, starting at the top
+      const i = tools.indexOf(t);
+      return `<li class="node" data-cat="${esc(t.cat)}" style="--a:${a.toFixed(2)}deg;--brand:${t.color};--k:${k}">
+        <button type="button" class="node-btn" data-i="${i}" aria-label="${esc(t.name)}: ${esc(INFO[t.name] || t.cat)}">
+          <span class="node-logo" aria-hidden="true">${iconHTML(t.name)}</span>
+          <span class="node-name" aria-hidden="true">${esc(t.name)}</span>
+        </button>
+      </li>`;
+    }).join("");
+  };
+  const outerUl = orbit.querySelector(".ring-outer"), innerUl = orbit.querySelector(".ring-inner");
+  place(tools.filter((t) => !t.inner), outerUl);
+  place(tools.filter((t) => t.inner), innerUl);
+  const btns = [...orbit.querySelectorAll(".node-btn")];
+  const count = document.getElementById("orbitCount");
+  if (count) count.textContent = tools.length;
 
-  /* ---------- readout: what the tool is ---------- */
+  /* ---------- the bar above: what the tool is ---------- */
   const rIcon = readout.querySelector(".tr-icon"), rCat = readout.querySelector(".tr-cat"), rName = readout.querySelector(".tr-name"), rDesc = readout.querySelector(".tr-desc");
-  let shown = -1, idleTimer = 0;
+  let shown = -1, idleTimer = 0, current = "All";
+  const catCount = () => (current === "All" ? tools.length : tools.filter((t) => t.cat === current).length);
   const showIdle = () => {
     shown = -1;
     readout.classList.remove("is-tool");
     readout.style.setProperty("--brand", "#df7f8f");
     rIcon.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>';
-    rCat.textContent = `${visibleCount()} tools`;
-    rName.textContent = fine ? "Hover a tool to see what it is" : "Tap a tool to see what it is";
+    rCat.textContent = current === "All" ? `${tools.length} tools` : `${current} · ${catCount()} tools`;
+    rName.textContent = fine ? "Hover a logo to see what it is" : "Tap a logo to see what it is";
     rDesc.textContent = "";
+    btns.forEach((b) => b.classList.remove("is-on"));
   };
-  const show = (i) => {
+  const show = (i, btn) => {
     clearTimeout(idleTimer);
+    btns.forEach((b) => b.classList.toggle("is-on", b === btn));
     if (i === shown) return;
     const dir = shown < 0 ? 0 : i > shown ? 1 : -1;
     shown = i;
@@ -65,85 +71,47 @@
     rCat.textContent = t.cat;
     rName.textContent = t.name;
     rDesc.textContent = INFO[t.name] || "";
-    readout.classList.remove("swap"); void readout.offsetWidth; readout.classList.add("swap");   // replay the slide-in
-    cards.forEach((c, k) => c.classList.toggle("is-on", k === i));
+    readout.classList.remove("swap"); void readout.offsetWidth; readout.classList.add("swap");
   };
-  const leaveSoon = () => { clearTimeout(idleTimer); idleTimer = setTimeout(() => { cards.forEach((c) => c.classList.remove("is-on")); showIdle(); }, 900); };
-
-  /* ---------- 3D tilt + light that follows the mouse ---------- */
-  if (fine && !still) {
-    grid.addEventListener("pointermove", (e) => {
-      const g = grid.getBoundingClientRect();
-      grid.style.setProperty("--gx", e.clientX - g.left + "px");
-      grid.style.setProperty("--gy", e.clientY - g.top + "px");
-      // each card's rim lights up by how close the mouse is
-      for (const li of items) {
-        if (li.hidden) continue;
-        const r = li.getBoundingClientRect();
-        li.style.setProperty("--rx", e.clientX - r.left + "px");
-        li.style.setProperty("--ry", e.clientY - r.top + "px");
-      }
-    });
-    grid.addEventListener("pointerleave", () => grid.classList.remove("lit"));
-    grid.addEventListener("pointerenter", () => grid.classList.add("lit"));
-    cards.forEach((c) => {
-      c.addEventListener("pointermove", (e) => {
-        const r = c.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5;
-        c.style.setProperty("--tx", (-y * 16).toFixed(2) + "deg");
-        c.style.setProperty("--ty", (x * 18).toFixed(2) + "deg");
-        c.style.setProperty("--ix", (x * 8).toFixed(1) + "px");
-        c.style.setProperty("--iy", (y * 8).toFixed(1) + "px");
-      });
-      c.addEventListener("pointerleave", () => { ["--tx", "--ty", "--ix", "--iy"].forEach((p) => c.style.removeProperty(p)); });
-    });
-  }
-  cards.forEach((c, i) => {
-    c.addEventListener("pointerenter", () => show(i));
-    c.addEventListener("focus", () => show(i));
-    c.addEventListener("click", () => show(i));
-    c.addEventListener("pointerleave", leaveSoon);
-    c.addEventListener("blur", leaveSoon);
+  const leaveSoon = () => { clearTimeout(idleTimer); idleTimer = setTimeout(showIdle, 1200); };
+  btns.forEach((b) => {
+    const i = +b.dataset.i;
+    b.addEventListener("pointerenter", () => show(i, b));
+    b.addEventListener("focus", () => show(i, b));
+    b.addEventListener("click", () => show(i, b));
+    b.addEventListener("pointerleave", leaveSoon);
+    b.addEventListener("blur", leaveSoon);
   });
 
-  /* ---------- filtering: the cards that stay glide into place ---------- */
-  let current = "All";
-  const visibleCount = () => items.filter((li) => !li.hidden).length;
-  function filter(cat) {
-    if (cat === current) return;
+  /* ---------- category chips: light up one category, dim the rest ---------- */
+  const cats = ["All", ...STACK.map((g) => g.label)];
+  filterEl.innerHTML = cats.map((c, i) => {
+    const n = c === "All" ? tools.length : tools.filter((t) => t.cat === c).length;
+    return `<button type="button" role="tab" aria-selected="${i === 0}" data-cat="${esc(c)}">${esc(c)}<sup>${n}</sup></button>`;
+  }).join("");
+  function pick(cat) {
     current = cat;
     filterEl.querySelectorAll("button").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.cat === cat)));
-    const before = new Map(items.map((li) => [li, li.getBoundingClientRect()]));
-    const keep = (li) => cat === "All" || li.dataset.cat === cat;
-    items.forEach((li) => { li.hidden = !keep(li); });
-    if (!still) {
-      let n = 0;
-      items.forEach((li) => {
-        if (li.hidden) return;
-        const a = before.get(li), b = li.getBoundingClientRect();
-        if (a.width) {          // was visible: glide from its old place
-          li.animate([{ transform: `translate(${a.left - b.left}px, ${a.top - b.top}px)` }, { transform: "none" }], { duration: 520, easing: "cubic-bezier(.2,.7,.2,1)" });
-        } else {                // newly shown: pop in, one after another
-          li.animate([{ opacity: 0, transform: "translateY(14px) scale(.92)" }, { opacity: 1, transform: "none" }], { duration: 420, delay: Math.min(n++ * 28, 360), easing: "cubic-bezier(.2,.7,.2,1)", fill: "backwards" });
-        }
-      });
-    }
+    orbit.classList.toggle("is-filtered", cat !== "All");
+    orbit.querySelectorAll(".node").forEach((li) => li.classList.toggle("is-match", cat !== "All" && li.dataset.cat === cat));
+    if (count) count.textContent = catCount();
     showIdle();
   }
-  filterEl.addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) filter(b.dataset.cat); });
-  // arrow keys move between the category tabs
+  filterEl.addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) pick(b.dataset.cat); });
   filterEl.addEventListener("keydown", (e) => {
     if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
     const bs = [...filterEl.querySelectorAll("button")], i = bs.indexOf(document.activeElement);
     if (i < 0) return;
     const n = bs[(i + (e.key === "ArrowRight" ? 1 : -1) + bs.length) % bs.length];
-    n.focus(); filter(n.dataset.cat);
+    n.focus(); pick(n.dataset.cat);
   });
 
-  /* ---------- entrance: cards pop in when the section scrolls into view ---------- */
-  if (!still && "IntersectionObserver" in window) {
-    grid.classList.add("pre");
-    const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { grid.classList.remove("pre"); grid.classList.add("in"); io.disconnect(); } }, { threshold: 0.15 });
-    io.observe(grid);
-  }
+  /* ---------- the rings only turn while the section is on screen ---------- */
+  if ("IntersectionObserver" in window) {
+    new IntersectionObserver((es) => es.forEach((e) => {
+      orbit.classList.toggle("is-live", e.isIntersecting);
+      if (e.isIntersecting) orbit.classList.add("in");
+    }), { threshold: 0.1 }).observe(orbit);
+  } else orbit.classList.add("is-live", "in");
   showIdle();
 })();

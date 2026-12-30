@@ -230,7 +230,25 @@
         <span class="tr-icon" aria-hidden="true"></span>
         <span class="tr-text"><span class="tr-cat"></span><strong class="tr-name"></strong><span class="tr-desc"></span></span>
       </div>
-      <ul class="tools-grid" id="stack"></ul>
+      <!-- the tools on two counter-rotating orbits (tools.js) -->
+      <div class="orbit" id="stack">
+        <svg class="orbit-tracks" viewBox="0 0 680 680" aria-hidden="true">
+          <defs>
+            <radialGradient id="orbCore" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#b8213f" stop-opacity=".55"/><stop offset="1" stop-color="#b8213f" stop-opacity="0"/></radialGradient>
+            <linearGradient id="orbArc" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#df7f8f" stop-opacity="0"/><stop offset="1" stop-color="#df7f8f" stop-opacity=".9"/></linearGradient>
+          </defs>
+          <circle cx="340" cy="340" r="120" fill="url(#orbCore)"/>
+          <circle class="trk" cx="340" cy="340" r="305"/>
+          <circle class="trk dash" cx="340" cy="340" r="250"/>
+          <circle class="trk" cx="340" cy="340" r="194"/>
+          <circle class="trk dash" cx="340" cy="340" r="132"/>
+          <g class="sweep sweep-a"><path d="M340 35 A305 305 0 0 1 603 187" fill="none" stroke="url(#orbArc)" stroke-width="2" stroke-linecap="round"/></g>
+          <g class="sweep sweep-b"><path d="M340 534 A194 194 0 0 1 172 437" fill="none" stroke="url(#orbArc)" stroke-width="2" stroke-linecap="round"/></g>
+        </svg>
+        <div class="orbit-hub" aria-hidden="true"><b id="orbitCount">49</b><span>tools</span></div>
+        <ul class="ring ring-outer" aria-label="Tools, outer ring"></ul>
+        <ul class="ring ring-inner" aria-label="Tools, inner ring"></ul>
+      </div>
     </div>
     <div class="journey-wrap">
       <span class="mono-label reveal">Journey</span>
