@@ -205,15 +205,23 @@
   .rb-teaser { top: auto; bottom: 150px; right: 76px; width: 200px; }
 }
 
-/* the half-body robot above "Have a project in mind?" */
-.contact-bot { position: relative; z-index: 1; width: min(360px, 88%); height: clamp(190px, 20vw, 250px); margin: 0 0 4px -12px; outline: none; }
-.contact-bot.is-flat { display: none; }
-.contact-bot .cb-canvas {
-  position: absolute; top: 0; bottom: 0; left: -30%; width: 160% !important; height: 100% !important; display: block; pointer-events: auto;
-  -webkit-mask-image: linear-gradient(to bottom, #000 62%, transparent 98%); mask-image: linear-gradient(to bottom, #000 62%, transparent 98%);
-  opacity: 0; transition: opacity .8s;
+/* the half-body robot above "Have a project in mind?", in its own box */
+.contact-bot {
+  position: relative; z-index: 1; width: min(340px, 100%); aspect-ratio: 4 / 3; margin: 0 0 28px; outline: none; overflow: hidden;
+  border-radius: 24px; border: 1px solid rgba(255,255,255,.09);
+  background:
+    radial-gradient(120% 90% at 50% 18%, rgba(184,33,63,.28), transparent 62%),
+    radial-gradient(60% 40% at 50% 100%, rgba(184,33,63,.22), transparent 70%),
+    linear-gradient(180deg, rgba(255,255,255,.04), rgba(255,255,255,.01));
+  box-shadow: 0 30px 70px -40px rgba(0,0,0,.95), inset 0 1px 0 rgba(255,255,255,.06);
 }
+.contact-bot::after {                       /* a soft floor line where the robot is cut off */
+  content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 26%; pointer-events: none;
+  background: linear-gradient(to bottom, transparent, rgba(12,6,9,.7));
+}
+.contact-bot.is-flat { display: none; }
+.contact-bot .cb-canvas { position: absolute; inset: 0; width: 100% !important; height: 100% !important; display: block; opacity: 0; transition: opacity .8s; }
 .contact-bot.is-3d .cb-canvas { opacity: 1; }
 .contact-bot.is-hover { cursor: pointer; }
-.contact-bot:focus-visible { box-shadow: 0 0 0 2px var(--accent); border-radius: 18px; }
+.contact-bot:focus-visible { box-shadow: 0 0 0 2px var(--accent); }
 .contact { overflow-x: clip; }

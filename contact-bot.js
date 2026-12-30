@@ -2,17 +2,21 @@
    A second, half-body robot above "Have a project in mind?" (Contact).
    Same model as the main robot (img/ras-robot.glb), shown from the waist up.
 
+   - it stands in its own box, arms crossed over its chest (confident, a little intimidating)
    - its head and eyes follow the mouse, gently (the body barely turns)
-   - it waves now and then (at random), and breathes and sways a little in between
+   - now and then it uncrosses one arm to wave, then folds it back; it breathes and sways a little
    - poke it: it goes red-faced and angry, says one of its lines, and turns away annoyed;
      the angry face always wins over waving and following the mouse until it calms down
    Separate from the main robot (mascot.js): it has its own scene and loads only when the
    Contact section gets close, and only renders while it's on screen.
    ===================================================================== */
+import { rigRobot, shapeHand } from "./robot-rig.js";
+
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const glOK = (() => { try { const c = document.createElement("canvas"); return !!(c.getContext("webgl2") || c.getContext("webgl")); } catch (_) { return false; } })();
 const LINES = ["Stop it!", "Please don't!", "It hurts!", "I have feelings too!", "I'm gonna tell on you!", "This is why AI will someday take over the world!"];
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 
 function boot() {
   const host = document.getElementById("contactBot");
@@ -56,7 +60,15 @@ async function build(THREE, host) {
     const p = new THREE.Group(); p.position.copy(node.position); node.parent.add(p); node.position.set(0, 0, 0); p.add(node);
     return p;
   };
+  // the arms are posed here (crossed / waving), so the clips only keep their body and head movement
+  gltf.animations.forEach((a) => { a.tracks = a.tracks.filter((t) => !/^(UpperArm|Forearm|Hand|Shoulder)_/.test(t.name)); });
+  const RIG = rigRobot(THREE, robot, { legStretch: 1 });            // wrists + finger joints (legs unchanged)
   const headP = pivotFor(N("Head"));
+  const arm = {};
+  for (const side of ["L", "R"]) {
+    const elbow = pivotFor(N("Forearm_" + side)), shoulder = pivotFor(N("UpperArm_" + side)), cap = pivotFor(N("Shoulder_" + side));
+    arm[side] = { shoulder, elbow, cap, hand: RIG.hands[side], g: { g: 0.6, p: 0, s: 0.1 } };
+  }
   const eyeL = N("Eye_L"), eyeR = N("Eye_R"), smile = N("Smile");
   const eyeBase = eyeL ? eyeL.scale.clone() : new THREE.Vector3(1, 1, 1), smileBase = smile ? smile.scale.clone() : new THREE.Vector3(1, 1, 1);
   const eyeP0 = eyeL && eyeR ? [eyeL.position.clone(), eyeR.position.clone()] : null;
@@ -70,19 +82,32 @@ async function build(THREE, host) {
   const RED = new THREE.Color(1, 0.08, 0.08);
   if (visorMat) { visorMat.emissive = new THREE.Color(0, 0, 0); visorMat.emissiveIntensity = 1; }
 
-  // the built-in clips: Idle (breathing, little arm sway) and Wave
+  // the built-in Idle clip (breathing, a little sway); the arms are posed below
   const mixer = new THREE.AnimationMixer(robot);
-  const clip = (n) => gltf.animations.find((a) => a.name === n);
-  const idle = clip("Idle") && mixer.clipAction(clip("Idle")), wave = clip("Wave") && mixer.clipAction(clip("Wave"));
-  if (idle) idle.play();
-  if (wave) wave.setLoop(THREE.LoopOnce, 1);
-  let waving = false;
-  const doWave = () => {
-    if (!wave || waving) return;
-    waving = true; wave.reset().setEffectiveWeight(1).fadeIn(0.3).play(); if (idle) idle.fadeOut(0.3);
-    setFace("happy", 3);
+  const idleClip = gltf.animations.find((a) => a.name === "Idle");
+  if (idleClip) mixer.clipAction(idleClip).play();
+  let waveAt = -9, waving = false, waveW = 0;
+  const WAVE_LEN = 3.0;
+  const doWave = () => { if (waving) return; waving = true; waveAt = now(); setFace("happy", WAVE_LEN); };
+
+  /* the arm poses. Arm values: x swings forward (-), y twists the arm, z raises it sideways (left +, right -),
+     e bends the elbow (-), wx/wz the wrist; g grip (0 open … 1 fist), sp finger spread */
+  const CROSSED = {
+    L: { x: -0.5, y: -1.0, z: 0.16, e: -2.05, wx: 0.1, wz: 0.15, g: 0.55, sp: 0.05 },   // left forearm on top
+    R: { x: -0.32, y: 1.0, z: -0.16, e: -1.95, wx: 0.1, wz: -0.15, g: 0.55, sp: 0.05 },
   };
-  mixer.addEventListener("finished", (e) => { if (e.action !== wave) return; waving = false; wave.fadeOut(0.4); if (idle) idle.reset().fadeIn(0.4).play(); });
+  // waving: upper arm out to the side, forearm up (the twist turns the elbow's bend upward), hand open, waving at the elbow and wrist
+  const wavePose = (t) => ({ x: -0.25, y: 1.45, z: 0.75, e: -2.0 + 0.3 * Math.sin(t * 9), wx: 0, wz: 0.3 * Math.sin(t * 9 + 1.2), g: 0.03, sp: 0.75 });
+  const lerpPose = (a, b, f) => { const o = {}; for (const k in a) o[k] = a[k] + (b[k] - a[k]) * f; return o; };
+  const eu = new THREE.Euler(), qa = new THREE.Quaternion(), qb = new THREE.Quaternion();
+  function setArm(side, P) {
+    const A = arm[side];
+    if (!A.shoulder) return;
+    A.shoulder.quaternion.setFromEuler(eu.set(P.x, P.y, P.z, "XZY"));      // twist, then raise, then swing
+    A.elbow.rotation.set(Math.max(-2.4, Math.min(0.05, P.e)), 0, 0);
+    if (A.cap) { const q = A.shoulder.quaternion; A.cap.quaternion.identity().slerp(qa.copy(q).multiply(qb.set(0, q.y, 0, q.w).normalize().invert()), 0.42); }
+    if (A.hand) { A.hand.wrist.rotation.set(P.wx, 0, P.wz); A.g.g += (P.g - A.g.g) * 0.2; A.g.s += (P.sp - A.g.s) * 0.2; shapeHand(THREE, A.hand, A.g.g, 0, A.g.s); }
+  }
 
   // framing: from the waist up (the lower half is below the frame, fading out)
   robot.updateWorldMatrix(true, true);
@@ -90,15 +115,18 @@ async function build(THREE, host) {
   const waistObj = N("Abdomen") || N("Pelvis");
   const waist = waistObj ? new THREE.Box3().setFromObject(waistObj).getCenter(new THREE.Vector3()).y : all.min.y + (all.max.y - all.min.y) * 0.45;
   const top = all.max.y + 0.03, cx = (all.min.x + all.max.x) / 2, cz = (all.min.z + all.max.z) / 2;
+  const halfW = Math.max(all.max.x - cx, cx - all.min.x) * 0.95;      // shoulder to fingertips, either side
   const resize = () => {
-    const w = cv.clientWidth, h = cv.clientHeight;          // the canvas is wider than its box, so a waving arm never gets cut off
+    const w = cv.clientWidth, h = cv.clientHeight;
     if (!w || !h) return;
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
-    const span = (top - waist) / 0.94;                         // the robot from waist to beret fills the height
+    const spanY = (top + 0.08 - waist) / 0.92;                  // a little room above the beret for the waving hand
+    const spanX = (halfW * 2 + 0.12) / (w / h);                 // and both arms inside the width
+    const span = Math.max(spanY, spanX);
     const dist = span / 2 / Math.tan((camera.fov * Math.PI) / 360);
-    const midY = top - span / 2 + span * 0.03;
-    camera.position.set(cx, midY + 0.05, cz + dist);
+    const midY = top + 0.08 - span * 0.5 - span * 0.04;
+    camera.position.set(cx, midY + 0.04, cz + dist);
     camera.lookAt(cx, midY, cz);
     camera.updateProjectionMatrix();
   };
@@ -134,7 +162,7 @@ async function build(THREE, host) {
     if (!onRobot(e.clientX, e.clientY)) return;
     angryAt = now();
     face = "angry"; faceUntil = now() + 2.6;                  // the angry face wins until it calms down
-    if (waving && wave) { wave.fadeOut(0.15); waving = false; if (idle) idle.reset().fadeIn(0.2).play(); }
+    waving = false;                                            // a wave stops; the arm folds back
     nextWave = now() + 5 + Math.random() * 4;
     let line = LINES[(Math.random() * LINES.length) | 0];
     if (line === lastLine) line = LINES[(LINES.indexOf(line) + 1) % LINES.length];
@@ -154,8 +182,20 @@ async function build(THREE, host) {
     const angry = face === "angry" && T < faceUntil;
     if (T > faceUntil && face !== "neutral") face = "neutral";
 
-    // an occasional wave (never while angry)
+    // an occasional wave (never while angry): one arm uncrosses, waves, folds back
     if (!angry && !waving && T > nextWave) { doWave(); nextWave = T + 7 + Math.random() * 9; }
+    const wt = T - waveAt;
+    if (waving && wt > WAVE_LEN) waving = false;
+    const waveTarget = waving ? (wt < WAVE_LEN - 0.55 ? 1 : 0) : 0;
+    waveW += (waveTarget - waveW) * Math.min(1, dt * 5.5);
+    const at0 = T - angryAt, jolt = at0 < 0.45 ? Math.sin(at0 / 0.45 * Math.PI) : 0;
+    // angry: the arms clamp tighter across the chest with a quick jolt
+    const tight = (face === "angry" && T < faceUntil ? 0.12 : 0) + jolt * 0.12;
+    const cl = { ...CROSSED.L, e: CROSSED.L.e - tight, x: CROSSED.L.x - tight * 0.5 }, cr = { ...CROSSED.R, e: CROSSED.R.e - tight, x: CROSSED.R.x - tight * 0.5 };
+    const breathe = Math.sin(T * 1.6) * 0.02;
+    cl.x += breathe; cr.x += breathe;
+    setArm("L", waveW > 0.001 ? lerpPose(cl, wavePose(wt), ease(waveW)) : cl);
+    setArm("R", cr);
 
     // where the pointer is, relative to the head on screen
     headP.getWorldPosition(hv); hv.project(camera);
