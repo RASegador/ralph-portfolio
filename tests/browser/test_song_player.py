@@ -46,5 +46,6 @@ def test_buffering_reported(browser, server):
 def test_blocked(browser, server):
     pg = open_harness(browser, server, blocked=True)
     assert pg.evaluate("player.play(song)") is False
-    assert pg.evaluate("player.state") == "none" and pg.errors == []
+    assert pg.evaluate("player.state") == "error" and pg.errors == []                     # reported, not silent
+    assert "couldn't" in pg.evaluate("document.querySelector('.song-card').textContent").lower()
     pg.context.close()

@@ -22,10 +22,13 @@ test("every song has a usable cue sheet", () => {
   }
 });
 
-test("only recorded songs with a video are playable", () => {
-  for (const s of playableSongs()) assert.ok(s.recorded && s.videoId, s.id);
+test("every song with its official video plays (a cue sheet only sharpens the sync)", () => {
+  for (const s of playableSongs()) assert.ok(s.videoId, s.id);
   const fake = [{ id: "a", recorded: true, videoId: "x" }, { id: "b", recorded: false, videoId: "y" }, { id: "c", recorded: true, videoId: "" }];
-  assert.deepEqual(playableSongs(fake).map((s) => s.id), ["a"]);
+  assert.deepEqual(playableSongs(fake).map((s) => s.id), ["a", "b"]);
+  // Ralph's official videos: Macarena and Baby Got Back are in, Do You Remember waits for its link
+  assert.deepEqual(playableSongs().map((s) => s.id).sort(), ["beat-it", "boogie-wonderland", "i-gotta-feeling", "macarena", "party-rock-anthem", "sweet-dreams", "uptown-funk"]);
+  assert.equal(TWERK_SONG.videoId, "X53ZSxkQ3Ho");
 });
 
 test("beats come from the song clock, else from elapsed time", () => {
@@ -44,8 +47,8 @@ test("a dance run is the song's first chorus, on the bar", () => {
   }
 });
 
-test("Macarena is in the playlist and stays off until its official video is confirmed", () => {
+test("Macarena plays from its official video", () => {
   const m = SONGS.find((s) => s.id === "macarena");
-  assert.ok(m && m.artist.includes("Los del R"), "macarena listed");
-  assert.equal(playableSongs([m]).length, m.videoId && m.recorded ? 1 : 0);
+  assert.ok(m && m.artist.includes("Los del R") && m.videoId === "zWaymcVmJ-A", "macarena listed");
+  assert.equal(playableSongs([m]).length, 1);
 });

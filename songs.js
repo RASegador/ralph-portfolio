@@ -8,7 +8,8 @@
      sections  where each part starts, in beats from the downbeat; endBeat = where the song ends
                (a Dance run plays only the first chorus: chorusOf)
      recorded  true once the cue sheet was recorded by ear with tools/cue-recorder.html
-   A song plays (and joins the Dance playlist) only when it has a videoId AND a recorded cue sheet.
+   A song plays (and joins the Dance playlist) once it has its official videoId; until its cue sheet is recorded
+   the robot dances on the song's published tempo with estimated sections (recording makes the sync exact).
    Until then the values below are estimates (tempo from published sources, a typical song structure),
    good enough to build and test the choreography, not to play the song in sync. */
 
@@ -39,7 +40,7 @@ export const SONGS = [
 export const TWERK_SONG = song({ id: "baby-got-back", title: "Baby Got Back", artist: "Sir Mix-A-Lot", videoId: "X53ZSxkQ3Ho", bpm: 133, seconds: 261,
   plan: [["intro", 4], ["verse", 16], ["chorus", 8], ["verse", 16], ["chorus", 8], ["verse", 16], ["chorus", 8]] });
 
-export const isPlayable = (s) => !!(s && s.recorded && s.videoId);
+export const isPlayable = (s) => !!(s && s.videoId);   // its official video is known (a recorded cue sheet makes the sync exact)
 export const playableSongs = (list = SONGS) => list.filter(isPlayable);
 
 // where the music is, in beats: from the song's own clock when it plays, else from the time since it started

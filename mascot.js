@@ -19,7 +19,7 @@ import { rigRobot, shapeHand } from "./robot-rig.js";
 import { TAU, clamp, ease, go, pulse, accent, mix, POSE0, P, clampPose, poseDelta } from "./robot-pose.js";
 import { ACTION_SPECS, twerkPose, flexPose, levitatePose } from "./robot-actions.js";
 import { ROUTINES, TA_DA, Choreographer } from "./robot-dance.js";
-import { SONGS, TWERK_SONG, beatFromTime, playableSongs, isPlayable, chorusOf } from "./songs.js";
+import { SONGS, TWERK_SONG, beatFromTime, isPlayable } from "./songs.js";
 import { SongDance } from "./robot-songs.js";
 import { createSongPlayer } from "./song-player.js";
 import { createGears } from "./robot-gears.js";
@@ -260,7 +260,7 @@ async function build(THREE) {
   addEventListener("rasbot:speaking", (e) => {
     talking = !!e.detail.on;
     about.classList.toggle("is-talking", talking);
-    if (talking) { stopDance(); stopLoud(); if (window.RASMusic) window.RASMusic.stop(0.2); }   // never play music (or twerk) over the voice
+    if (talking) { stopDance(); stopLoud(); }   // never play a song over the voice
     if (talking && gesture && gesture.kind === "idle") endGesture();             // idle moves never run over the voice
     if (!talking && speakingOwn) { speakingOwn = false; if (jk) jokeNext(); }
   });
@@ -417,21 +417,29 @@ async function build(THREE) {
   }
   function endGesture() { if (gesture) gesture.ending = true; }
 
-  /* ---------- Dance: a random track from the playlist, danced until the button is pressed again ----------
-     The playlist is the built-in synth tracks (robot-music.js, generic choreography: robot-dance.js) plus every
-     licensed song with a recorded cue sheet (songs.js), each with its own choreography (robot-songs.js),
-     streamed by YouTube's own player (song-player.js). A song the player can't start falls back to a synth
-     track; when a song ends, the next random track starts. */
+  /* ---------- Dance: a random song from the playlist, danced from start to finish ----------
+     The playlist is every song with its official video (songs.js), each with its own choreography (robot-songs.js),
+     streamed by YouTube's own player (song-player.js) with the song's vocals and all. The dance follows the
+     player's clock; if the song can't play, the card says so and the robot keeps dancing on the song's tempo.
+     (Only if no song had a video at all would it dance its generic routines, silently.) */
   const songSlot = document.getElementById("songSlot");
-  let songPlayer = null, playAll = false, lastTrack = null;
-  const player = () => songPlayer || (songPlayer = songSlot ? createSongPlayer(songSlot) : null);
-  const synthIds = () => (window.RASMusic && window.RASMusic.tracks ? window.RASMusic.tracks : ["Funky Bot"]).map((n) => "synth:" + n);
-  const songList = () => (playAll ? SONGS.filter((x) => x.videoId) : playableSongs());
-  function playlist() { return [...synthIds(), ...songList().map((x) => x.id)]; }
-  const RUN_BEATS = 32;          // a synth track's run, about as long as a song's chorus
-  function startSynth(id) {
-    const name = id.slice(6), m = window.RASMusic && window.RASMusic.start(Infinity, name);
-    dance = { kind: "synth", track: m ? "synth:" + m.name : id, choreo: new Choreographer(), t0: now() + (m ? m.delay : 0), bpm: m ? m.bpm : 112, music: !!m, beat: 0 };
+  let songPlayer = null, lastTrack = null;
+  const player = () => {
+    if (!songPlayer && songSlot) {
+      songPlayer = createSongPlayer(songSlot);
+      songPlayer.onfail = () => {                       // the song couldn't play: keep dancing on its tempo, silently
+        if (dance && dance.kind === "song" && !dance.stopping) songFailed(dance);
+        if (twerkSongOn) twerkSongOn = false;
+      };
+    }
+    return songPlayer;
+  };
+  const songList = () => SONGS.filter(isPlayable);
+  function playlist() { return songList().map((x) => x.id); }
+  const RUN_BEATS = 32;          // the generic (no songs) run
+  function songFailed(d) { if (!d.failed) { d.failed = true; d.failT0 = now(); d.failBeat = d.beat; } }
+  function startGeneric() {
+    dance = { kind: "generic", track: null, choreo: new Choreographer(), t0: now(), bpm: 112, music: false, beat: 0 };
   }
   function startDance(opts = {}) {
     gesture = null; gestureW = 0;
@@ -439,18 +447,11 @@ async function build(THREE) {
     const list = playlist().filter((id) => id !== lastTrack);
     const id = opts.track || list[(Math.random() * list.length) | 0];
     lastTrack = id;
-    if (window.RASMusic) window.RASMusic.stop(0.2);
-    if (songPlayer) songPlayer.stop(0.3);
     const song = SONGS.find((x) => x.id === id);
-    if (song && song.videoId && player()) {
-      const chorus = chorusOf(song);                    // one run = the song's first chorus
-      const d = dance = { kind: "song", track: id, song, sd: new SongDance(song), chorus, t0: now(), beat: chorus.start, music: true };
-      songPlayer.play(song, chorus.startSec).then((ok) => {
-        if (ok || dance !== d || d.stopping) return;
-        const synth = synthIds().filter((x) => x !== lastTrack);               // YouTube unavailable: dance to a synth track instead
-        lastTrack = synth[(Math.random() * synth.length) | 0]; startSynth(lastTrack); paintBar();
-      });
-    } else startSynth(id.startsWith("synth:") ? id : synthIds()[0]);
+    if (song && isPlayable(song) && player()) {
+      const d = dance = { kind: "song", track: id, song, sd: new SongDance(song), t0: now(), beat: Math.max(0, beatFromTime(song.start || 0, song, 0)), music: true };
+      songPlayer.play(song, song.start || 0).then((ok) => { if (!ok && dance === d && !d.stopping) songFailed(d); });
+    } else { if (songPlayer) songPlayer.stop(0.3); startGeneric(); }
     notesEl.hidden = false;
   }
   /* ---------- actions: Dance, Twerk, Flex, Levitate (one at a time, from the toolbar) ----------
@@ -464,7 +465,7 @@ async function build(THREE) {
   };
   // the twerk's beat (seconds → beats); the song player takes this over when the song plays
   // Twerk's hips follow "Baby Got Back" on the song's own clock while it plays, else its default tempo
-  let twerkSongOn = false, lastTwerkBeat = 0;
+  let twerkSongOn = false, lastTwerkBeat = 0, twerkReplayAt = 0;
   const twerkBeat = (t) => {
     const st = twerkSongOn && songPlayer ? songPlayer.time() : null;
     return (lastTwerkBeat = beatFromTime(st, TWERK_SONG, t));
@@ -475,10 +476,10 @@ async function build(THREE) {
   const paintBar = () => { if (!bar) return; const on = dance && !dance.stopping ? "dance" : action && action.endAt === null ? action.name : queued;
     bar.querySelectorAll("[data-act]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.act === on))); };
   function startAction(name) {
-    if (dance) { dance = null; notesEl.hidden = true; if (window.RASMusic) window.RASMusic.stop(0.3); if (songPlayer) songPlayer.stop(0.3); }
+    if (dance) { dance = null; notesEl.hidden = true; if (songPlayer) songPlayer.stop(0.3); }
     stopTwerkSong(0.4);
-    // Twerk plays "Baby Got Back" from its opening line (official upload only, once confirmed and recorded)
-    if (name === "twerk" && (playAll ? !!TWERK_SONG.videoId : isPlayable(TWERK_SONG)) && player()) { twerkSongOn = true; songPlayer.play(TWERK_SONG, TWERK_SONG.start); }
+    // Twerk plays "Baby Got Back" from its opening line (the official video)
+    if (name === "twerk" && isPlayable(TWERK_SONG) && player()) { twerkSongOn = true; songPlayer.play(TWERK_SONG, TWERK_SONG.start); }
     gesture = null; gestureW = 0;
     const A = ACTIONS[name];
     action = { name, t0: now(), endAt: null };
@@ -598,19 +599,19 @@ async function build(THREE) {
   function stopDance() {
     if (!dance) return;
     dance.stopping = true; paintBar();
-    if (window.RASMusic) window.RASMusic.stop(0.6);
     if (songPlayer) songPlayer.stop(0.6);
   }
   // the pose of the current dance at time T (seconds). A song follows the player's own clock, so it waits
   // while the video buffers (or hasn't started yet) instead of running ahead of the music.
   function dancePose(d, T) {
     if (d.kind === "song") {
-      const st = songPlayer ? songPlayer.time() : null;
-      if (st !== null) d.beat = Math.max(0, beatFromTime(st, d.song, 0));
+      const st = d.failed || !songPlayer ? null : songPlayer.time();
+      if (d.failed) d.beat = d.failBeat + (T - d.failT0) * d.song.bpm / 60;     // no song: keep going on its tempo
+      else if (st !== null) d.beat = Math.max(0, beatFromTime(st, d.song, 0));
       return d.sd.pose(d.beat);
     }
     d.beat = Math.max(0, (T - d.t0) * d.bpm / 60);
-    const p = d.choreo.pose(d.beat);                   // a synth run: RUN_BEATS, ending on the ta-da
+    const p = d.choreo.pose(d.beat);                   // the generic run: RUN_BEATS, ending on the ta-da
     return d.beat > RUN_BEATS - 2 ? mix(p, TA_DA, go((d.beat - (RUN_BEATS - 2)) * 1.4)) : p;
   }
   const smooth = { ...POSE0 };   // follows the dance pose with a little lag, so moves flow instead of snapping
@@ -1055,7 +1056,7 @@ async function build(THREE) {
     window.__shao = {
       request: (name, opts) => request(name, opts),
       poke: () => poke(),
-      playAllSongs: (on) => { playAll = !!on; },                  // (tests: treat every song with a video as playable)
+      playAllSongs: () => {},                                     // (tests: every song with its video plays now)
       clearance,
       clearanceWho: () => clearWho,
       snap: () => { renderer.render(scene, camera); return renderer.domElement.toDataURL("image/png"); },   // (a frame, as drawn now)
@@ -1076,7 +1077,7 @@ async function build(THREE) {
           expr, tint: cur.tAmt,
           routine: dance && !dance.stopping ? (dance.kind === "song" ? dance.sd.moveAt(dance.beat) : dance.choreo.routineAt(dance.beat)) : null,
           track: dance && !dance.stopping ? dance.track : null, beat: dance ? dance.beat : null,
-          music: !!(window.RASMusic && window.RASMusic.playing) || !!(songPlayer && songPlayer.state === "playing"),
+          music: !!(songPlayer && songPlayer.state === "playing"),
           songState: songPlayer ? songPlayer.state : "none",
           twerkBeat: lastTwerkBeat, gears: gears.active(), bonk: +bonk.toFixed(3), lift: lastLift, facing, handKnee: [+handKnee.armL.toFixed(3), +handKnee.armR.toFixed(3)], pose: { ...applied }, bad, gesture: gesture ? gesture.name : null };
       },
@@ -1109,8 +1110,13 @@ async function build(THREE) {
       // dancing: only when someone presses "Make Me Dance!"
       if (dance && chatOpen && !dance.stopping) stopDance();
       if (chatOpen) stopLoud();
-      // one run per press: a song's chorus, or RUN_BEATS of a synth track, then it finishes by itself
-      if (dance && !dance.stopping && dance.beat >= (dance.kind === "song" ? dance.chorus.end : RUN_BEATS)) stopDance();
+      // one run per press: the whole song, until its video ends (a song that couldn't play: its estimated length;
+      // the generic dance: RUN_BEATS), then it finishes by itself. Twerk's song starts again if it ends mid-twerk.
+      if (dance && !dance.stopping) {
+        const sp = songPlayer ? songPlayer.state : "none";
+        if (dance.kind === "song" ? (dance.failed ? dance.beat >= dance.song.endBeat : sp === "ended") : dance.beat >= RUN_BEATS) stopDance();
+      }
+      if (twerkSongOn && songPlayer && songPlayer.state === "ended" && T > twerkReplayAt) { twerkReplayAt = T + 3; songPlayer.play(TWERK_SONG, TWERK_SONG.start); }
       if (dance) {
         if (dance.stopping) {
           danceW = Math.max(0, danceW - dt * 3);
@@ -1337,7 +1343,7 @@ async function build(THREE) {
   // render only while the About section is on screen and the tab is visible
   const setRun = () => {
     const on = onScreen && !document.hidden;
-    if (on && !running) { running = true; clock.getDelta(); requestAnimationFrame(tick); }
+    if (on && !running) { running = true; clock.getDelta(); requestAnimationFrame(tick); const p = player(); if (p) p.warm(); }   // (YouTube's player gets ready now, before any press)
     else if (!on) { running = false; stopDance(); stopLoud(); }
   };
   new IntersectionObserver(([en]) => {

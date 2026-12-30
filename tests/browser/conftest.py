@@ -29,21 +29,25 @@ def browser():
 FAKE_YT = """
 (() => {
   const calls = []; const players = [];
-  window.__yt = { calls, players, time: 0, state: 1, blocked: false };
+  // failNext: the next video reports an embed error · autoplayBlocked: videos load but don't start until tapped
+  window.__yt = { calls, players, time: 0, state: 1, blocked: false, failNext: false, autoplayBlocked: false };
   window.__ytInstall = () => {
     window.YT = { PlayerState: { UNSTARTED: -1, ENDED: 0, PLAYING: 1, PAUSED: 2, BUFFERING: 3, CUED: 5 },
       Player: function (el, opts) {
         const self = this; players.push(self); calls.push(["new", opts && opts.playerVars]);
-        let vol = 100, playing = false;
-        self.loadVideoById = (o) => { calls.push(["loadVideoById", o]); playing = true; window.__yt.time = (o && o.startSeconds) || 0; setTimeout(() => opts.events && opts.events.onStateChange && opts.events.onStateChange({ data: 1, target: self }), 10); };
-        self.playVideo = () => { calls.push(["playVideo"]); playing = true; };
+        let vol = 100, playing = false, unstarted = false;
+        self.loadVideoById = (o) => { calls.push(["loadVideoById", o]); window.__yt.time = (o && o.startSeconds) || 0;
+          if (window.__yt.failNext) { window.__yt.failNext = false; playing = false; setTimeout(() => opts.events && opts.events.onError && opts.events.onError({ data: 150, target: self }), 10); return; }
+          if (window.__yt.autoplayBlocked) { playing = false; unstarted = true; return; }
+          playing = true; setTimeout(() => opts.events && opts.events.onStateChange && opts.events.onStateChange({ data: 1, target: self }), 10); };
+        self.playVideo = () => { calls.push(["playVideo"]); playing = true; unstarted = false; };
         self.pauseVideo = () => { calls.push(["pauseVideo"]); playing = false; };
         self.stopVideo = () => { calls.push(["stopVideo"]); playing = false; };
         self.seekTo = (s) => { calls.push(["seekTo", s]); window.__yt.time = s; };
         self.setVolume = (v) => { vol = v; calls.push(["setVolume", v]); };
         self.getVolume = () => vol;
         self.getCurrentTime = () => window.__yt.time;
-        self.getPlayerState = () => (playing ? window.__yt.state : 2);
+        self.getPlayerState = () => (playing ? window.__yt.state : unstarted ? -1 : 2);
         self.getIframe = () => el;
         setTimeout(() => opts.events && opts.events.onReady && opts.events.onReady({ target: self }), 10);
       } };

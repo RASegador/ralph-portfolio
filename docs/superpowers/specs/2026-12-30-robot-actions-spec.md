@@ -189,3 +189,16 @@ Use properly licensed recordings or authorized audio sources.
   (arms out, palms up, opposite shoulders, behind the head, opposite front hips, back pockets, three hip circles,
   hop and a quarter turn), four rounds, so a chorus ends facing the front again. Verses: rumba steps, hip sways, claps.
   It plays only from the rights holder's official upload, once its video ID is confirmed and its cue sheet recorded.
+
+## Addendum (Dec 31, Ralph): real songs, now
+
+- **Dance plays the real songs only:** the official videos (vocals and all, the whole song, from the top), never generated
+  beats. The synth tracks are gone from Dance (robot-music.js is no longer loaded). A run lasts until the video ends.
+  This replaces the chorus-only runs.
+- **Twerk plays "Baby Got Back"** (official video) from the start of the action; it starts again if it ends mid-twerk,
+  and stops when Twerk stops or another action starts.
+- **Songs play as soon as they have their official video.** Until a song's cue sheet is recorded, the robot dances on
+  the song's published tempo with estimated sections; recording a cue sheet (tools/cue-recorder.html) makes the sync exact.
+- **No silent failures:** YouTube's player is set up when the robot section comes on screen, so a press starts the song
+  inside the click. If a song can't load, the card says so (and the robot keeps dancing on the song's tempo); if the
+  browser blocks autoplay, the card asks for a tap on the video.

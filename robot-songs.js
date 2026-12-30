@@ -312,8 +312,26 @@ export class SongDance {
     }
   }
   _at(b) { const t = this.timeline; let lo = 0, hi = t.length - 1; b = clamp(b, 0, this.song.endBeat); while (lo < hi) { const m = (lo + hi + 1) >> 1; if (t[m].start <= b) lo = m; else hi = m - 1; } return lo; }
-  moveAt(b) { return this.timeline[this._at(b)].name; }
+  // past the planned end (the video runs longer than estimated): keep cycling the last 16 beats, carrying the turns on
+  _wrap(b) {
+    const e = this.song.endBeat, W = 16, s0 = e - W;
+    if (b <= e) return [b, 0];
+    const k = Math.floor((b - s0) / W);
+    return [b - k * W, k];
+  }
+  moveAt(b) { return this.timeline[this._at(this._wrap(b)[0])].name; }
   pose(b) {
+    const [w, k] = this._wrap(b), e = this.song.endBeat;
+    if (k === 0 && b <= e - 2) return this._pose(b);
+    const D = this._pose(e).spin - this._pose(e - 16).spin;
+    let p = this._pose(w); p.spin += k * D;
+    if (w > e - 2) {                                    // the last 2 beats of each cycle blend into where the next one starts
+      const q = this._pose(w - 16); q.spin += (k + 1) * D;
+      p = mix(p, q, go((w - (e - 2)) / 2));
+    }
+    return p;
+  }
+  _pose(b) {
     const i = this._at(b), seg = this.timeline[i], c = this.moves.cells[seg.name];
     const local = clamp(b - seg.start, 0, seg.len);
     let p = c.fn(local, 1); p.spin += seg.spinOff;

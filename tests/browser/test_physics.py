@@ -19,9 +19,6 @@ def test_no_overlap_during_actions(page):
         page.evaluate(f"window.__shao.request('{name}')")
         assert run_for(page, secs) > -0.015, name
         page.evaluate(f"window.__shao.request('{name}')"); page.wait_for_timeout(2000)
-    page.evaluate("window.__shao.request('dance', { track: 'synth:Chip Bounce' })")
-    assert run_for(page, 12) > -0.015, "synth dance"
-    page.evaluate("window.__shao.request('dance')"); page.wait_for_timeout(1500)
     page.evaluate("window.__shao.playAllSongs(true)")
     ids = page.evaluate("import('/songs.js').then(m => m.SONGS.filter(s => s.videoId).map(s => s.id))")
     for sid in ids:

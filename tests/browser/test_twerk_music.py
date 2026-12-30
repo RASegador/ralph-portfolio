@@ -13,7 +13,8 @@ def wait_for(page, cond, timeout=5.0):
         page.wait_for_timeout(100)
     return st(page)
 
-def test_unconfirmed_song_stays_silent(page):
+def test_song_without_a_video_stays_silent(page):
+    page.evaluate("import('/songs.js').then(m => { m.TWERK_SONG.videoId = ''; })")
     page.evaluate("window.__shao.request('twerk')"); page.wait_for_timeout(1500)
     assert page.evaluate(LOADS) == [] and st(page)["action"] == "twerk"
 

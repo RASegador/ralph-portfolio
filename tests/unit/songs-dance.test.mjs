@@ -128,3 +128,13 @@ test("Macarena: the arm sequence on every beat, a quarter turn each round, back 
   const turned = (sp(c.end - 0.3) - sp(c.start + 0.4)) / (2 * Math.PI);
   assert.ok(Math.abs(turned - Math.round(turned)) < 0.01, `ends facing the front (${turned} turns)`);
 });
+
+test("a video that runs longer than planned: the dance keeps going smoothly, repeating its last 16 beats", () => {
+  for (const s of SONGS) {
+    const d = new SongDance(s), e = s.endBeat, max = s.id === "sweet-dreams" ? 0.45 : 0.3;   // (same limits as the smoothness test)
+    let prev = d.pose(e - 4), worst = 0;
+    for (let b = e - 4 + 0.02; b < e + 48; b += 0.02) { const p = d.pose(b); worst = Math.max(worst, poseDelta(p, prev)); prev = p; }
+    assert.ok(worst < max, `${s.id}: jump ${worst.toFixed(2)} past the end`);
+    assert.equal(d.moveAt(e + 3), d.moveAt(e - 13), `${s.id}: same move one cycle later`);
+  }
+});

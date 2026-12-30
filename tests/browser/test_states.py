@@ -19,10 +19,11 @@ def test_rapid_switch(page):
     page.evaluate(CONFIRM)
     page.evaluate("window.__shao.request('twerk')"); page.wait_for_timeout(200)
     page.evaluate("window.__shao.request('flex')"); page.wait_for_timeout(200)
-    page.evaluate("window.__shao.request('dance', { track: 'synth:Disco Circuit' })"); page.wait_for_timeout(2000)
+    page.evaluate("window.__shao.request('dance', { track: 'sweet-dreams' })"); page.wait_for_timeout(2000)
     s = st(page)
     assert s["action"] == "dance" and page.evaluate(LIT) == ["dance"] and not s["bad"], (s["action"], page.evaluate(LIT))
-    assert sources(page) == [True, False], sources(page)          # exactly one source: the synth track, the twerk song stopped
+    s = st(page)
+    assert s["track"] == "sweet-dreams" and sources(page) == [False, True], sources(page)   # one source: the dance's song (the twerk song stopped)
 
 def test_levitate_lands_first(page):
     page.evaluate("window.__shao.request('levitate')"); page.wait_for_timeout(2500)
@@ -43,7 +44,7 @@ def test_levitate_lands_first(page):
 def test_voice_and_chat_interrupt(page):
     page.evaluate(CONFIRM)
     for name in ("dance", "twerk", "flex"):
-        page.evaluate(f"window.__shao.request('{name}', {{ track: 'synth:Funky Bot' }})"); page.wait_for_timeout(1200)
+        page.evaluate(f"window.__shao.request('{name}')"); page.wait_for_timeout(1200)
         page.evaluate("dispatchEvent(new CustomEvent('rasbot:speaking', { detail: { on: true } }))")
         s = wait_for(page, lambda s: s["action"] is None or (s["action"] is not None and False), 1.0)
         assert page.evaluate(LIT) == [] and sources(page) == [False, False], (name, page.evaluate(LIT), sources(page))
