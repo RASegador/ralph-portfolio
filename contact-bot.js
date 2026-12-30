@@ -5,6 +5,9 @@
    - it stands in its own box, arms crossed over its chest (confident, a little intimidating)
    - its head and eyes follow the mouse, gently (the body barely turns)
    - now and then it uncrosses one arm to wave, then folds it back; it breathes and sways a little
+   - when the Contact section scrolls into view it says "Do you have a project in mind? Don't be shy!"
+     (voice only, no caption), moving its mouth, head and body as it talks; once per visit to the
+     section: it says it again only after you've scrolled away and come back
    - poke it: it goes red-faced and angry, says one of its lines, and turns away annoyed;
      the angry face always wins over waving and following the mouse until it calms down
    Separate from the main robot (mascot.js): it has its own scene and loads only when the
@@ -115,7 +118,8 @@ async function build(THREE, host) {
   const waistObj = N("Abdomen") || N("Pelvis");
   const waist = waistObj ? new THREE.Box3().setFromObject(waistObj).getCenter(new THREE.Vector3()).y : all.min.y + (all.max.y - all.min.y) * 0.45;
   const top = all.max.y + 0.03, cx = (all.min.x + all.max.x) / 2, cz = (all.min.z + all.max.z) / 2;
-  const halfW = Math.max(all.max.x - cx, cx - all.min.x) * 0.95;      // shoulder to fingertips, either side
+  // half the width to keep in view: the arms at rest, or the raised waving hand (which reaches further out), plus a margin
+  const halfW = Math.max(all.max.x - cx, cx - all.min.x, 0.8) * 1.06;
   const resize = () => {
     const w = cv.clientWidth, h = cv.clientHeight;
     if (!w || !h) return;
@@ -171,6 +175,35 @@ async function build(THREE, host) {
   });
   host.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); const r = cv.getBoundingClientRect(); host.dispatchEvent(new PointerEvent("pointerdown", { clientX: r.left + r.width / 2, clientY: r.top + r.height * 0.3 })); } });
 
+  /* ---------- the spoken greeting when the Contact section comes into view ---------- */
+  const GREETING = "Do you have a project in mind? Don't be shy!";
+  const section = document.getElementById("contact") || host;
+  let armed = true, greetTimer = 0, mine = false, talking = false, talkW = 0;
+  let pending = 0;                                                  // asked to speak, waiting for the voice to start
+  addEventListener("rasbot:speaking", (e) => {
+    const on = !!(e.detail && e.detail.on);
+    if (on && mine) { talking = true; pending = 0; }
+    if (!on) {
+      if (pending) armed = true;                                    // the browser didn't let it speak (no click yet): try again next visit
+      talking = false; mine = false; pending = 0;
+    } else if (!mine) talking = false;                              // someone else is speaking (the chat): don't lip-sync it
+  });
+  setInterval(() => { if (pending && now() - pending > 2.5) { pending = 0; mine = false; armed = true; } }, 1000);
+  function greet() {
+    if (!window.RASBot || !window.RASBot.say) return;
+    if (face === "angry" && now() < faceUntil) return;
+    mine = true;
+    const heard = window.RASBot.say(GREETING, { pitch: 1.3, rate: 1.02 });
+    if (!heard) { mine = false; return; }                           // voice muted or not available: stay quiet
+    armed = false; pending = now();
+    setFace("happy", 3.5);
+    nextWave = Math.max(nextWave, now() + 4);                       // no wave over the line
+  }
+  new IntersectionObserver((es) => es.forEach((e) => {
+    if (e.isIntersecting) { if (armed) { clearTimeout(greetTimer); greetTimer = setTimeout(greet, 700); } }
+    else { clearTimeout(greetTimer); armed = true; }                // left the section: it may greet again next time
+  }), { threshold: 0.35 }).observe(section);
+
   /* ---------- loop (only while on screen) ---------- */
   const clock = new THREE.Clock();
   const hv = new THREE.Vector3();
@@ -194,6 +227,7 @@ async function build(THREE, host) {
     const cl = { ...CROSSED.L, e: CROSSED.L.e - tight, x: CROSSED.L.x - tight * 0.5 }, cr = { ...CROSSED.R, e: CROSSED.R.e - tight, x: CROSSED.R.x - tight * 0.5 };
     const breathe = Math.sin(T * 1.6) * 0.02;
     cl.x += breathe; cr.x += breathe;
+    const armBob = talkW * Math.sin(T * 4.4) * 0.05; cl.x += armBob; cr.x += armBob * 0.8;   // the crossed arms bob as it talks
     setArm("L", waveW > 0.001 ? lerpPose(cl, wavePose(wt), ease(waveW)) : cl);
     setArm("R", cr);
 
@@ -210,8 +244,12 @@ async function build(THREE, host) {
     const k = Math.min(1, dt * (angry ? 9 : 4.5));            // smooth, no jitter
     yaw += (ty - yaw) * k; pitch += (tp - pitch) * k; roll += (-yaw * 0.25 - roll) * k;
     const recoil = at < 0.5 ? Math.sin(at / 0.5 * Math.PI) * 0.1 : 0;
-    headP.rotation.set(pitch - recoil * 0.6, yaw, roll + (angry ? Math.sin(T * 3) * 0.02 : 0), "YXZ");
-    rig.rotation.y = yaw * 0.12;                               // the body follows only a touch
+    talkW += ((talking ? 1 : 0) - talkW) * Math.min(1, dt * 6);
+    // talking: little nods and tilts of the head, a gentle sway of the body
+    const tNod = (Math.sin(T * 5.2) * 0.045 + Math.sin(T * 2.3) * 0.02) * talkW, tTilt = Math.sin(T * 2.9) * 0.05 * talkW;
+    headP.rotation.set(pitch - recoil * 0.6 + tNod, yaw, roll + tTilt + (angry ? Math.sin(T * 3) * 0.02 : 0), "YXZ");
+    rig.rotation.y = yaw * 0.12 + Math.sin(T * 1.7) * 0.035 * talkW;   // the body follows only a touch
+    rig.rotation.z = Math.sin(T * 2.2) * 0.012 * talkW;
     rig.position.z = -recoil * 0.25;
     rig.position.y = Math.sin(T * 1.3) * 0.004;
 
@@ -229,7 +267,8 @@ async function build(THREE, host) {
       eyeR.position.set(eyeP0[1].x + eyeX, eyeP0[1].y + eyeY, eyeP0[1].z);
       eyeL.rotation.z = cur.tilt; eyeR.rotation.z = -cur.tilt;
     }
-    if (smile) smile.scale.set(smileBase.x * cur.mx, smileBase.y * cur.my, smileBase.z);
+    const mouth = talkW > 0.01 ? 1 - talkW + talkW * (0.45 + 0.85 * Math.abs(Math.sin(T * 13) * Math.sin(T * 4.7 + 1))) : 1;   // opens and closes while it talks
+    if (smile) smile.scale.set(smileBase.x * cur.mx * (1 + 0.12 * talkW), smileBase.y * cur.my * mouth, smileBase.z);
     if (faceMat) { faceMat.emissive.copy(faceCol).lerp(RED, cur.tint); faceMat.emissiveIntensity = faceGlow * (1 - 0.1 * cur.tint); }
     if (visorMat) visorMat.emissive.copy(RED).multiplyScalar(0.32 * cur.tint);
 
