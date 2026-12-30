@@ -115,3 +115,18 @@
   } else orbit.classList.add("is-live", "in");
   showIdle();
 })();
+
+/* About portrait: tilts a little toward the mouse, with a soft light that follows it */
+(() => {
+  const fig = document.getElementById("aboutPhoto");
+  if (!fig || matchMedia("(prefers-reduced-motion: reduce)").matches || !matchMedia("(hover: hover)").matches) return;
+  const frame = fig.querySelector(".ap-frame");
+  frame.addEventListener("pointermove", (e) => {
+    const r = frame.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+    frame.style.setProperty("--ty", ((x - 0.5) * 10).toFixed(2) + "deg");
+    frame.style.setProperty("--tx", ((0.5 - y) * 8).toFixed(2) + "deg");
+    frame.style.setProperty("--mx", (x * 100).toFixed(1) + "%");
+    frame.style.setProperty("--my", (y * 100).toFixed(1) + "%");
+  });
+  frame.addEventListener("pointerleave", () => ["--tx", "--ty", "--mx", "--my"].forEach((p) => frame.style.removeProperty(p)));
+})();
