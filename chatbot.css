@@ -270,3 +270,14 @@ form.inquiry .field input, form.inquiry .field select, form.inquiry .field texta
 .about-photo figcaption strong { font-size: 16px; font-weight: 800; letter-spacing: -0.01em; color: var(--fg); }
 .about-photo figcaption span { font-family: var(--mono); font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--accent-soft); }
 @media (max-width: 980px) { .ap-frame { max-width: 360px; } }
+
+/* About layout: story + facts on the left (facts in two columns), portrait on the right, no empty gaps */
+.about-grid { align-items: start; }
+.about-main { display: grid; gap: clamp(28px, 4vw, 48px); min-width: 0; }
+.about-main .about-facts { display: grid; grid-template-columns: 1fr 1fr; gap: 0 clamp(24px, 3vw, 44px); }
+.about-photo { position: sticky; top: 110px; margin: 0; justify-self: end; width: 100%; max-width: 420px; }
+.about-main .fact-group + .fact-group { margin-top: 0; }           /* side by side: line the two lists up */
+@media (max-width: 1180px) { .about-main .about-facts { grid-template-columns: 1fr; } .about-main .fact-group + .fact-group { margin-top: 36px; } }
+@media (max-width: 980px) {
+  .about-photo { position: relative; top: auto; justify-self: start; max-width: 360px; order: -1; }
+}
