@@ -28,8 +28,9 @@ export function createSongPlayer(slot) {
   const card = document.createElement("div");
   card.className = "song-card";
   card.setAttribute("aria-live", "polite");
-  card.style.cssText = "visibility:hidden;width:240px;min-height:230px";
-  card.innerHTML = '<div class="song-frame" style="width:240px;height:200px"><div></div></div><p class="song-title"></p>';
+  card.style.cssText = "visibility:hidden;width:200px;min-height:244px";      // (YouTube's minimum player size: 200×200)
+  card.innerHTML = '<p class="song-head"><span class="song-eq" aria-hidden="true"><i></i><i></i><i></i></span>Now playing</p>' +
+    '<div class="song-frame" style="width:200px;height:200px"><div></div></div><p class="song-title"></p>';
   slot.appendChild(card);
   const mount = card.querySelector(".song-frame > div"), label = card.querySelector(".song-title");
   let player = null, ready = null, isReady = false, started = false, fadeTimer = 0, token = 0, failed = false, loadedAt = 0, noteTimer = 0;
@@ -48,7 +49,7 @@ export function createSongPlayer(slot) {
   function makePlayer() {
     return new Promise((resolve) => {
       player = new window.YT.Player(mount, {
-        host: "https://www.youtube-nocookie.com", width: 240, height: 200,
+        host: "https://www.youtube-nocookie.com", width: 200, height: 200,
         playerVars: { controls: 0, modestbranding: 1, rel: 0, playsinline: 1, disablekb: 1, fs: 0, iv_load_policy: 3 },
         events: { onReady: () => { isReady = true; resolve(true); }, onError: () => { if (started) fail("Couldn't load the song here. Try again in a moment."); } },
       });
