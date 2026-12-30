@@ -10,12 +10,18 @@
      main chat (curious while you type, thinking, happy/excited/confused/sad replies)
    - drag anywhere else on it, or around it: spin it to see its sides and back
    - leave it alone for 5 seconds: a random funny idle move (hip shake, twerk, scratch, stretch, look around,
-     shrug, foot tapping); the toolbar beside it plays Dance (7 dances with music), Walk, Jump and Levitate
+     shrug, foot tapping); the toolbar beside it plays Dance (with music), Twerk, Flex and Levitate
    - its head follows the mouse, and it talks along with the chat's voice
    Loads after the page, only where WebGL works and motion isn't reduced;
    otherwise a picture of its face stays and opens the chat.
    ===================================================================== */
 import { rigRobot, shapeHand } from "./robot-rig.js";
+import { TAU, clamp, ease, go, pulse, accent, mix, POSE0, P, clampPose, poseDelta } from "./robot-pose.js";
+import { ACTION_SPECS, twerkPose, flexPose, levitatePose } from "./robot-actions.js";
+import { ROUTINES, TA_DA, Choreographer } from "./robot-dance.js";
+import { SONGS, TWERK_SONG, beatFromTime, playableSongs, isPlayable, chorusOf } from "./songs.js";
+import { SongDance } from "./robot-songs.js";
+import { createSongPlayer } from "./song-player.js";
 
 const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const okGL = (() => { try { const c = document.createElement("canvas"); return !!(c.getContext("webgl2") || c.getContext("webgl")); } catch (_) { return false; } })();
@@ -55,8 +61,6 @@ function pick(list, key) {                           // random, but never the sa
   let x; do { x = list[(Math.random() * list.length) | 0]; } while (x === lastPick.get(key));
   lastPick.set(key, x); return x;
 }
-const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-const ease = (t) => t * t * (3 - 2 * t);
 const wrapPi = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
 /* a damped spring: limbs settle back with a little wobble */
@@ -199,7 +203,6 @@ async function build(THREE) {
   const touch = (stop = true) => {
     lastTouch = now();
     if (stop && dance) stopDance();
-    if (stop && action && action.name === "walk") endAction();
     if (gesture && gesture.kind === "idle") endGesture();
     idleCount = 0;
     if (sleepy) { sleepy = false; feel("surprised", 0.9, ["happy", 1.5]); }
@@ -225,14 +228,17 @@ async function build(THREE) {
     smug:        { eLx: 1.05, eLy: 0.55, eRx: 1.05, eRy: 0.75, tilt: 0.12, mx: 1.05, my: 0.9, mr: 0.28, tAmt: 0, hz: 0.1, hp: -0.06, lookX: 0.008, lookY: 0 },
     wink:        { eLx: 1.1, eLy: 0.9, eRx: 1.1, eRy: 0.08, tilt: 0, mx: 1.2, my: 1.4, mr: 0.15, tAmt: 0, hz: 0.14, hp: -0.04, lookX: 0, lookY: 0 },
     meh:         { eLx: 1.05, eLy: 0.42, eRx: 1.05, eRy: 0.42, tilt: -0.05, mx: 0.85, my: 0.22, mr: 0.1, tAmt: 0, hz: -0.06, hp: 0.04, lookX: -0.01, lookY: 0.004 },
+    // Flex: very pleased with itself — half-lidded eyes, one brow up, a crooked grin, chin up, the whole face glowing yellow
+    smugYellow:  { eLx: 1.05, eLy: 0.5, eRx: 1.05, eRy: 0.72, tilt: 0.14, mx: 1.12, my: 0.95, mr: 0.32, tint: "yellow", tAmt: 1, hz: 0.12, hp: -0.08, lookX: 0.01, lookY: 0 },
     embarrassed: { eLx: 0.9, eLy: 0.7, eRx: 0.9, eRy: 0.7, tilt: -0.2, mx: 0.6, my: 0.7, mr: 0.2, tint: "pink", tAmt: 0.75, hz: -0.1, hp: 0.12, lookX: -0.015, lookY: -0.012 },
   };
-  const TINTS = { red: new THREE.Color(1, 0.08, 0.08), blue: new THREE.Color(0.25, 0.4, 1), gold: new THREE.Color(1, 0.8, 0.2), pink: new THREE.Color(1, 0.35, 0.6) };
+  const TINTS = { red: new THREE.Color(1, 0.08, 0.08), blue: new THREE.Color(0.25, 0.4, 1), gold: new THREE.Color(1, 0.8, 0.2), yellow: new THREE.Color(1, 0.82, 0.1), pink: new THREE.Color(1, 0.35, 0.6) };
   const cur = { ...EX.neutral }, curTint = new THREE.Color(0, 0, 0);
   let expr = "neutral", exprUntil = 0, exprAfter = null;
   // show an expression for a while (then go back to the mood underneath, or to `after`)
   function feel(name, secs = 2.5, after = null) { expr = name; exprUntil = now() + secs; exprAfter = after; }
-  const mood = () => (sleepy ? "sleepy" : dance ? "excited" : "neutral");
+  // the face underneath short reactions: a running action's own face, else sleepy / dancing / neutral
+  const mood = () => (action && action.endAt === null ? ACTIONS[action.name].face : sleepy ? "sleepy" : dance ? "excited" : "neutral");
   let sleepy = false, idleCount = 0, eyeDart = { x: 0, y: 0, at: 0 };
   let talking = false, speakingOwn = false;
   let yaw = 0, yawV = 0, orbiting = false, lookYaw = 0, lookPitch = 0;
@@ -248,10 +254,12 @@ async function build(THREE) {
     return heard;
   };
   let hunchUntil = 0;
+  // Twerk and Flex stop like Dance when the voice speaks, the chat opens or the tab is hidden (Levitate flies on)
+  const stopLoud = () => { if (action && action.endAt === null && (action.name === "twerk" || action.name === "flex")) endAction(); };
   addEventListener("rasbot:speaking", (e) => {
     talking = !!e.detail.on;
     about.classList.toggle("is-talking", talking);
-    if (talking) { stopDance(); if (window.RASMusic) window.RASMusic.stop(0.2); }   // never play music over the voice
+    if (talking) { stopDance(); stopLoud(); if (window.RASMusic) window.RASMusic.stop(0.2); }   // never play music (or twerk) over the voice
     if (talking && gesture && gesture.kind === "idle") endGesture();             // idle moves never run over the voice
     if (!talking && speakingOwn) { speakingOwn = false; if (jk) jokeNext(); }
   });
@@ -336,83 +344,8 @@ async function build(THREE) {
      Body: cX lean forward, cY twist, cZ side bend · hips: shift (side step), roll · head: hx nod, hy turn, hz tilt
      Legs: lLx/lRx swing the thigh forward (-), kL/kR bend the knee, lLz/lRz step out (left +, right -)
      dip: both knees bend and the body sinks (on the beat) · bounce: lift · spin: whole turn. Feet stay flat on their own. */
-  const TAU = Math.PI * 2;
-  const pulse = (b) => Math.pow(0.5 - 0.5 * Math.cos(TAU * b), 2);           // a soft bump on every beat
-  const accent = (b, sharp = 6) => Math.exp(-sharp * (b - Math.floor(b)));     // a quick accent right on the beat
-  const go = (x) => ease(clamp(x, 0, 1));
-  const mix = (A, B, f) => { const o = {}; for (const k in A) o[k] = A[k] + ((B[k] ?? 0) - A[k]) * f; return o; };
-  const POSE0 = { px: 0, lift: 0, wgL: 0, wgR: 0, aLy: 0, aRy: 0, aLz: 0, aRz: 0, aLx: 0, aRx: 0, eL: 0, eR: 0, wLx: 0, wRx: 0, wLz: 0, wRz: 0, gL: 0.3, gR: 0.3, pL: 0, pR: 0, sL: 0.1, sR: 0.1,
-    uL: 0, uR: 0, fL: 0, fR: 0, cX: 0, cY: 0, cZ: 0, hx: 0, hy: 0, hz: 0, shift: 0, roll: 0, lLx: 0, lRx: 0, kL: 0, kR: 0, lLz: 0, lRz: 0, dip: 0, bounce: 0, spin: 0 };
-  const P = (o) => ({ ...POSE0, ...o });
-  // the closing pose for every dance: arms up in a V, jazz hands, chin up
-  const TA_DA = P({ aLz: 2.35, aRz: -2.35, aLx: -0.15, aRx: -0.15, eL: -0.2, eR: -0.2, gL: 0, gR: 0, sL: 1, sR: 1, wLx: -0.2, wRx: -0.2,
-    hx: -0.18, cX: -0.05, lLz: 0.12, lRz: -0.12, dip: 0.08 });
-
-  const DANCES = {
-    groove(b) {          // relaxed two-step: side steps, knees dipping on the beat, swinging bent arms, nodding head
-      const s = Math.sin(Math.PI * b), n = pulse(b);
-      return P({ shift: 0.035 * s, roll: -0.03 * s, cZ: 0.05 * s, cY: 0.14 * s, cX: 0.03 * n,
-        aLz: 0.28, aRz: -0.28, aLx: -0.35 + 0.42 * s, aRx: -0.35 - 0.42 * s, eL: -1.25 + 0.2 * s, eR: -1.25 - 0.2 * s,
-        wLx: 0.25 * s, wRx: -0.25 * s, gL: 0.6, gR: 0.6, uL: 0.07 * Math.max(0, s), uR: 0.07 * Math.max(0, -s), fL: 0.06 * s, fR: -0.06 * s,
-        lLz: 0.14 * Math.max(0, -s), lRz: -0.14 * Math.max(0, s), kL: 0.25 * Math.max(0, -s), kR: 0.25 * Math.max(0, s), dip: 0.2 * n,
-        hx: 0.1 * n, hz: -0.08 * s, hy: 0.12 * s });
-    },
-    disco(b) {           // point up to the sky, then down across the body; swaps arms every 8 beats
-      const ph = b % 4, up = go((ph < 2 ? ph : 4 - ph) * 1.6 - 0.6), side = Math.floor(b / 8) % 2 ? -1 : 1;
-      const z = 0.45 + (-2.5 - 0.45) * up, x = -0.75 + (-0.35 + 0.75) * up;
-      const hipSway = Math.sin(Math.PI * b), n = pulse(b);
-      const pose = { aRz: z, aRx: x, eR: -0.15, gR: 1, pR: 1, wRx: -0.15, uR: 0.1 * up,
-        aLz: 0.3 + 0.08 * hipSway, aLx: -0.15 + 0.2 * hipSway, eL: -0.7, gL: 0.65, wLx: 0.2,   // the other arm loose, swinging with the hips
-        hy: -(0.45 - 0.7 * up), hx: -0.25 * up + 0.12 * (1 - up), cZ: 0.08 - 0.16 * up, cY: 0.2 - 0.35 * up,
-        shift: 0.04 * hipSway, roll: -0.035 * hipSway, lRz: -0.16 * Math.max(0, hipSway), lLz: 0.16 * Math.max(0, -hipSway),
-        kR: 0.3 * Math.max(0, -hipSway), kL: 0.3 * Math.max(0, hipSway), dip: 0.14 * n };
-      if (side < 0) {   // mirror: the left arm points
-        return P({ aLz: -pose.aRz, aLx: pose.aRx, eL: pose.eR, gL: pose.gR, pL: pose.pR, wLx: pose.wRx, uL: pose.uR,
-          aRz: -pose.aLz, aRx: pose.aLx, eR: pose.eL, gR: pose.gL, wRx: pose.wLx,
-          hy: -pose.hy, hx: pose.hx, cZ: -pose.cZ, cY: -pose.cY, shift: pose.shift, roll: pose.roll,
-          lRz: pose.lRz, lLz: pose.lLz, kL: pose.kL, kR: pose.kR, dip: pose.dip });
-      }
-      return P(pose);
-    },
-    raiseTheRoof(b) {     // open palms pushing up on every beat, then a flowing arm wave
-      const n = pulse(b), s = Math.sin(Math.PI * b), a = accent(b);
-      const roof = P({ aLz: 2.45 + 0.22 * a, aRz: -2.45 - 0.22 * a, aLx: -0.25, aRx: -0.25, eL: -1.55 + 0.35 * a, eR: -1.55 + 0.35 * a,
-        wLx: 0.9, wRx: 0.9, gL: 0.05, gR: 0.05, sL: 0.7, sR: 0.7, uL: 0.12 * a, uR: 0.12 * a,
-        cX: -0.07, hx: 0.16 * n - 0.1, shift: 0.03 * s, roll: -0.03 * s, dip: 0.22 * n, lLz: 0.1, lRz: -0.1 });
-      const w = Math.sin(TAU * b / 2), w2 = Math.sin(TAU * b / 2 - 1.2);
-      const wave = P({ aLz: 1.45 + 0.45 * w, aRz: -1.45 + 0.45 * w2,
-        eL: -0.65 * Math.max(0, Math.sin(TAU * b / 2 - 0.8)), eR: -0.65 * Math.max(0, -Math.sin(TAU * b / 2 - 2)),
-        wLz: 0.6 * Math.sin(TAU * b / 2 - 1.6), wRz: 0.6 * Math.sin(TAU * b / 2 - 2.8), gL: 0.1, gR: 0.1, sL: 0.4, sR: 0.4,
-        aLx: -0.1, aRx: -0.1, cZ: -0.12 * w, hz: -0.14 * w, roll: 0.04 * w, shift: -0.03 * w, dip: 0.1 * n });
-      return b % 16 < 8 ? mix(roof, wave, go(b % 8 - 7)) : mix(wave, roof, go(b % 8 - 7));
-    },
-    jog(b) {             // the running man: knees up in turn, fists pumping, bouncing on every beat
-      const s = Math.sin(Math.PI * b), n = pulse(b), up = (v) => Math.max(0, v);
-      return P({ lLx: -0.95 * up(s), lRx: -0.95 * up(-s), kL: 1.55 * up(s), kR: 1.55 * up(-s),
-        aLx: 0.55 * s - 0.15, aRx: -0.55 * s - 0.15, aLz: 0.18, aRz: -0.18, eL: -1.55, eR: -1.55, gL: 0.95, gR: 0.95, fL: -0.12 * s, fR: 0.12 * s,
-        cY: -0.14 * s, cX: 0.06, hx: 0.08 * n, hy: 0.08 * s, bounce: 0.03 * n, dip: 0.08 * (1 - n), roll: -0.02 * s });
-    },
-    floss(b) {           // hips one way, arms the other, one arm in front and one behind
-      const h = Math.sin(Math.PI * b), f = Math.cos(Math.PI * b);
-      return P({ shift: 0.05 * h, roll: -0.04 * h, aLz: 0.12 - 0.42 * h, aRz: -0.12 - 0.42 * h, aLx: -0.42 * f, aRx: 0.42 * f,
-        eL: -0.12, eR: -0.12, gL: 0.75, gR: 0.75, wLz: -0.3 * h, wRz: -0.3 * h, fL: 0.12 * f, fR: -0.12 * f, uL: 0.05 * Math.max(0, -h), uR: 0.05 * Math.max(0, h),
-        cZ: 0.06 * h, cY: 0.08 * f, hz: -0.1 * h, hy: -0.15 * h,
-        lLz: 0.1 * Math.max(0, h), lRz: -0.1 * Math.max(0, -h), kL: 0.2 * Math.max(0, -h), kR: 0.2 * Math.max(0, h), dip: 0.1 * pulse(b) });
-    },
-    twist(b) {           // low, knees bent, hips and shoulders twisting against each other
-      const s = Math.sin(Math.PI * b), n = pulse(b);
-      return P({ spin: 0.32 * s, cY: -0.62 * s, aLx: -0.9, aRx: -0.9, aLz: 0.55 + 0.15 * s, aRz: -0.55 + 0.15 * s, eL: -1.2, eR: -1.2,
-        gL: 0.5, gR: 0.5, wLz: 0.3 * s, wRz: 0.3 * s, fL: -0.14 * s, fR: 0.14 * s,
-        hy: 0.35 * s, hx: 0.06 * n, lLz: 0.1 * s, lRz: 0.1 * s, kL: 0.2 * Math.max(0, s), kR: 0.2 * Math.max(0, -s), dip: 0.32 + 0.1 * n });
-    },
-    showtime(b) {        // grooves, spins with arms out, then strikes a pose
-      if (b < 14) return DANCES.groove(b);
-      const k = go((b - 14) / 4);
-      const out = P({ aLz: 1.5, aRz: -1.5, aLx: 0, aRx: 0, eL: -0.1, eR: -0.1, gL: 0, gR: 0, sL: 0.8, sR: 0.8,
-        hx: -0.12, lLz: 0.08, lRz: -0.08, bounce: 0.05 * Math.sin(Math.PI * k), spin: TAU * k });
-      return b < 15 ? mix(DANCES.groove(b), out, go(b - 14)) : out;
-    },
-  };
+  // (pose fields, POSE0 and P come from robot-pose.js)
+  // (the dances themselves are in robot-dance.js)
   /* ---------- short body moves: funny idle animations, and the moves that go with joke punchlines ----------
      pose(t) uses the same pose values as the dances (t in seconds). faces: [time, expression, seconds] */
   const sn = Math.sin, up = (v) => Math.max(0, v);
@@ -472,75 +405,91 @@ async function build(THREE) {
   }
   function endGesture() { if (gesture) gesture.ending = true; }
 
-  const DANCE_BEATS = 24;
-  let lastDance = "";
-  function startDance() {
-    const names = Object.keys(DANCES).filter((n) => n !== lastDance);
-    lastDance = names[(Math.random() * names.length) | 0];
+  /* ---------- Dance: a random track from the playlist, danced until the button is pressed again ----------
+     The playlist is the built-in synth tracks (robot-music.js, generic choreography: robot-dance.js) plus every
+     licensed song with a recorded cue sheet (songs.js), each with its own choreography (robot-songs.js),
+     streamed by YouTube's own player (song-player.js). A song the player can't start falls back to a synth
+     track; when a song ends, the next random track starts. */
+  const songSlot = document.getElementById("songSlot");
+  let songPlayer = null, playAll = false, lastTrack = null;
+  const player = () => songPlayer || (songPlayer = songSlot ? createSongPlayer(songSlot) : null);
+  const synthIds = () => (window.RASMusic && window.RASMusic.tracks ? window.RASMusic.tracks : ["Funky Bot"]).map((n) => "synth:" + n);
+  const songList = () => (playAll ? SONGS.filter((x) => x.videoId) : playableSongs());
+  function playlist() { return [...synthIds(), ...songList().map((x) => x.id)]; }
+  const RUN_BEATS = 32;          // a synth track's run, about as long as a song's chorus
+  function startSynth(id) {
+    const name = id.slice(6), m = window.RASMusic && window.RASMusic.start(Infinity, name);
+    dance = { kind: "synth", track: m ? "synth:" + m.name : id, choreo: new Choreographer(), t0: now() + (m ? m.delay : 0), bpm: m ? m.bpm : 112, music: !!m, beat: 0 };
+  }
+  function startDance(opts = {}) {
     gesture = null; gestureW = 0;
-    const m = window.RASMusic && window.RASMusic.start(DANCE_BEATS);
-    dance = { name: lastDance, t0: now() + (m ? m.delay : 0), bpm: m ? m.bpm : 112, music: !!m };
-    dance.len = DANCE_BEATS * 60 / dance.bpm;
+    twerkSongOn = false;                              // (the player is stopped below)
+    const list = playlist().filter((id) => id !== lastTrack);
+    const id = opts.track || list[(Math.random() * list.length) | 0];
+    lastTrack = id;
+    if (window.RASMusic) window.RASMusic.stop(0.2);
+    if (songPlayer) songPlayer.stop(0.3);
+    const song = SONGS.find((x) => x.id === id);
+    if (song && song.videoId && player()) {
+      const chorus = chorusOf(song);                    // one run = the song's first chorus
+      const d = dance = { kind: "song", track: id, song, sd: new SongDance(song), chorus, t0: now(), beat: chorus.start, music: true };
+      songPlayer.play(song, chorus.startSec).then((ok) => {
+        if (ok || dance !== d || d.stopping) return;
+        const synth = synthIds().filter((x) => x !== lastTrack);               // YouTube unavailable: dance to a synth track instead
+        lastTrack = synth[(Math.random() * synth.length) | 0]; startSynth(lastTrack); paintBar();
+      });
+    } else startSynth(id.startsWith("synth:") ? id : synthIds()[0]);
     notesEl.hidden = false;
   }
-  /* ---------- actions: Dance, Walk, Jump, Levitate (one at a time, from the toolbar) ----------
-     Dance runs the beat-synced dances with music. Walk, Jump and Levitate are posed moves like the
-     dances, plus two extra values: px (walk sideways) and lift (rise off the floor). Pressing a lit
+  /* ---------- actions: Dance, Twerk, Flex, Levitate (one at a time, from the toolbar) ----------
+     Dance runs the beat-synced dances with music. Twerk, Flex and Levitate are posed moves (robot-actions.js)
+     that run until stopped (Levitate lands by itself after a while). Pressing a lit
      button stops that action; pressing another switches over smoothly (a levitating robot lands first). */
   const ACTIONS = {
-    walk: { len: 7.8, face: "happy", pose: (t) => {
-      // turn to the right, stroll over, turn round, stroll back, face the front again
-      const turnR = go(t / 0.6), turnB = go((t - 3.5) / 0.8), turnF = go((t - 7.0) / 0.6);
-      const spin = Math.PI / 2 * turnR - Math.PI * turnB + Math.PI / 2 * turnF;
-      const walking = clamp(Math.min((t - 0.45) / 0.3, (3.55 - t) / 0.3), 0, 1) + clamp(Math.min((t - 4.2) / 0.3, (7.05 - t) / 0.3), 0, 1);
-      const px = 0.42 * go((t - 0.6) / 2.9) * (1 - go((t - 4.3) / 2.7));
-      const ph = t * Math.PI * 2 * 0.95, sw = Math.sin(ph), cw = Math.cos(ph);
-      return P({ spin, px, lLx: -0.42 * sw * walking, lRx: 0.42 * sw * walking, kL: 0.62 * Math.max(0, cw) * walking + 0.05, kR: 0.62 * Math.max(0, -cw) * walking + 0.05,
-        aLx: 0.38 * sw * walking, aRx: -0.38 * sw * walking, eL: -0.35, eR: -0.35, aLz: 0.08, aRz: -0.08, gL: 0.45, gR: 0.45,
-        cY: 0.09 * sw * walking, roll: 0.018 * sw * walking, bounce: 0.012 * (0.5 - 0.5 * Math.cos(2 * ph)) * walking,
-        hy: -spin * 0.35, hx: -0.04 }); } },
-    jump: { len: 1.9, face: "excited", pose: (t) => {
-      // crouch, spring up with the arms, tuck in the air, land soft on bent knees, stand up
-      const crouch = go(t / 0.32) * (1 - go((t - 0.34) / 0.1)), air = clamp((t - 0.44) / 0.62, 0, 1), inAir = t > 0.44 && t < 1.06;
-      const land = t > 1.06 ? Math.exp(-(t - 1.06) * 5.5) * Math.sin(Math.min(1, (t - 1.06) / 0.18) * Math.PI / 2) : 0;
-      const lift = inAir ? 0.42 * 4 * air * (1 - air) : 0, tuck = inAir ? Math.sin(air * Math.PI) : 0;
-      const up = go((t - 0.3) / 0.16) * (1 - go((t - 1.0) / 0.3));
-      return P({ lift, dip: 0.42 * crouch + 0.36 * land, cX: 0.22 * crouch + 0.12 * land - 0.06 * tuck,
-        aLx: 0.75 * crouch - 0.3 * up, aRx: 0.75 * crouch - 0.3 * up, aLz: 2.5 * up * (1 - crouch), aRz: -2.5 * up * (1 - crouch), eL: -0.3, eR: -0.3,
-        gL: 0.1 + 0.6 * crouch, gR: 0.1 + 0.6 * crouch, sL: 0.7 * up, sR: 0.7 * up,
-        lLx: -0.55 * tuck, lRx: -0.55 * tuck, kL: 1.0 * tuck, kR: 1.0 * tuck, hx: 0.2 * crouch - 0.22 * tuck }); } },
-    levitate: { len: 14, land: 1.7, face: "excited", pose: (t, te) => {
-      // boosters fire, it rises and hovers with a gentle sway; when stopped it sinks and lands on bent knees
-      const rise = go((t - 0.35) / 1.4), down = te === null ? 0 : go(te / 1.2);
-      const touch = te === null ? 0 : (te > 1.15 ? Math.exp(-(te - 1.15) * 5) * Math.sin(Math.min(1, (te - 1.15) / 0.15) * Math.PI / 2) : 0);
-      const air = rise * (1 - down), hov = Math.sin(t * 2.1);
-      return P({ lift: 0.34 * air + 0.022 * hov * air, roll: 0.03 * Math.sin(t * 1.3) * air, cZ: -0.03 * Math.sin(t * 1.3) * air,
-        aLz: 0.65 * air, aRz: -0.65 * air, aLx: -0.15 * air, aRx: -0.15 * air, eL: -0.25 * air, eR: -0.25 * air, gL: 0.12, gR: 0.12, sL: 0.6 * air, sR: 0.6 * air,
-        lLx: -0.12 * air, lRx: 0.06 * air, kL: 0.3 * air, kR: 0.18 * air, dip: 0.3 * touch, hx: -0.12 * air + 0.06 * hov * air }); } },
+    twerk: { ...ACTION_SPECS.twerk, pose: (t, te) => twerkPose(t, te, twerkBeat) },
+    flex: { ...ACTION_SPECS.flex, pose: flexPose },
+    levitate: { ...ACTION_SPECS.levitate, pose: levitatePose },
   };
+  // the twerk's beat (seconds → beats); the song player takes this over when the song plays
+  // Twerk's hips follow "Baby Got Back" on the song's own clock while it plays, else its default tempo
+  let twerkSongOn = false, lastTwerkBeat = 0;
+  const twerkBeat = (t) => {
+    const st = twerkSongOn && songPlayer ? songPlayer.time() : null;
+    return (lastTwerkBeat = beatFromTime(st, TWERK_SONG, t));
+  };
+  function stopTwerkSong(fade = 0.6) { if (twerkSongOn && songPlayer) songPlayer.stop(fade); twerkSongOn = false; }
   let action = null, actionW = 0, queued = null, lastW = 0;
   const bar = document.querySelector(".ab-actions");
   const paintBar = () => { if (!bar) return; const on = dance && !dance.stopping ? "dance" : action && action.endAt === null ? action.name : queued;
     bar.querySelectorAll("[data-act]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.act === on))); };
   function startAction(name) {
-    if (dance) { dance = null; notesEl.hidden = true; if (window.RASMusic) window.RASMusic.stop(0.3); }
+    if (dance) { dance = null; notesEl.hidden = true; if (window.RASMusic) window.RASMusic.stop(0.3); if (songPlayer) songPlayer.stop(0.3); }
+    stopTwerkSong(0.4);
+    // Twerk plays "Baby Got Back" from its opening line (official upload only, once confirmed and recorded)
+    if (name === "twerk" && (playAll ? !!TWERK_SONG.videoId : isPlayable(TWERK_SONG)) && player()) { twerkSongOn = true; songPlayer.play(TWERK_SONG, TWERK_SONG.start); }
     gesture = null; gestureW = 0;
     const A = ACTIONS[name];
     action = { name, t0: now(), endAt: null };
     actionW = Math.max(actionW, lastW);               // carry the current pose weight over, so nothing snaps
-    feel(A.face, A.len + 1);
+    feel(A.face, A.len === Infinity ? 1e9 : A.len + 1);
     if (name === "levitate") boosters.ignite();
     paintBar();
   }
-  function endAction() { if (action && action.endAt === null) { action.endAt = now(); if (action.name === "levitate") feel("happy", 2); } paintBar(); }
-  function request(name) {
+  function endAction() {
+    if (action && action.endAt === null && action.name === "twerk") stopTwerkSong();
+    if (action && action.endAt === null) { action.endAt = now(); if (action.name === "levitate") feel("happy", 2); else exprUntil = 0; }   // back to its usual face
+    paintBar();
+  }
+  let switchFrom = null, switchT = 0;
+  function request(name, opts = {}) {
     cancelJoke(); touch(false);
     const current = dance && !dance.stopping ? "dance" : action && action.endAt === null ? action.name : null;
     if (queued === name) { queued = null; paintBar(); return; }                  // pressed again while waiting to land: never mind
     if (current === name) { if (name === "dance") stopDance(); else endAction(); queued = null; paintBar(); return; }   // press again: stop
     if (action && action.name === "levitate" && lastLift > 0.03) { endAction(); queued = name; paintBar(); return; }   // land first
+    if (lastW > 0.05 && !heldPose) { switchFrom = { ...smooth }; switchT = now(); }   // one move replacing another: crossfade from here
     action = null;
-    if (name === "dance") { actionW = 0; danceW = Math.max(danceW, lastW); startDance(); }
+    if (name === "dance") { actionW = 0; danceW = Math.max(danceW, lastW); startDance(opts); }
     else startAction(name);
     queued = null; paintBar();
   }
@@ -637,13 +586,20 @@ async function build(THREE) {
   function stopDance() {
     if (!dance) return;
     dance.stopping = true; paintBar();
-    if (window.RASMusic) window.RASMusic.stop(0.25);
+    if (window.RASMusic) window.RASMusic.stop(0.6);
+    if (songPlayer) songPlayer.stop(0.6);
   }
-  // the pose of the current dance at time t (seconds), easing into the ta-da pose on the last two beats
+  // the pose of the current dance at time T (seconds). A song follows the player's own clock, so it waits
+  // while the video buffers (or hasn't started yet) instead of running ahead of the music.
   function dancePose(d, T) {
-    const b = Math.max(0, (T - d.t0) * d.bpm / 60);
-    const p = DANCES[d.name](b);
-    return b > DANCE_BEATS - 2 ? mix(p, TA_DA, go((b - (DANCE_BEATS - 2)) * 1.4)) : p;
+    if (d.kind === "song") {
+      const st = songPlayer ? songPlayer.time() : null;
+      if (st !== null) d.beat = Math.max(0, beatFromTime(st, d.song, 0));
+      return d.sd.pose(d.beat);
+    }
+    d.beat = Math.max(0, (T - d.t0) * d.bpm / 60);
+    const p = d.choreo.pose(d.beat);                   // a synth run: RUN_BEATS, ending on the ta-da
+    return d.beat > RUN_BEATS - 2 ? mix(p, TA_DA, go((d.beat - (RUN_BEATS - 2)) * 1.4)) : p;
   }
   const smooth = { ...POSE0 };   // follows the dance pose with a little lag, so moves flow instead of snapping
 
@@ -926,6 +882,34 @@ async function build(THREE) {
     outUpper.copy(qa).multiply(qb.copy(upper.quaternion).invert());          // on top of whatever the clip does
     outElbow.setFromAxisAngle(X, -clamp(e, 0, 2.5)).multiply(qb.copy(fore.quaternion).invert());
   }
+  // a pose's hand target (hL/hR): the same arm IK and collisions, aimed at a point instead of the pointer
+  const OUT_POLE = new THREE.Vector3(), reachPole = new THREE.Vector3();
+  // hands on knees (Twerk): where that hand should rest, just in front of and outside its own knee
+  const KNEE_OFF = { armL: new THREE.Vector3(0.11, 0.07, 0.17), armR: new THREE.Vector3(-0.11, 0.07, 0.17) };
+  const handKnee = { armL: 9, armR: 9 };
+  function kneeSpot(kind, out) {
+    const L = RIG.legs[kind === "armL" ? "L" : "R"];
+    if (!L) return null;
+    rig.worldToLocal(L.knee.getWorldPosition(out)).add(KNEE_OFF[kind]);
+    return rig.localToWorld(out);
+  }
+  // drives that arm's IK toward a world point (with collisions), weight 0..1; a held (dragged) limb ignores pins
+  function pinHand(kind, world, weight, piv, elbowP, upper, fore, qa1, qa2) {
+    if (weight <= 0.01 || IK[kind].on) return;
+    solveReach(kind, piv, elbowP, upper, fore, world, 0, qa1, qa2);
+    piv.quaternion.slerp(qa1, Math.min(1, weight)); elbowP.quaternion.slerp(qa2, Math.min(1, weight));
+  }
+  function solveReach(kind, piv, elbowP, upper, fore, world, poleOut, outUpper, outElbow) {
+    const parent = piv.parent, side = kind === "armL" ? 1 : -1;
+    parent.updateWorldMatrix(true, false);
+    const T = parent.worldToLocal(world.clone()), S = piv.position;
+    T.z = Math.max(T.z, S.z - 0.28);
+    const L1 = elbowP.position.length(), L2 = 0.42;
+    reachPole.copy(ARM_POLE).setX(ARM_POLE.x * side).lerp(OUT_POLE.set(side, -0.25, 0.15).normalize(), poleOut).normalize();
+    const e = solveWithCollisions(kind, T, S, L1, L2, reachPole, 1, 2.5, parent, qa);
+    outUpper.copy(qa).multiply(qb.copy(upper.quaternion).invert());
+    outElbow.setFromAxisAngle(X, -clamp(e, 0, 2.5)).multiply(qb.copy(fore.quaternion).invert());
+  }
   const restAnkle = { L: null, R: null };
   function solveLeg(kind, outHip) {
     const st = IK[kind], side = kind === "legL" ? "L" : "R", L = RIG.legs[side], hip = L.hip, parent = hip.parent;
@@ -1021,8 +1005,70 @@ async function build(THREE) {
   let running = false, onScreen = false, blinkAt = 2, greeted = false;
   const v3 = new THREE.Vector3();
   const eu = new THREE.Euler(), qU = new THREE.Quaternion(), qE = new THREE.Quaternion();
+  const reachV = new THREE.Vector3(), qR1 = new THREE.Quaternion(), qR2 = new THREE.Quaternion();
   const lean = { x: 0, z: 0 };
   const handState = { L: { g: 0.3, p: 0, s: 0.1 }, R: { g: 0.3, p: 0, s: 0.1 } };
+
+  /* ---------- test hook (only with ?shaotest in the address): read the robot's state from a test ---------- */
+  const TEST = /[?&]shaotest\b/.test(location.search);
+  const applied = { ...POSE0 }, prevApplied = { ...POSE0 };
+  let frameDelta = 0, heldPose = null;                     // (tests: hold one pose to look at it)
+  if (TEST) {
+    // the smallest gap between body parts right now (negative = two parts overlap), the same volumes the drag physics uses
+    let clearWho = "";
+    const clearance = () => {
+      for (const k of LIMBS) otherSegs[k] = liveSegs(k);
+      let gap = Infinity;
+      const headC = robot.worldToLocal(headP.localToWorld(HEAD_C.clone()));
+      for (const kind of LIMBS) {
+        const isLeg = kind.startsWith("leg");
+        for (const sg of otherSegs[kind]) {
+          const steps = sg.a === sg.b ? 1 : 6;
+          for (let i = 0; i < steps; i++) {
+            const t = steps === 1 ? 0 : sg.tmin + (1 - sg.tmin) * (i / (steps - 1));
+            ptmp.copy(sg.a).lerp(sg.b, t);
+            if (isLeg && ptmp.y < HIP_Y + 0.1) continue;
+            const push = torsoPush(ptmp, sg.r, nrm);
+            if (push > 0 && -push < gap) { gap = -push; clearWho = kind + "/torso"; }
+            if (!isLeg) { const g = ptmp.distanceTo(headC) - HEAD_R - sg.r; if (g < gap) { gap = g; clearWho = kind + "/head"; } }
+          }
+          for (const other of LIMBS) {
+            if (other <= kind) continue;
+            for (const og of otherSegs[other]) { segSeg(sg.a, sg.b, og.a, og.b, c1, c2); const g = c1.distanceTo(c2) - sg.r - og.r; if (g < gap) { gap = g; clearWho = kind + "/" + other; } }
+          }
+        }
+      }
+      return gap;
+    };
+    window.__shao = {
+      request: (name, opts) => request(name, opts),
+      poke: () => poke(),
+      playAllSongs: (on) => { playAll = !!on; },                  // (tests: treat every song with a video as playable)
+      clearance,
+      clearanceWho: () => clearWho,
+      screen: (kind) => { const v = endPoint(kind, new THREE.Vector3()).project(camera), r = cv.getBoundingClientRect(); return { x: r.left + ((v.x + 1) / 2) * r.width, y: r.top + ((1 - v.y) / 2) * r.height }; },
+      maxFrameDelta: () => frameDelta,
+      resetFrameDelta: () => { frameDelta = 0; },
+      joints: () => {                                       // where the shoulders, elbows and hands are (robot space, metres)
+        const at = (o) => robot.worldToLocal(o.getWorldPosition(new THREE.Vector3())).toArray().map((v) => +v.toFixed(3));
+        const hand = (k) => robot.worldToLocal(endPoint(k, new THREE.Vector3())).toArray().map((v) => +v.toFixed(3));
+        return { shL: at(armLP), elL: at(elbowLP), haL: hand("armL"), shR: at(armRP), elR: at(elbowRP), haR: hand("armR"), head: at(headP) };
+      },
+      hold: (o) => { heldPose = o ? P(o) : null; if (o) { actionW = lastW = 1; if (!action) action = { name: "flex", t0: now(), endAt: null, held: true }; } else if (action && action.held) action = null; },
+      state: () => {
+        const bad = Object.values(applied).some((v) => !Number.isFinite(v)) || !Number.isFinite(rig.rotation.y) || !Number.isFinite(rig.position.y);
+        const facing = ((rig.rotation.y % TAU) + TAU) % TAU;
+        return { action: dance && !dance.stopping ? "dance" : action && action.endAt === null ? action.name : null,
+          expr, tint: cur.tAmt,
+          routine: dance && !dance.stopping ? (dance.kind === "song" ? dance.sd.moveAt(dance.beat) : dance.choreo.routineAt(dance.beat)) : null,
+          track: dance && !dance.stopping ? dance.track : null, beat: dance ? dance.beat : null,
+          music: !!(window.RASMusic && window.RASMusic.playing) || !!(songPlayer && songPlayer.state === "playing"),
+          songState: songPlayer ? songPlayer.state : "none",
+          twerkBeat: lastTwerkBeat, lift: lastLift, facing, handKnee: [+handKnee.armL.toFixed(3), +handKnee.armR.toFixed(3)], pose: { ...applied }, bad, gesture: gesture ? gesture.name : null };
+      },
+    };
+  }
+  let lastStepT = now();
   const tick = () => {
     if (!running) return;
     const dt = Math.min(clock.getDelta(), 0.05), T = now();
@@ -1035,47 +1081,61 @@ async function build(THREE) {
       if (idleCount >= 6) sleepy = true;
       else { idleCount++; startGesture(pick(IDLES, "idle"), "idle"); }
     }
-    if (gesture) {
-      const G = GESTURES[gesture.name], gt = T - gesture.t0;
-      if (G.faces && gesture.fi < G.faces.length && gt >= G.faces[gesture.fi][0] && !jk) { const [, e, d] = G.faces[gesture.fi]; feel(e, d); gesture.fi++; }
-      if (gesture.ending || gt > gesture.len) {
-        gestureW = Math.max(0, gestureW - dt * 3.5);
-        if (gestureW === 0) { if (gesture.kind === "idle") nextIdleAt = T + 3 + Math.random() * 4; gesture = null; }
-      } else gestureW = Math.min(1, gestureW + dt * 4);
-    }
-    // dancing: only when someone presses "Make Me Dance!"
-    if (dance && chatOpen && !dance.stopping) stopDance();
-    if (dance) {
-      const dt0 = T - dance.t0;
-      if (dance.stopping || dt0 > dance.len) {
-        danceW = Math.max(0, danceW - dt * 3);
-        if (danceW === 0) { dance = null; notesEl.hidden = true; nextIdleAt = T + 5; lastTouch = T; paintBar(); }
-      } else danceW = Math.min(1, danceW + dt * 2.5);
-    }
-    // actions from the toolbar (walk, jump, levitate)
-    let actPose = null;
-    if (action) {
-      const A = ACTIONS[action.name], at = T - action.t0, te = action.endAt === null ? null : T - action.endAt;
-      if (action.endAt === null && at > A.len) { endAction(); }
-      const te2 = action.endAt === null ? null : T - action.endAt;
-      let finished = false;
-      if (action.name === "levitate") {
-        if (te2 !== null && te2 > 1.12) boosters.shutdown();                      // flames cut out at touchdown
-        finished = te2 !== null && te2 > A.land;
-      } else finished = te2 !== null && (at > A.len || te2 > 0.05);
-      actPose = A.pose(Math.min(at, A.len), action.name === "levitate" ? te2 : null);
-      if (finished) {
-        actionW = Math.max(0, actionW - dt * 3.5);
-        if (actionW === 0) { action = null; nextIdleAt = T + 5; lastTouch = T; const q = queued; queued = null; paintBar(); if (q) request(q); }
-      } else actionW = Math.min(1, actionW + dt * 4);
-    }
-    if (jk && jk.until && T > jk.until) jokeNext();
-    const target = dance ? dancePose(dance, T) : actPose ? actPose : gesture ? GESTURES[gesture.name].pose(T - gesture.t0) : POSE0;
-    const kk = Math.min(1, dt * 16);
-    for (const key in smooth) smooth[key] += (target[key] - smooth[key]) * kk;
-    const D = smooth;
-    const w = dance ? danceW : action ? actionW : gestureW;
-    lastW = w;
+    // the pose logic (moves, weights, smoothing). In tests it runs in 1/60 s steps between renders, so the
+    // frame-to-frame check measures what a 60 fps screen shows (the test browser renders ~2 frames a second)
+    const step = (dt, T) => {
+      if (gesture) {
+        const G = GESTURES[gesture.name], gt = Math.max(0, T - gesture.t0);
+        if (G.faces && gesture.fi < G.faces.length && gt >= G.faces[gesture.fi][0] && !jk) { const [, e, d] = G.faces[gesture.fi]; feel(e, d); gesture.fi++; }
+        if (gesture.ending || gt > gesture.len) {
+          gestureW = Math.max(0, gestureW - dt * 3.5);
+          if (gestureW === 0) { if (gesture.kind === "idle") nextIdleAt = T + 3 + Math.random() * 4; gesture = null; }
+        } else gestureW = Math.min(1, gestureW + dt * 4);
+      }
+      // dancing: only when someone presses "Make Me Dance!"
+      if (dance && chatOpen && !dance.stopping) stopDance();
+      if (chatOpen) stopLoud();
+      // one run per press: a song's chorus, or RUN_BEATS of a synth track, then it finishes by itself
+      if (dance && !dance.stopping && dance.beat >= (dance.kind === "song" ? dance.chorus.end : RUN_BEATS)) stopDance();
+      if (dance) {
+        if (dance.stopping) {
+          danceW = Math.max(0, danceW - dt * 3);
+          if (danceW === 0) { dance = null; notesEl.hidden = true; nextIdleAt = T + 5; lastTouch = T; paintBar(); }
+        } else danceW = Math.min(1, danceW + dt * 2.5);
+      }
+      // actions from the toolbar (twerk, flex, levitate)
+      let actPose = null;
+      if (action) {
+        const A = ACTIONS[action.name], at = Math.max(0, T - action.t0), te = action.endAt === null ? null : Math.max(0, T - action.endAt);
+        if (action.endAt === null && at > A.len) { endAction(); }
+        const te2 = action.endAt === null ? null : Math.max(0, T - action.endAt);
+        let finished = false;
+        if (action.name === "levitate" && te2 !== null && te2 > 1.12) boosters.shutdown();      // flames cut out at touchdown
+        finished = te2 !== null && te2 > A.endLen;                                              // its own way back to rest is done
+        actPose = A.pose(Math.min(at, A.len), te2);
+        if (finished) {
+          actionW = Math.max(0, actionW - dt * 3.5);
+          if (actionW === 0) { action = null; nextIdleAt = T + 5; lastTouch = T; const q = queued; queued = null; paintBar(); if (q) request(q); }
+        } else actionW = Math.min(1, actionW + dt * 4);
+      }
+      if (jk && jk.until && T > jk.until) jokeNext();
+      let want = heldPose ? heldPose : dance ? dancePose(dance, T) : actPose ? actPose : gesture ? GESTURES[gesture.name].pose(Math.max(0, T - gesture.t0)) : POSE0;
+      if (switchFrom) {
+        switchFrom.spin -= TAU * Math.round((switchFrom.spin - want.spin) / TAU);     // turn the short way
+        const f = (T - switchT) / 0.6; if (f >= 1) switchFrom = null; else if (f > 0) want = mix(switchFrom, want, go(f)); else want = switchFrom;
+      }
+      const target = clampPose(want);   // inside the joint limits
+      const kk = Math.min(1, dt * 16);
+      smooth.spin += TAU * Math.round((target.spin - smooth.spin) / TAU);              // whole turns already done don't unwind
+      for (const key in smooth) smooth[key] += (target[key] - smooth[key]) * kk;
+      const w = dance ? danceW : action ? actionW : gestureW;
+      lastW = w;
+      if (TEST) { for (const k in smooth) applied[k] = smooth[k] * w; if (w < 1) applied.spin = (smooth.spin - TAU * Math.round(smooth.spin / TAU)) * w; prevApplied.spin += TAU * Math.round((applied.spin - prevApplied.spin) / TAU); frameDelta = Math.max(frameDelta, poseDelta(applied, prevApplied)); Object.assign(prevApplied, applied); }
+    };
+    if (TEST) { const from = Math.max(lastStepT, T - 1), n = Math.max(1, Math.ceil((T - from) * 60)); for (let i = 1; i <= n; i++) step((T - from) / n, from + (T - from) * i / n); }
+    else step(dt, T);
+    lastStepT = T;
+    const D = smooth, w = lastW;
     const breathe = Math.sin(T * 1.6) * 0.012 * (1 - w);
 
     // springs (limbs) on top of the dance, then grabbed limbs follow the pointer (IK)
@@ -1085,6 +1145,7 @@ async function build(THREE) {
     for (const k in IK) { const st = IK[k]; if (st.on && st.over > 0) { const f = Math.min(0.25, st.over * 0.7); leanZ += -st.overDir.x * f; leanX += st.overDir.z * f; } }
     lean.x += (leanX - lean.x) * Math.min(1, dt * 6); lean.z += (leanZ - lean.z) * Math.min(1, dt * 6);
     if (chestP) chestP.rotation.set(D.cX * w + breathe + lean.x, D.cY * w, D.cZ * w + lean.z, "YXZ");
+    if (chestP) { const pf = 1 + 0.05 * D.puff * w; chestP.scale.set(pf, 1, pf); }   // chest out (Flex)
     // arms: shoulder + elbow
     // shoulders first (the arm hangs from them): dance shrugs and rolls, a hunch when poked, a little shrug when talking
     const hunch = T < hunchUntil ? Math.sin(clamp((hunchUntil - T) / 1.1, 0, 1) * Math.PI) * 0.16 : 0;
@@ -1092,12 +1153,22 @@ async function build(THREE) {
     const clavSet = (c, side, up, fwd) => { if (c) c.rotation.set(0, -side * fwd, side * (up + hunch + talkShrug), "YXZ"); };
     clavSet(clavL, 1, D.uL * w + S.shL.a, D.fL * w);
     clavSet(clavR, -1, D.uR * w + S.shR.a, D.fR * w);
-    const down = new THREE.Vector3();
+    const down = new THREE.Vector3(), pinV = new THREE.Vector3(), restV2 = new THREE.Vector3();
     const armSet = (piv, elbowP, upper, fore, kind, ax, az, sp, sx, eAng, cap, clav, side, ay) => {
       if (!piv) return;
       piv.quaternion.setFromEuler(eu.set(ax + sx.a, ay, az + sp.a, "XZY"));        // twist first, then raise, then swing
       elbowP.rotation.set(clamp(eAng, -2.5, 0.05), 0, 0);
       const st = IK[kind];
+      // the pose wants the hand at a point (body space): IK on top of the angles (a held limb ignores it)
+      const L = kind === "armL", rw = (L ? D.hL : D.hR) * w;
+      if (rw > 0.001 && !st.on) {
+        reachV.set(L ? D.hLx : D.hRx, L ? D.hLy : D.hRy, L ? D.hLz : D.hRz);
+        solveReach(kind, piv, elbowP, upper, fore, robot.localToWorld(reachV), L ? D.hLp : D.hRp, qR1, qR2);
+        piv.quaternion.slerp(qR1, Math.min(1, rw)); elbowP.quaternion.slerp(qR2, Math.min(1, rw));
+      }
+      const pin = (L ? D.pinL : D.pinR) * w;
+      if (pin > 0.01 && kneeSpot(kind, pinV)) pinHand(kind, pinV, pin, piv, elbowP, upper, fore, qR1, qR2);
+      if (kneeSpot(kind, pinV)) handKnee[kind] = rig.worldToLocal(endPoint(kind, restV2)).distanceTo(rig.worldToLocal(pinV));
       if (st.on || st.active || st.push.lengthSq() > 2e-5) {   // held, swinging back, or shoved by another limb: physics + IK
         stepIK(st, endPoint(kind, restV), dt);
         if (st.active) { solveArm(kind, piv, elbowP, upper, fore, qU, qE); piv.quaternion.slerp(qU, st.w); elbowP.quaternion.slerp(qE, st.w); }
@@ -1112,10 +1183,7 @@ async function build(THREE) {
         cap.quaternion.identity().slerp(qa.copy(q).multiply(tw.invert()), 0.42);
       }
     };
-    const talkArm = talking && !dance ? Math.sin(T * 2.3) * 0.12 : 0;
-    armSet(armLP, elbowLP, upperL, foreL, "armL", D.aLx * w, D.aLz * w, S.armLz, S.armLx, D.eL * w - talkArm, capLP, clavL, 1, D.aLy * w);
-    armSet(armRP, elbowRP, upperR, foreR, "armR", D.aRx * w, D.aRz * w, S.armRz, S.armRx, D.eR * w - talkArm * 0.6, capRP, clavR, -1, D.aRy * w);
-    // legs: hip, knee, and the ankle keeps the foot flat on the floor
+    // legs first (hip, knee, and the ankle keeps the foot flat), so the arms are solved against where the legs are now
     const dip = D.dip * w;
     const legSet = (L, kind, hx, hz, sp, kAng) => {
       if (!L) return;
@@ -1135,6 +1203,9 @@ async function build(THREE) {
     };
     legSet(RIG.legs.L, "legL", D.lLx * w, D.lLz * w, S.legLz, D.kL * w);
     legSet(RIG.legs.R, "legR", D.lRx * w, D.lRz * w, S.legRz, D.kR * w);
+    const talkArm = talking && !dance ? Math.sin(T * 2.3) * 0.12 : 0;
+    armSet(armLP, elbowLP, upperL, foreL, "armL", D.aLx * w, D.aLz * w, S.armLz, S.armLx, D.eL * w - talkArm, capLP, clavL, 1, D.aLy * w);
+    armSet(armRP, elbowRP, upperR, foreR, "armR", D.aRx * w, D.aRz * w, S.armRz, S.armRx, D.eR * w - talkArm * 0.6, capRP, clavR, -1, D.aRy * w);
     const legLen = RIG.legs.L ? RIG.legs.L.L1 + RIG.legs.L.L2 : 0.6;
     const sink = legLen * (1 - Math.cos(dip));                              // bending both knees lowers the body
     // wrists and fingers
@@ -1167,7 +1238,7 @@ async function build(THREE) {
       yaw += yawV * dt; yawV *= Math.pow(0.02, dt);
       if (T - lastTouch > 4 && Math.abs(yawV) < 0.2) { const front = Math.round(yaw / (Math.PI * 2)) * Math.PI * 2; yaw += (front - yaw) * Math.min(1, dt * 1.5); }
     }
-    rig.rotation.y = yaw + D.spin * w;
+    rig.rotation.y = yaw + (w < 1 ? D.spin - TAU * Math.round(D.spin / TAU) : D.spin) * w;   // fading in or out: the short way round
     rig.rotation.z = D.roll * w;
     rig.position.y = D.bounce * w - sink + D.lift * w;
     rig.position.x = (D.shift + D.px) * w;
@@ -1227,7 +1298,7 @@ async function build(THREE) {
       faceMat.emissive.copy(faceCol).lerp(curTint.r + curTint.g + curTint.b > 0 ? curTint : faceCol, Math.min(1, tintAmt));
       faceMat.emissiveIntensity = faceGlow * (1 + (expr === "angry" ? -0.1 : 0) + (expr === "excited" ? 0.25 : 0)) * (talking ? 1.15 + Math.sin(T * 9) * 0.15 : 1) * (expr === "sleepy" ? 0.6 : 1);
     }
-    if (visorMat) visorMat.emissive.copy(curTint).multiplyScalar(0.32 * tintAmt * (E.tint === "gold" ? 0 : 1));   // a soft glow on the glass: red when angry, a blush when embarrassed
+    if (visorMat) visorMat.emissive.copy(curTint).multiplyScalar(0.32 * tintAmt * (E.tint === "gold" || E.tint === "yellow" ? 0 : 1));   // a soft glow on the glass: red when angry, a blush when embarrassed
     starsEl.hidden = !dizzy; zzzEl.hidden = expr !== "sleepy"; qEl.hidden = expr !== "confused"; exEl.hidden = expr !== "surprised";
     sweatEl.hidden = expr !== "embarrassed";
 
@@ -1250,7 +1321,7 @@ async function build(THREE) {
   const setRun = () => {
     const on = onScreen && !document.hidden;
     if (on && !running) { running = true; clock.getDelta(); requestAnimationFrame(tick); }
-    else if (!on) { running = false; stopDance(); }
+    else if (!on) { running = false; stopDance(); stopLoud(); }
   };
   new IntersectionObserver(([en]) => {
     onScreen = en.isIntersecting; setRun();

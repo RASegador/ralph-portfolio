@@ -3,7 +3,7 @@
    are no audio files to download and nothing copyrighted.
 
    window.RASMusic
-     .start()      -> { bpm, delay } or null (null: music is off or the browser hasn't allowed sound yet)
+     .start(beats, name) -> { bpm, delay, name } or null (beats: Infinity plays until stop; name: a track, else random) (null: music is off or the browser hasn't allowed sound yet)
      .stop(fade)   -> fades out (seconds) and stops
      .playing      -> true while a track plays
      .enabled      -> on/off (always on; the Dance action starts and stops it)
@@ -155,14 +155,14 @@
   }
 
   let lastTrack = -1;
-  function start(beats = 24) {
+  function start(beats = 24, name = null) {
     if (!enabled) return null;
     unlock();                                             // the Dance click itself counts as the visitor's go-ahead for sound
     if (!ctx) return null;
     if (ctx.state !== "running") ctx.resume();
     stop(0);
-    let k = (Math.random() * TRACKS.length) | 0;
-    if (k === lastTrack) k = (k + 1) % TRACKS.length;
+    let k = name ? TRACKS.findIndex((t) => t.name === name) : -1;    // a named track, or a random one (not the last one)
+    if (k < 0) { k = (Math.random() * TRACKS.length) | 0; if (k === lastTrack) k = (k + 1) % TRACKS.length; }
     lastTrack = k; track = TRACKS[k];
     const delay = 0.08, t0 = ctx.currentTime + delay;
     step = 0; nextAt = t0; endAt = t0 + beats * 60 / track.bpm;
@@ -187,6 +187,7 @@
   window.RASMusic = {
     start, stop,
     get playing() { return playing; },
+    get tracks() { return TRACKS.map((t) => t.name); },
     get enabled() { return enabled; },
     set enabled(v) { enabled = !!v; if (!enabled) stop(0.3); },
   };

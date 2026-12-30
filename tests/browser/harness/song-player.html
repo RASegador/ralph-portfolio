@@ -1,0 +1,7 @@
+<!doctype html><html><body><div id="slot"></div>
+<script type="module">
+import { createSongPlayer } from "../../../song-player.js";
+window.player = createSongPlayer(document.getElementById("slot"));
+window.song = { id: "beat-it", title: "Beat It", artist: "Michael Jackson", videoId: "oRdxUFDoQe0", start: 12.5, bpm: 139, downbeat: 13, sections: [{ beat: 0, part: "intro" }], endBeat: 100, recorded: true };
+window.ready = true;
+</script></body></html>

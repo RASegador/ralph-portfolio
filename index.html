@@ -117,7 +117,6 @@
       <h2 class="rz-title" id="robotTitle">Meet <em>Shao Shao</em></h2>
       <p class="rz-sub">Ralph's AI assistant</p>
       <p class="rz-lead">This robot is the portfolio's interactive AI assistant. Ask it anything about Ralph Anthony and his work, or just have a casual chat with it. It answers in the chat and reads its replies out loud.</p>
-      <p class="rz-why"><b>Why Shao Shao?</b> It's Ralph's nickname.</p>
 
       <ol class="rz-steps">
         <li><b>Open the chat</b> with the button below, or the robot icon on the right edge of the screen.</li>
@@ -137,24 +136,26 @@
         <span class="ab-floor"></span>
       </div>
       <!-- actions: one at a time; press the lit one again to stop it -->
+      <!-- the song now playing (Dance / Twerk), in YouTube's own player, shown only while it plays (song-player.js) -->
       <div class="ab-actions" role="toolbar" aria-label="Make Shao Shao move" hidden>
         <button type="button" data-act="dance" aria-pressed="false">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>
           <span>Dance</span>
         </button>
-        <button type="button" data-act="walk" aria-pressed="false">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5c1.4 0 2.3 1.6 2.3 3.6S8.4 12 7 12s-2.3-1.6-2.3-3.9S5.6 4.5 7 4.5z"/><path d="M5 14h4v1.6a2 2 0 0 1-4 0z"/><path d="M17 8.5c1.4 0 2.3 1.6 2.3 3.6S18.4 16 17 16s-2.3-1.6-2.3-3.9.9-3.6 2.3-3.6z"/><path d="M15 18h4v1.6a2 2 0 0 1-4 0z"/></svg>
-          <span>Walk</span>
+        <button type="button" data-act="twerk" aria-pressed="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.5c-1.6-2.6-6.2-2.4-7 1.3C4.2 13.6 7 18 12 18s7.8-4.4 7-8.2c-.8-3.7-5.4-3.9-7-1.3z"/><path d="M12 8.5V14"/><path d="M2.5 6.5 4 7.5M21.5 6.5 20 7.5M3 19l1.6-.9M21 19l-1.6-.9"/></svg>
+          <span>Twerk</span>
         </button>
-        <button type="button" data-act="jump" aria-pressed="false">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3"/><path d="m7 8 5-5 5 5"/><path d="M5 21h14"/><path d="M8 18h8"/></svg>
-          <span>Jump</span>
+        <button type="button" data-act="flex" aria-pressed="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20.5c0-4.2 1.6-7.4 4.3-9.4l2.1-4.3c.5-1 1.8-1.1 2.4-.2l.9 1.3-1.8 3.1"/><path d="M8.3 11.1c2.8-1.2 6.6-.7 8.8 1.5 1.8 1.8 1.7 4.9-.5 6.4-2.6 1.8-7.6 1.5-12.6 1.5"/><path d="M12.2 14.6c1.1.9 2.6 1 3.7.3"/></svg>
+          <span>Flex</span>
         </button>
         <button type="button" data-act="levitate" aria-pressed="false">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c3 2.5 4.5 6 4.5 10L14 15h-4l-2.5-3C7.5 8 9 4.5 12 2z"/><circle cx="12" cy="9" r="1.6"/><path d="M7.5 12 5 14.5v2.5l3-1.5M16.5 12l2.5 2.5v2.5l-3-1.5"/><path d="M10.5 18c0 1.5.7 2.7 1.5 4 .8-1.3 1.5-2.5 1.5-4"/></svg>
           <span>Levitate</span>
         </button>
       </div>
+      <div class="song-slot" id="songSlot"></div>
     </div>
   </section>
 
