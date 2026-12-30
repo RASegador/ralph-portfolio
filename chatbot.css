@@ -204,3 +204,16 @@
   .rb-panel { left: 8px; right: 8px; bottom: 150px; height: min(62vh, 540px); }
   .rb-teaser { top: auto; bottom: 150px; right: 76px; width: 200px; }
 }
+
+/* the half-body robot above "Have a project in mind?" */
+.contact-bot { position: relative; z-index: 1; width: min(360px, 88%); height: clamp(190px, 20vw, 250px); margin: 0 0 4px -12px; outline: none; }
+.contact-bot.is-flat { display: none; }
+.contact-bot .cb-canvas {
+  position: absolute; top: 0; bottom: 0; left: -30%; width: 160% !important; height: 100% !important; display: block; pointer-events: auto;
+  -webkit-mask-image: linear-gradient(to bottom, #000 62%, transparent 98%); mask-image: linear-gradient(to bottom, #000 62%, transparent 98%);
+  opacity: 0; transition: opacity .8s;
+}
+.contact-bot.is-3d .cb-canvas { opacity: 1; }
+.contact-bot.is-hover { cursor: pointer; }
+.contact-bot:focus-visible { box-shadow: 0 0 0 2px var(--accent); border-radius: 18px; }
+.contact { overflow-x: clip; }

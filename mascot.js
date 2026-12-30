@@ -10,7 +10,7 @@
      main chat (curious while you type, thinking, happy/excited/confused/sad replies)
    - drag anywhere else on it, or around it: spin it to see its sides and back
    - leave it alone for 5 seconds: a random funny idle move (hip shake, twerk, scratch, stretch, look around,
-     shrug, foot tapping); "Make Me Dance!" starts one of 7 dances with music
+     shrug, foot tapping); the toolbar beside it plays Dance (7 dances with music), Walk, Jump and Levitate
    - its head follows the mouse, and it talks along with the chat's voice
    Loads after the page, only where WebGL works and motion isn't reduced;
    otherwise a picture of its face stays and opens the chat.
@@ -718,7 +718,9 @@ async function build(THREE) {
       accV.copy(goalV).sub(st.eff).multiplyScalar(k).addScaledVector(st.vel, -c).add(gravity);
       st.vel.addScaledVector(accV, h); st.eff.addScaledVector(st.vel, h);
     }
-    if (held) st.w += (1 - st.w) * Math.min(1, dt * 14);
+    if (held) { st.w += (1 - st.w) * Math.min(1, dt * 14); st.freeFor = 0; }
+    else st.freeFor = (st.freeFor || 0) + dt;
+    if (!held && st.freeFor > 2.2) { st.w = Math.max(0, st.w - dt * 1.6); if (st.w === 0) { st.active = false; st.push.set(0, 0, 0); } return; }
     else if (dist < 0.015 && st.vel.length() < 0.1 && st.push.length() < 0.004) { st.w = Math.max(0, st.w - dt * 3); if (st.w === 0) st.active = false; }
     else if (!held) st.w += (1 - st.w) * Math.min(1, dt * 10);
   }
@@ -745,6 +747,7 @@ async function build(THREE) {
   const toBody = (p, parent) => robot.worldToLocal(parent.localToWorld(p.clone()));
   const fromBody = (p, parent) => parent.worldToLocal(robot.localToWorld(p.clone()));
   const HEEL = new THREE.Vector3(0, -0.075, -0.05), TOE = new THREE.Vector3(0, -0.075, 0.14);
+  const HIP_Y = RIG.legs.L ? robot.worldToLocal(RIG.legs.L.hip.getWorldPosition(new THREE.Vector3())).y : 0.6;
   const R = { upperArm: 0.068, foreArm: 0.058, hand: 0.062, thigh: 0.082, shin: 0.072, foot: 0.058 };
   const LIMBS = ["armL", "armR", "legL", "legR"];
   // a limb's colliders from its three key points (body space): root joint, middle joint, end
@@ -801,6 +804,7 @@ async function build(THREE) {
      limb (body space), and, if shove is set, shoves the other limbs it presses into */
   function contacts(kind, segs, push, shove) {
     let n = 0, deepest = 0;
+    const isLeg = kind.startsWith("leg");
     const headC = robot.worldToLocal(headP.localToWorld(HEAD_C.clone()));
     for (const sg of segs) {
       // torso: check points along the part (skipping the bit that's attached to the body at the shoulder/hip)
@@ -809,6 +813,7 @@ async function build(THREE) {
       for (let i = 0; i < steps; i++) {
         const t = steps === 1 ? 0 : sg.tmin + (1 - sg.tmin) * (i / (steps - 1));
         ptmp.copy(sg.a).lerp(sg.b, t);
+        if (isLeg && ptmp.y < HIP_Y + 0.1) continue;                      // around and below the hips the legs are free to swing
         const l = torsoPush(ptmp, sg.r, nrm);
         if (l > best) { best = l; bestV.copy(nrm); }
       }
@@ -836,6 +841,7 @@ async function build(THREE) {
             const st = IK[other], wq = rig.getWorldQuaternion(qb);
             st.push.addScaledVector(nrm.clone().applyQuaternion(wq), -depth * 0.55 * og.wt);
             if (st.push.length() > 0.25) st.push.setLength(0.25);
+            st.freeFor = 0;
           }
         }
       }
