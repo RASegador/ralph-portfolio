@@ -736,13 +736,196 @@
     });
 
     // ---- section titles rise out of a mask ----
+    // (the titles that the section swipes build out of flying letters only rise on small screens)
+    const SWIPES = [["#services", "#work", "#workTitle"], ["#work", "#about", "#aboutTitle"], ["#about", "#contact", "#qcTitle"]]
+      .map(([a, b, t]) => [$(a), $(b), $(t)]).filter((x) => x.every(Boolean) && x[0].nextElementSibling === x[1]);
+    const swipeTitles = new Set(SWIPES.map((x) => x[2]));
+    const riseMM = gsap.matchMedia();
     $$(".sec-title, .services-head h2, .contact-title").forEach((h) => {
       h.classList.remove("reveal"); h.style.opacity = ""; h.style.transform = "";
       h.innerHTML = `<span class="rise-mask"><span class="rise-inner">${h.innerHTML}</span></span>`;
-      gsap.from(h.querySelector(".rise-inner"), {
+      const rise = () => gsap.from(h.querySelector(".rise-inner"), {
         yPercent: 105, rotate: 2, duration: 1.3, ease: "power4.out",
         scrollTrigger: { trigger: h, start: "top 88%", once: true },
       });
+      if (swipeTitles.has(h)) riseMM.add("(max-width: 860px)", rise); else rise();
+    });
+
+    /* ================= SECTION SWIPES =================
+       The Hero's transition, used between Services, Selected work, About and Questions & contact:
+       when you reach the end of a section it holds still and is wiped away from left to right behind
+       a crimson light, while the next section comes up underneath. The letters needed for the next
+       title are picked out of the text still on screen; they leave with nothing else, fly across and
+       become that title. Letters the old section didn't have rise into place. Scrolls both ways. */
+    // the next titles, one span per letter (words kept whole so they never break across lines)
+    const splitTitle = (h) => {
+      const walk = (node) => {
+        [...node.childNodes].forEach((n) => {
+          if (n.nodeType === 1) { if (n.tagName !== "SUP") walk(n); return; }
+          if (n.nodeType !== 3 || !n.data.trim()) return;
+          const frag = document.createDocumentFragment();
+          n.data.split(/(\s+)/).forEach((part) => {
+            if (!part) return;
+            if (/^\s+$/.test(part)) { frag.appendChild(document.createTextNode(part)); return; }
+            const w = document.createElement("span"); w.className = "tw";
+            [...part].forEach((ch) => { const l = document.createElement("span"); l.className = "tl"; l.textContent = ch; w.appendChild(l); });
+            frag.appendChild(w);
+          });
+          n.replaceWith(frag);
+        });
+      };
+      walk(h);
+      return $$(".tl", h);
+    };
+    const swipeMM = gsap.matchMedia();
+    swipeMM.add("(min-width: 861px) and (prefers-reduced-motion: no-preference)", () => {
+      const layer = document.createElement("div"); layer.className = "swipe-layer"; layer.setAttribute("aria-hidden", "true");
+      document.body.appendChild(layer);
+      const clamp01 = (v) => Math.max(0, Math.min(1, v));
+      const inOut = gsap.parseEase("power3.inOut"), out = gsap.parseEase("power3.out");
+      const cleanups = [];
+      // each section's visible strip: the swipe out of it moves its left edge, the swipe into it its right edge
+      // (Selected work and About are both, so the two swipes share one clip instead of overwriting each other)
+      const clips = new Map();
+      const clipOf = (el) => { if (!clips.has(el)) clips.set(el, { lc: 0, rc: 0 }); return clips.get(el); };
+      const applyClip = (el) => {
+        const c = clipOf(el);
+        el.style.clipPath = c.lc < 0.01 && c.rc < 0.01 ? "" : `inset(0% ${c.rc.toFixed(3)}% 0% ${c.lc.toFixed(3)}%)`;
+      };
+
+      SWIPES.forEach(([A, B, title]) => {
+        const letters = $$(".tl", title).length ? $$(".tl", title) : splitTitle(title);
+        const kids = [...A.children];
+        const line = document.createElement("span"); line.className = "swipe-line"; line.setAttribute("aria-hidden", "true");
+        document.body.appendChild(line);
+        let pairs = [], loose = [], srcSpans = [];
+
+        // characters of the old section that are on screen right now, with where and how big they are
+        const visibleChars = (wanted) => {
+          const vw = innerWidth, vh = innerHeight, out = [];
+          const tw = document.createTreeWalker(A, NodeFilter.SHOW_TEXT, {
+            acceptNode: (n) => {
+              const el = n.parentElement;
+              if (!el || !n.data.trim() || el.closest("script, style, svg, canvas, select, textarea, .sr-only, .hp")) return NodeFilter.FILTER_REJECT;
+              const r = el.getBoundingClientRect();
+              if (r.bottom < 0 || r.top > vh || r.right < 0 || r.left > vw || !r.width) return NodeFilter.FILTER_REJECT;
+              if (el.checkVisibility && !el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) return NodeFilter.FILTER_REJECT;
+              return NodeFilter.FILTER_ACCEPT;
+            },
+          });
+          const range = document.createRange();
+          for (let n = tw.nextNode(); n; n = tw.nextNode()) {
+            const fs = parseFloat(getComputedStyle(n.parentElement).fontSize) || 16;
+            if (fs < 11) continue;
+            for (let i = 0; i < n.data.length; i++) {
+              const ch = n.data[i];
+              if (!wanted.has(ch.toLowerCase())) continue;
+              range.setStart(n, i); range.setEnd(n, i + 1);
+              const r = range.getBoundingClientRect();
+              if (!r.width || r.top < 0 || r.bottom > vh || r.left < 0 || r.right > vw) continue;
+              out.push({ node: n, i, ch, fs, x: r.left });
+            }
+          }
+          return out;
+        };
+
+        // pick a letter on screen for each letter of the next title and hand it to a traveller
+        const setup = () => {
+          teardown();
+          const keep = kids.map((k) => gsap.getProperty(k, "x"));
+          gsap.set(kids, { x: 0 });                                    // measure where things sit before they slide
+          const wanted = new Set(letters.map((l) => l.textContent.toLowerCase()));
+          const cands = visibleChars(wanted);
+          const used = new Set(), chosen = [];
+          letters.forEach((l) => {
+            const c = l.textContent, tx = l.getBoundingClientRect().left;
+            let best = null, bs = Infinity;
+            cands.forEach((k, ki) => {
+              if (used.has(ki) || k.ch.toLowerCase() !== c.toLowerCase()) return;
+              const score = (k.ch === c ? 0 : 1e6) - Math.round(k.fs / 4) * 1e4 + Math.abs(k.x - tx);
+              if (score < bs) { bs = score; best = ki; }
+            });
+            if (best === null) { loose.push(l); return; }
+            used.add(best); chosen.push({ l, k: cands[best] });
+          });
+          // wrap each chosen character in its own span (last ones first, so the positions stay right)
+          const byNode = new Map();
+          chosen.forEach((c) => { if (!byNode.has(c.k.node)) byNode.set(c.k.node, []); byNode.get(c.k.node).push(c); });
+          [...byNode.values()].flatMap((list) => list.sort((p, q) => q.k.i - p.k.i)).forEach((c) => {
+            const { node, i } = c.k;
+            let span;
+            if (node.parentElement.classList.contains("sw-src") && node.data.length === 1) span = node.parentElement;
+            else {
+              if (i + 1 < node.data.length) node.splitText(i + 1);
+              const mid = i > 0 ? node.splitText(i) : node;
+              span = document.createElement("span"); span.className = "sw-src";
+              mid.replaceWith(span); span.appendChild(mid);
+            }
+            c.span = span;
+          });
+          chosen.forEach((c) => {
+            const r = c.span.getBoundingClientRect(), cs = getComputedStyle(c.span), ts = getComputedStyle(c.l);
+            const mv = document.createElement("div"); mv.className = "sw-mv";
+            const a = document.createElement("span"); a.className = "a"; a.textContent = c.span.textContent;
+            const b = document.createElement("span"); b.className = "b"; b.textContent = c.l.textContent;
+            const tfs = parseFloat(ts.fontSize);
+            mv.style.fontSize = tfs + "px";
+            Object.assign(a.style, { fontFamily: cs.fontFamily, fontWeight: cs.fontWeight, fontStyle: cs.fontStyle, color: cs.color, fontSize: tfs + "px" });
+            Object.assign(b.style, { fontFamily: ts.fontFamily, fontWeight: ts.fontWeight, fontStyle: ts.fontStyle, color: ts.color, fontSize: tfs + "px" });
+            mv.append(a, b); layer.appendChild(mv);
+            pairs.push({ l: c.l, span: c.span, mv, a, b, sx: r.left, sy: r.top, k0: parseFloat(cs.fontSize) / tfs });
+            srcSpans.push(c.span);
+          });
+          kids.forEach((k, i) => gsap.set(k, { x: keep[i] }));
+          render(tl.time());
+        };
+        const teardown = () => {
+          pairs.forEach((p) => p.mv.remove());
+          srcSpans.forEach((s) => s.classList.remove("sw-off"));
+          letters.forEach((l) => { l.style.opacity = ""; l.style.transform = ""; });
+          pairs = []; loose = []; srcSpans = [];
+        };
+
+        // where everything is at time t of the swipe (0 … 1.6)
+        const render = (t) => {
+          const m = clamp01((t - 0.3) / 1.2), e = inOut(m);
+          const fade = clamp01((m - 0.15) / 0.6);
+          pairs.forEach((p) => {
+            p.span.classList.toggle("sw-off", t > 0.001);
+            if (t <= 0.001 || m >= 1) { p.mv.style.display = "none"; p.l.style.opacity = m >= 1 ? "1" : "0"; return; }
+            const r = p.l.getBoundingClientRect();                     // the title is still rising, so aim at where it is now
+            const k = p.k0 + (1 - p.k0) * e;
+            p.mv.style.display = "block";
+            p.mv.style.transform = `translate(${p.sx + (r.left - p.sx) * e}px, ${p.sy + (r.top - p.sy) * e}px) scale(${k})`;
+            p.a.style.opacity = 1 - fade; p.b.style.opacity = fade;
+            p.l.style.opacity = "0";
+          });
+          const q = out(clamp01((t - 1.05) / 0.5));
+          loose.forEach((l) => { l.style.opacity = q; l.style.transform = q >= 1 ? "" : `translateY(${(1 - q) * 0.8}em)`; });
+        };
+
+        const tl = gsap.timeline({
+          defaults: { ease: "none" },
+          scrollTrigger: {
+            trigger: A, start: "bottom bottom", end: "+=100%", pin: true, pinSpacing: false, scrub: 1,
+            invalidateOnRefresh: true, anticipatePin: 1,
+            onToggle: (st) => { if (st.isActive) setup(); },
+            onRefresh: (st) => { if (st.isActive) setup(); },
+          },
+          onUpdate: () => render(tl.time()),
+        });
+        // 1. the old section is wiped away from left to right, a crimson light riding the edge,
+        //    and the next one is revealed behind the same edge
+        tl.fromTo(clipOf(A), { lc: 0 }, { lc: 100, duration: 1.4, ease: "power2.inOut", onUpdate: () => applyClip(A) }, 0);
+        tl.fromTo(clipOf(B), { rc: 100 }, { rc: 0, duration: 1.4, ease: "power2.inOut", onUpdate: () => applyClip(B) }, 0);
+        tl.fromTo(kids, { x: 0 }, { x: 120, duration: 1.4, ease: "power2.in" }, 0);
+        tl.fromTo(line, { left: "0%", opacity: 0 }, { left: "100%", opacity: 1, duration: 1.4, ease: "power2.inOut" }, 0);
+        tl.to(line, { opacity: 0, duration: 0.2 }, 1.25);
+        tl.to({}, { duration: 0.2 }, 1.4);                              // a moment for the letters to land
+        applyClip(A); applyClip(B);
+        cleanups.push(() => { teardown(); line.remove(); });
+      });
+      return () => { cleanups.forEach((f) => f()); layer.remove(); clips.forEach((c, el) => { el.style.clipPath = ""; }); };
     });
 
     if (finePointer) {

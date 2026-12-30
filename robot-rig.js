@@ -119,11 +119,37 @@ export function rigRobot(THREE, robot, opts = {}) {
   robot.position.y += lift;
 
   /* ---------- hands: a wrist and 5 fingers with 3 joints each ---------- */
+  // mirror a hand mesh across the hand's x = 0 plane (in the hand's space), keeping it lit and solid
+  function mirrorHand(mesh) {
+    mesh.updateMatrix();
+    const geo = mesh.geometry.clone();                     // the two hands may share one geometry
+    // the model stores points in compressed whole numbers; use plain decimals so the mirrored values fit
+    for (const k of Object.keys(geo.attributes)) {
+      const a = geo.attributes[k];
+      if (a.array instanceof Float32Array && !a.isInterleavedBufferAttribute) continue;
+      const out = new Float32Array(a.count * a.itemSize);
+      for (let i = 0; i < a.count; i++) for (let c = 0; c < a.itemSize; c++) out[i * a.itemSize + c] = a.getComponent ? a.getComponent(i, c) : [a.getX(i), a.getY(i), a.getZ(i), a.getW(i)][c];
+      geo.setAttribute(k, new THREE.BufferAttribute(out, a.itemSize));
+    }
+    const M = mesh.matrix.clone(), Mi = M.clone().invert();
+    const F = new THREE.Matrix4().multiplyMatrices(Mi, new THREE.Matrix4().makeScale(-1, 1, 1)).multiply(M);
+    geo.applyMatrix4(F);                                   // moves the points and turns the normals
+    if (geo.index) {                                       // a mirror turns triangles inside out: swap two corners back
+      const a = geo.index.array;
+      for (let i = 0; i < a.length; i += 3) { const t = a[i + 1]; a[i + 1] = a[i + 2]; a[i + 2] = t; }
+      geo.index.needsUpdate = true;
+    }
+    if (geo.attributes.tangent) geo.deleteAttribute("tangent");
+    mesh.geometry = geo;
+  }
   const hands = {};
   for (const side of ["L", "R"]) {
     const hand = N("Hand_" + side);
     if (!hand) continue;
     const meshes = hand.children.filter((c) => c.isMesh);
+    // the model's hands are built mirror-reversed (the thumb sits on the little-finger side), so flip
+    // each hand left-to-right across its own centre line: the thumb lands next to the index finger
+    meshes.forEach(mirrorHand);
     const infos = meshes.map((m) => [m, piecesInLimb(m)]);
     const blackInfo = infos.find(([m]) => /Black/.test(m.name));
     if (!blackInfo) continue;
@@ -190,7 +216,7 @@ export function shapeHand(THREE, h, grip, point = 0, spread = 0, wiggle = null) 
     const curls = ci === 0 ? THUMB_CURL : FINGER_CURL;
     f.bones.forEach((b, j) => {
       q.setFromAxisAngle(f.axis, curls[j] * c);
-      if (j === 0) { q2.setFromAxisAngle(n, fan * (h.mirror ? -1 : 1)); q.premultiply(q2); }
+      if (j === 0) { q2.setFromAxisAngle(n, fan * (h.mirror ? 1 : -1)); q.premultiply(q2); }   // (hands are mirrored in the rig)
       b.quaternion.copy(q);
     });
   });

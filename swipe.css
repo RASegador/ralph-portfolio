@@ -1,0 +1,41 @@
+/* ============================================================
+   Section transitions in the Hero's style (desktop, see script.js "SECTION SWIPES"):
+   the outgoing section is wiped away from left to right behind a crimson light, and the
+   letters needed for the next title are lifted out of it and fly into that title.
+   ============================================================ */
+
+/* the layer the travelling letters are drawn in, above both sections */
+.swipe-layer { position: fixed; inset: 0; z-index: 45; pointer-events: none; overflow: hidden; }
+.sw-mv { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; white-space: pre; display: none; }
+.sw-mv > span { position: absolute; left: 0; top: 0; display: block; line-height: normal; white-space: pre; }
+.sw-mv > .b { opacity: 0; }
+
+/* the crimson light riding the edge of the wipe (same look as the Hero's) */
+.swipe-line {
+  position: fixed; top: 0; bottom: 0; left: 0; width: 2px; z-index: 44; pointer-events: none; opacity: 0;
+  background: linear-gradient(180deg, transparent, #df7f8f 20%, #fff 50%, #df7f8f 80%, transparent);
+  box-shadow: 0 0 24px 6px rgba(184,33,63,.55), 0 0 80px 20px rgba(184,33,63,.25);
+}
+
+/* a letter that has been handed over to a traveller (keeps its space) */
+.sw-src.sw-off { visibility: hidden; }
+/* the letters of a title that travellers fly into */
+.sec-title .tw { display: inline-block; white-space: nowrap; }   /* one word: letters never split across lines */
+.sec-title .tl { display: inline-block; }
+
+/* ============ QUESTIONS & CONTACT: one section ============ */
+.qc-grid {
+  display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+  gap: clamp(40px, 6vw, 96px); align-items: start;
+}
+.qc .sec-side { text-align: left; }
+.qc-faq .mono-label { display: block; margin-bottom: 16px; }
+.qc-faq .faq-item summary { font-size: clamp(18px, 1.6vw, 23px); padding: 22px 0; }
+.qc-faq .faq-answer p { padding-right: 40px; font-size: 16px; }
+/* the robot, the "Have a project in mind?" line and the form, stacked in one column */
+.qc-contact { display: flex; flex-direction: column; gap: clamp(28px, 3vw, 40px); }
+.qc .contact-title { font-size: clamp(40px, 4.6vw, 70px); }
+@media (max-width: 1000px) {
+  .qc-grid { grid-template-columns: 1fr; }
+  .qc-faq .faq-answer p { padding-right: 0; }
+}

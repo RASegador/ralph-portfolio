@@ -177,7 +177,8 @@ async function build(THREE, host) {
 
   /* ---------- the spoken greeting when the Contact section comes into view ---------- */
   const GREETING = "Do you have a project in mind? Don't be shy!";
-  const section = document.getElementById("contact") || host;
+  // (the Questions & Contact section is tall, so it listens to the robot's own corner of it)
+  const section = host.closest(".contact-info") || host;
   let armed = true, greetTimer = 0, mine = false, talking = false, talkW = 0;
   let pending = 0;                                                  // asked to speak, waiting for the voice to start
   addEventListener("rasbot:speaking", (e) => {
@@ -202,7 +203,7 @@ async function build(THREE, host) {
   new IntersectionObserver((es) => es.forEach((e) => {
     if (e.isIntersecting) { if (armed) { clearTimeout(greetTimer); greetTimer = setTimeout(greet, 700); } }
     else { clearTimeout(greetTimer); armed = true; }                // left the section: it may greet again next time
-  }), { threshold: 0.35 }).observe(section);
+  }), { threshold: 0.5 }).observe(section);
 
   /* ---------- loop (only while on screen) ---------- */
   const clock = new THREE.Clock();
