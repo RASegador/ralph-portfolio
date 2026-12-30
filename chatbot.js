@@ -7,7 +7,7 @@
   const link = (icon, fallback) => (typeof CONTACTS !== "undefined" && (CONTACTS.find((c) => c.icon === icon) || {}).href) || fallback;
   const WA = link("whatsapp", "#contact"), VIBER = link("viber", "#contact"), MSGR = link("messenger", "#contact");
   const AVATAR = "img/ras-bot.webp";
-  const GREETING = "Hi! I'm Xiao Xiao, Ralph Anthony's AI assistant. Ask me about his work, or just say hi.";
+  const GREETING = "Hi! I'm Shao Shao, Ralph Anthony's AI assistant. Ask me about his work, or just say hi.";
   // ready answers from content.js: suggested questions are answered straight away, no AI needed
   const QA = typeof BOT_QA !== "undefined" ? BOT_QA : [];
   const CHIPS = QA.filter((x) => x.chip).map((x) => x.q);
@@ -27,14 +27,14 @@
   const wrap = document.createElement("div");
   wrap.className = "rb";
   wrap.innerHTML = `
-    <button type="button" class="rb-launch" aria-label="Chat with Xiao Xiao, Ralph Anthony's AI assistant" aria-expanded="false">
+    <button type="button" class="rb-launch" aria-label="Chat with Shao Shao, Ralph Anthony's AI assistant" aria-expanded="false">
       <span class="rb-ring"></span><img src="${AVATAR}" alt="" width="64" height="64">
     </button>
-    <div class="rb-teaser" role="status" hidden><b>Hi, I'm Xiao Xiao!</b> Ralph's AI assistant. Ask me anything.<button type="button" aria-label="Dismiss">×</button></div>
-    <section class="rb-panel" role="dialog" aria-label="Chat with Xiao Xiao, Ralph Anthony's AI assistant" hidden>
+    <div class="rb-teaser" role="status" hidden><b>Hi, I'm Shao Shao!</b> Ralph's AI assistant. Ask me anything.<button type="button" aria-label="Dismiss">×</button></div>
+    <section class="rb-panel" role="dialog" aria-label="Chat with Shao Shao, Ralph Anthony's AI assistant" hidden>
       <header class="rb-head">
         <span class="rb-ava"><img src="${AVATAR}" alt="" width="44" height="44"><i class="rb-wave"><b></b><b></b><b></b><b></b></i></span>
-        <div class="rb-title"><b>Xiao Xiao</b><small><i class="rb-dot"></i><span class="rb-status">Ralph's AI assistant · online</span></small></div>
+        <div class="rb-title"><b>Shao Shao</b><small><i class="rb-dot"></i><span class="rb-status">Ralph's AI assistant · online</span></small></div>
         <button type="button" class="rb-icon rb-voice" aria-pressed="true" title="Voice on"><svg viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4V5Z"/><path class="on" d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/><path class="off" d="m16 9 5 6M21 9l-5 6"/></svg></button>
         <button type="button" class="rb-icon rb-close" aria-label="Close chat"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
       </header>
@@ -52,7 +52,7 @@
   const launchBtn = wrap.querySelector(".rb-launch");
   if (dockEl && launchBtn) {
     launchBtn.classList.add("dock-btn");
-    launchBtn.insertAdjacentHTML("beforeend", '<span class="dock-tip">Chat with Xiao Xiao</span>');
+    launchBtn.insertAdjacentHTML("beforeend", '<span class="dock-tip">Chat with Shao Shao</span>');
     const tgl = dockEl.querySelector(".dock-toggle");
     tgl ? dockEl.insertBefore(launchBtn, tgl) : dockEl.appendChild(launchBtn);
   }

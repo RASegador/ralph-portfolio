@@ -6,14 +6,13 @@
      .start()      -> { bpm, delay } or null (null: music is off or the browser hasn't allowed sound yet)
      .stop(fade)   -> fades out (seconds) and stops
      .playing      -> true while a track plays
-     .enabled      -> on/off, remembered in localStorage "rasBotMusic"
+     .enabled      -> on/off (always on; the Dance action starts and stops it)
 
    Browsers only allow sound after the visitor has clicked, tapped or pressed a key,
    so the first dances before that are silent. */
 (() => {
-  const KEY = "rasBotMusic";
+  // music is tied to the Dance action: it always plays while dancing and never otherwise
   let enabled = true;
-  try { enabled = localStorage.getItem(KEY) !== "off"; } catch (_) {}
 
   let ctx = null, master = null, bus = null, noiseBuf = null;
   let timer = null, track = null, step = 0, nextAt = 0, endAt = 0, playing = false;
@@ -157,7 +156,10 @@
 
   let lastTrack = -1;
   function start(beats = 24) {
-    if (!enabled || !ctx || ctx.state !== "running") return null;
+    if (!enabled) return null;
+    unlock();                                             // the Dance click itself counts as the visitor's go-ahead for sound
+    if (!ctx) return null;
+    if (ctx.state !== "running") ctx.resume();
     stop(0);
     let k = (Math.random() * TRACKS.length) | 0;
     if (k === lastTrack) k = (k + 1) % TRACKS.length;
@@ -186,11 +188,6 @@
     start, stop,
     get playing() { return playing; },
     get enabled() { return enabled; },
-    set enabled(v) {
-      enabled = !!v;
-      try { localStorage.setItem(KEY, enabled ? "on" : "off"); } catch (_) {}
-      if (!enabled) stop(0.3);
-      window.dispatchEvent(new CustomEvent("rasbot:music", { detail: { on: enabled } }));
-    },
+    set enabled(v) { enabled = !!v; if (!enabled) stop(0.3); },
   };
 })();

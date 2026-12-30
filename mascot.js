@@ -44,17 +44,6 @@ function wireButtons() {
     window.RASBot.open();
     setTimeout(() => window.RASBot.send(b.dataset.ask), 250);
   }));
-  const mb = zone.querySelector(".rz-music");
-  if (mb) {
-    if (reduce || !okGL) { mb.hidden = true; return; }       // no 3D robot, no dancing
-    const paint = () => {
-      const on = !window.RASMusic || window.RASMusic.enabled;
-      mb.setAttribute("aria-pressed", String(on));
-      mb.querySelector(".rz-music-t").textContent = on ? "Dance music on" : "Dance music off";
-    };
-    mb.addEventListener("click", () => { if (window.RASMusic) window.RASMusic.enabled = !window.RASMusic.enabled; paint(); });
-    paint();
-  }
 }
 
 /* ---------- small helpers ---------- */
@@ -182,6 +171,7 @@ async function build(THREE) {
   /* ---------- framing: the robot fills the stage column; the canvas spills past it ---------- */
   const bb = new THREE.Box3().setFromObject(rig);
   const size = bb.getSize(new THREE.Vector3()), mid = bb.getCenter(new THREE.Vector3());
+  const camBase = { py: 0, ly: 0, x: 0, z: 0 };
   const resize = () => {
     const w = cv.clientWidth, h = cv.clientHeight, sh = stage.clientHeight;
     if (!w || !h || !sh) return;
@@ -196,6 +186,7 @@ async function build(THREE) {
     const shift = (stageMidY - 0.5) * visible;                            // move the view so the robot centres in the stage
     camera.position.set(mid.x, mid.y + shift + size.y * 0.02, mid.z + dist);
     camera.lookAt(mid.x, mid.y + shift, mid.z);
+    camBase.py = camera.position.y; camBase.ly = mid.y + shift; camBase.x = mid.x; camBase.z = mid.z;
     camera.updateProjectionMatrix();
   };
   about.classList.add("has-3d");
@@ -208,6 +199,7 @@ async function build(THREE) {
   const touch = (stop = true) => {
     lastTouch = now();
     if (stop && dance) stopDance();
+    if (stop && action && action.name === "walk") endAction();
     if (gesture && gesture.kind === "idle") endGesture();
     idleCount = 0;
     if (sleepy) { sleepy = false; feel("surprised", 0.9, ["happy", 1.5]); }
@@ -349,7 +341,7 @@ async function build(THREE) {
   const accent = (b, sharp = 6) => Math.exp(-sharp * (b - Math.floor(b)));     // a quick accent right on the beat
   const go = (x) => ease(clamp(x, 0, 1));
   const mix = (A, B, f) => { const o = {}; for (const k in A) o[k] = A[k] + ((B[k] ?? 0) - A[k]) * f; return o; };
-  const POSE0 = { wgL: 0, wgR: 0, aLy: 0, aRy: 0, aLz: 0, aRz: 0, aLx: 0, aRx: 0, eL: 0, eR: 0, wLx: 0, wRx: 0, wLz: 0, wRz: 0, gL: 0.3, gR: 0.3, pL: 0, pR: 0, sL: 0.1, sR: 0.1,
+  const POSE0 = { px: 0, lift: 0, wgL: 0, wgR: 0, aLy: 0, aRy: 0, aLz: 0, aRz: 0, aLx: 0, aRx: 0, eL: 0, eR: 0, wLx: 0, wRx: 0, wLz: 0, wRz: 0, gL: 0.3, gR: 0.3, pL: 0, pR: 0, sL: 0.1, sR: 0.1,
     uL: 0, uR: 0, fL: 0, fR: 0, cX: 0, cY: 0, cZ: 0, hx: 0, hy: 0, hz: 0, shift: 0, roll: 0, lLx: 0, lRx: 0, kL: 0, kR: 0, lLz: 0, lRz: 0, dip: 0, bounce: 0, spin: 0 };
   const P = (o) => ({ ...POSE0, ...o });
   // the closing pose for every dance: arms up in a V, jazz hands, chin up
@@ -491,20 +483,160 @@ async function build(THREE) {
     dance.len = DANCE_BEATS * 60 / dance.bpm;
     notesEl.hidden = false;
   }
-  // "Make Me Dance!": a new random dance every press (a different one if it's already dancing)
-  const danceButton = document.querySelector(".ab-dance");
-  const danceBtn = (on) => { if (danceButton) { danceButton.classList.toggle("is-on", on); danceButton.querySelector("span").textContent = on ? "Another dance!" : "Make Me Dance!"; } };
-  if (danceButton) {
-    danceButton.hidden = false;
-    danceButton.addEventListener("click", () => {
-      cancelJoke(); touch(false);
-      if (dance) { dance = null; danceW = 0.6; }
-      startDance(); danceBtn(true);
-    });
+  /* ---------- actions: Dance, Walk, Jump, Levitate (one at a time, from the toolbar) ----------
+     Dance runs the beat-synced dances with music. Walk, Jump and Levitate are posed moves like the
+     dances, plus two extra values: px (walk sideways) and lift (rise off the floor). Pressing a lit
+     button stops that action; pressing another switches over smoothly (a levitating robot lands first). */
+  const ACTIONS = {
+    walk: { len: 7.8, face: "happy", pose: (t) => {
+      // turn to the right, stroll over, turn round, stroll back, face the front again
+      const turnR = go(t / 0.6), turnB = go((t - 3.5) / 0.8), turnF = go((t - 7.0) / 0.6);
+      const spin = Math.PI / 2 * turnR - Math.PI * turnB + Math.PI / 2 * turnF;
+      const walking = clamp(Math.min((t - 0.45) / 0.3, (3.55 - t) / 0.3), 0, 1) + clamp(Math.min((t - 4.2) / 0.3, (7.05 - t) / 0.3), 0, 1);
+      const px = 0.42 * go((t - 0.6) / 2.9) * (1 - go((t - 4.3) / 2.7));
+      const ph = t * Math.PI * 2 * 0.95, sw = Math.sin(ph), cw = Math.cos(ph);
+      return P({ spin, px, lLx: -0.42 * sw * walking, lRx: 0.42 * sw * walking, kL: 0.62 * Math.max(0, cw) * walking + 0.05, kR: 0.62 * Math.max(0, -cw) * walking + 0.05,
+        aLx: 0.38 * sw * walking, aRx: -0.38 * sw * walking, eL: -0.35, eR: -0.35, aLz: 0.08, aRz: -0.08, gL: 0.45, gR: 0.45,
+        cY: 0.09 * sw * walking, roll: 0.018 * sw * walking, bounce: 0.012 * (0.5 - 0.5 * Math.cos(2 * ph)) * walking,
+        hy: -spin * 0.35, hx: -0.04 }); } },
+    jump: { len: 1.9, face: "excited", pose: (t) => {
+      // crouch, spring up with the arms, tuck in the air, land soft on bent knees, stand up
+      const crouch = go(t / 0.32) * (1 - go((t - 0.34) / 0.1)), air = clamp((t - 0.44) / 0.62, 0, 1), inAir = t > 0.44 && t < 1.06;
+      const land = t > 1.06 ? Math.exp(-(t - 1.06) * 5.5) * Math.sin(Math.min(1, (t - 1.06) / 0.18) * Math.PI / 2) : 0;
+      const lift = inAir ? 0.42 * 4 * air * (1 - air) : 0, tuck = inAir ? Math.sin(air * Math.PI) : 0;
+      const up = go((t - 0.3) / 0.16) * (1 - go((t - 1.0) / 0.3));
+      return P({ lift, dip: 0.42 * crouch + 0.36 * land, cX: 0.22 * crouch + 0.12 * land - 0.06 * tuck,
+        aLx: 0.75 * crouch - 0.3 * up, aRx: 0.75 * crouch - 0.3 * up, aLz: 2.5 * up * (1 - crouch), aRz: -2.5 * up * (1 - crouch), eL: -0.3, eR: -0.3,
+        gL: 0.1 + 0.6 * crouch, gR: 0.1 + 0.6 * crouch, sL: 0.7 * up, sR: 0.7 * up,
+        lLx: -0.55 * tuck, lRx: -0.55 * tuck, kL: 1.0 * tuck, kR: 1.0 * tuck, hx: 0.2 * crouch - 0.22 * tuck }); } },
+    levitate: { len: 14, land: 1.7, face: "excited", pose: (t, te) => {
+      // boosters fire, it rises and hovers with a gentle sway; when stopped it sinks and lands on bent knees
+      const rise = go((t - 0.35) / 1.4), down = te === null ? 0 : go(te / 1.2);
+      const touch = te === null ? 0 : (te > 1.15 ? Math.exp(-(te - 1.15) * 5) * Math.sin(Math.min(1, (te - 1.15) / 0.15) * Math.PI / 2) : 0);
+      const air = rise * (1 - down), hov = Math.sin(t * 2.1);
+      return P({ lift: 0.34 * air + 0.022 * hov * air, roll: 0.03 * Math.sin(t * 1.3) * air, cZ: -0.03 * Math.sin(t * 1.3) * air,
+        aLz: 0.65 * air, aRz: -0.65 * air, aLx: -0.15 * air, aRx: -0.15 * air, eL: -0.25 * air, eR: -0.25 * air, gL: 0.12, gR: 0.12, sL: 0.6 * air, sR: 0.6 * air,
+        lLx: -0.12 * air, lRx: 0.06 * air, kL: 0.3 * air, kR: 0.18 * air, dip: 0.3 * touch, hx: -0.12 * air + 0.06 * hov * air }); } },
+  };
+  let action = null, actionW = 0, queued = null, lastW = 0;
+  const bar = document.querySelector(".ab-actions");
+  const paintBar = () => { if (!bar) return; const on = dance && !dance.stopping ? "dance" : action && action.endAt === null ? action.name : queued;
+    bar.querySelectorAll("[data-act]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.act === on))); };
+  function startAction(name) {
+    if (dance) { dance = null; notesEl.hidden = true; if (window.RASMusic) window.RASMusic.stop(0.3); }
+    gesture = null; gestureW = 0;
+    const A = ACTIONS[name];
+    action = { name, t0: now(), endAt: null };
+    actionW = Math.max(actionW, lastW);               // carry the current pose weight over, so nothing snaps
+    feel(A.face, A.len + 1);
+    if (name === "levitate") boosters.ignite();
+    paintBar();
   }
+  function endAction() { if (action && action.endAt === null) { action.endAt = now(); if (action.name === "levitate") feel("happy", 2); } paintBar(); }
+  function request(name) {
+    cancelJoke(); touch(false);
+    const current = dance && !dance.stopping ? "dance" : action && action.endAt === null ? action.name : null;
+    if (queued === name) { queued = null; paintBar(); return; }                  // pressed again while waiting to land: never mind
+    if (current === name) { if (name === "dance") stopDance(); else endAction(); queued = null; paintBar(); return; }   // press again: stop
+    if (action && action.name === "levitate" && lastLift > 0.03) { endAction(); queued = name; paintBar(); return; }   // land first
+    action = null;
+    if (name === "dance") { actionW = 0; danceW = Math.max(danceW, lastW); startDance(); }
+    else startAction(name);
+    queued = null; paintBar();
+  }
+  if (bar) {
+    bar.hidden = false;
+    bar.querySelectorAll("[data-act]").forEach((b) => b.addEventListener("click", () => request(b.dataset.act)));
+  }
+
+  /* ---------- rocket boosters for Levitate: boots, flames, smoke, glow ---------- */
+  const boosters = (() => {
+    const tex = (draw) => { const c = document.createElement("canvas"); c.width = c.height = 128; draw(c.getContext("2d")); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; };
+    const flameTex = tex((g) => {
+      const grd = g.createLinearGradient(0, 0, 0, 128);
+      grd.addColorStop(0, "rgba(255,255,240,1)"); grd.addColorStop(0.18, "rgba(255,230,140,1)"); grd.addColorStop(0.45, "rgba(255,120,40,.9)");
+      grd.addColorStop(0.75, "rgba(220,40,60,.45)"); grd.addColorStop(1, "rgba(120,0,40,0)");
+      g.fillStyle = grd; g.fillRect(0, 0, 128, 128);
+    });
+    const puffTex = tex((g) => { const r = g.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, "rgba(255,255,255,.9)"); r.addColorStop(0.5, "rgba(255,255,255,.35)"); r.addColorStop(1, "rgba(255,255,255,0)"); g.fillStyle = r; g.fillRect(0, 0, 128, 128); });
+    const metal = new THREE.MeshStandardMaterial({ color: 0x2a2c33, metalness: 0.85, roughness: 0.3 });
+    const trim = new THREE.MeshStandardMaterial({ color: 0xb8213f, metalness: 0.4, roughness: 0.35, emissive: 0x3a0610 });
+    const nozzleMat = new THREE.MeshStandardMaterial({ color: 0x111114, metalness: 0.9, roughness: 0.4, emissive: 0x000000 });
+    const units = [];
+    for (const side of ["L", "R"]) {
+      const L = RIG.legs[side]; if (!L) continue;
+      const g = new THREE.Group(); g.name = "Booster_" + side;
+      g.position.set(0, -0.095, -0.045); g.scale.setScalar(0.001); g.visible = false; L.ankle.add(g);
+      const body = new THREE.Mesh(new THREE.CylinderGeometry(0.046, 0.05, 0.085, 20), metal); g.add(body);
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.049, 0.009, 8, 24), trim); ring.rotation.x = Math.PI / 2; ring.position.y = 0.018; g.add(ring);
+      const fin1 = new THREE.Mesh(new THREE.BoxGeometry(0.008, 0.06, 0.05), trim); fin1.position.set(0.05, -0.01, -0.01); g.add(fin1);
+      const fin2 = fin1.clone(); fin2.position.x = -0.05; g.add(fin2);
+      const nozzle = new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.048, 0.04, 20, 1, true), nozzleMat); nozzle.position.y = -0.062; g.add(nozzle);
+      const flameMat = (o) => new THREE.MeshBasicMaterial({ map: flameTex, transparent: true, opacity: o, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+      const outer = new THREE.Mesh(new THREE.ConeGeometry(0.04, 0.26, 20, 1, true), flameMat(0.85)); outer.rotation.x = Math.PI; outer.position.y = -0.082 - 0.13; g.add(outer);
+      const core = new THREE.Mesh(new THREE.ConeGeometry(0.022, 0.15, 16, 1, true), flameMat(1)); core.rotation.x = Math.PI; core.position.y = -0.082 - 0.075; g.add(core);
+      const glow = new THREE.PointLight(0xff7a33, 0, 1.4, 2); glow.position.y = -0.14; g.add(glow);
+      units.push({ g, outer, core, glow, nozzleMat });
+    }
+    // smoke: a pool of soft puffs in the scene (so they stay behind as the robot moves)
+    const puffs = [];
+    for (let i = 0; i < 70; i++) {
+      const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: puffTex, color: 0x9a8f94, transparent: true, opacity: 0, depthWrite: false }));
+      m.visible = false; scene.add(m); puffs.push({ m, life: 0, max: 1, v: new THREE.Vector3(), s0: 0.1 });
+    }
+    let thrust = 0, want = 0, emitAcc = 0, burstUntil = 0;
+    const tip = new THREE.Vector3(), floorY = { v: null };
+    function emit(u, strength) {
+      const p = puffs.find((q) => q.life <= 0); if (!p) return;
+      u.g.updateWorldMatrix(true, false);
+      u.g.localToWorld(tip.set((Math.random() - 0.5) * 0.02, -0.2 - Math.random() * 0.08, (Math.random() - 0.5) * 0.02));
+      p.m.position.copy(tip);
+      p.v.set((Math.random() - 0.5) * 0.25, -0.55 * strength - Math.random() * 0.2, (Math.random() - 0.5) * 0.25);
+      p.max = 1.1 + Math.random() * 0.8; p.life = p.max; p.s0 = 0.08 + Math.random() * 0.05; p.m.visible = true;
+    }
+    return {
+      ignite() { want = 1; burstUntil = now() + 0.5; units.forEach((u) => (u.g.visible = true)); },
+      shutdown() { want = 0; },
+      update(dt, T, lift, landed) {
+        if (floorY.v === null) { rig.updateWorldMatrix(true, false); floorY.v = rig.getWorldPosition(new THREE.Vector3()).y + 0.005; }
+        thrust += (want - thrust) * Math.min(1, dt * (want ? 3 : 2.2));
+        const show = Math.min(1, thrust * 2.2 + (want ? 0.2 : 0));
+        units.forEach((u) => {
+          const sc = Math.max(0.001, ease(clamp(show, 0, 1)));
+          u.g.scale.setScalar(sc); u.g.visible = sc > 0.01;
+          const fl = thrust * (0.85 + Math.random() * 0.3), fw = 0.85 + Math.random() * 0.25;
+          u.outer.scale.set(fw, Math.max(0.01, fl), fw); u.core.scale.set(fw, Math.max(0.01, fl * (0.9 + Math.random() * 0.2)), fw);
+          u.outer.position.y = -0.082 - 0.13 * fl; u.core.position.y = -0.082 - 0.075 * fl;
+          u.outer.visible = u.core.visible = thrust > 0.02;
+          u.glow.intensity = thrust * (2.2 + Math.random() * 0.8);
+          u.nozzleMat.emissive.setRGB(0.6 * thrust, 0.18 * thrust, 0.04 * thrust);
+        });
+        // smoke: a burst on ignition, a steady trail while firing
+        if (thrust > 0.05) {
+          emitAcc += dt * (T < burstUntil ? 70 : 18 * thrust);
+          while (emitAcc > 1) { emitAcc--; units.forEach((u) => emit(u, thrust)); }
+        }
+        puffs.forEach((p) => {
+          if (p.life <= 0) return;
+          p.life -= dt;
+          if (p.life <= 0) { p.m.visible = false; p.m.material.opacity = 0; return; }
+          const a = 1 - p.life / p.max;
+          p.v.multiplyScalar(Math.pow(0.25, dt));
+          p.v.y += dt * 0.12;                                                // smoke slowly rises once it slows down
+          p.m.position.addScaledVector(p.v, dt);
+          if (floorY.v !== null && p.m.position.y < floorY.v) { p.m.position.y = floorY.v; p.v.y = Math.abs(p.v.y) * 0.1; p.v.x *= 1.6; p.v.z *= 1.6; }   // spreads along the floor
+          const sc = p.s0 + a * 0.42;
+          p.m.scale.set(sc, sc, sc);
+          p.m.material.opacity = Math.sin(Math.min(1, a * 3) * Math.PI / 2) * (1 - a) * 0.42;
+        });
+      },
+    };
+  })();
+  let lastLift = 0, camLift = 0;
+
   function stopDance() {
     if (!dance) return;
-    dance.stopping = true; danceBtn(false);
+    dance.stopping = true; paintBar();
     if (window.RASMusic) window.RASMusic.stop(0.25);
   }
   // the pose of the current dance at time t (seconds), easing into the ta-da pose on the last two beats
@@ -553,7 +685,7 @@ async function build(THREE) {
      both legs, the floor) push it back out so nothing passes through the body. Let go and the limb
      falls back to where the current animation wants it, swinging and settling with gravity. */
   const newIK = () => ({ w: 0, on: false, active: false, target: new THREE.Vector3(), off: new THREE.Vector3(),
-    eff: new THREE.Vector3(), vel: new THREE.Vector3(), plane: new THREE.Vector3(), over: 0, overDir: new THREE.Vector3() });
+    eff: new THREE.Vector3(), vel: new THREE.Vector3(), plane: new THREE.Vector3(), over: 0, overDir: new THREE.Vector3(), push: new THREE.Vector3(), contact: 0 });
   const IK = { armL: newIK(), armR: newIK(), legL: newIK(), legR: newIK() };
   const endOf = (kind) => kind === "armL" ? RIG.hands.L && RIG.hands.L.hand : kind === "armR" ? RIG.hands.R && RIG.hands.R.hand
     : kind === "legL" ? RIG.legs.L && RIG.legs.L.ankle : RIG.legs.R && RIG.legs.R.ankle;
@@ -575,8 +707,10 @@ async function build(THREE) {
     if (!st.active) { st.active = true; st.eff.copy(rest); st.vel.set(0, 0, 0); }
     const held = st.on;
     goalV.copy(held ? st.target : rest);
-    if (held) goalV.add(st.off);
-    const k = held ? 190 : 62, c = held ? 21 : 6.5;
+    if (held) goalV.add(st.off); else goalV.add(st.push);                // a limb shoved by another one gives way, then springs back
+    st.push.multiplyScalar(Math.exp(-dt * 3.5));
+    // pressing into something: stiffer resistance, more friction (contact is set by the collision solver)
+    const k = held ? 190 : 62, c = (held ? 21 : 6.5) * (1 + st.contact * 1.5);
     const dist = goalV.distanceTo(st.eff);
     gravity.set(0, held ? 0 : -2.4 * Math.min(1, dist / 0.15), 0);
     const n = 3, h = dt / n;
@@ -585,62 +719,136 @@ async function build(THREE) {
       st.vel.addScaledVector(accV, h); st.eff.addScaledVector(st.vel, h);
     }
     if (held) st.w += (1 - st.w) * Math.min(1, dt * 14);
-    else if (dist < 0.015 && st.vel.length() < 0.1) { st.w = Math.max(0, st.w - dt * 3); if (st.w === 0) st.active = false; }
+    else if (dist < 0.015 && st.vel.length() < 0.1 && st.push.length() < 0.004) { st.w = Math.max(0, st.w - dt * 3); if (st.w === 0) st.active = false; }
+    else if (!held) st.w += (1 - st.w) * Math.min(1, dt * 10);
   }
 
-  // collision volumes, measured from the model at rest, in the robot's own space
+  /* ---------- collision physics ----------
+     Every body part is a collider: the torso (an elliptic cylinder with the pelvis), the head (a sphere),
+     and for each arm the upper arm, forearm and hand, for each leg the thigh, shin and foot (capsules).
+     A dragged limb is solved with IK, then checked against every other part. Each contact pushes the
+     limb back out along the contact normal (several solver rounds per frame), and if the other part is
+     another limb, that limb is shoved too and gives way on its own spring. The held point then feels the
+     contact: it's pulled back to where the limb can actually be and loses the speed it had into the
+     obstacle, so dragging into the body meets resistance instead of passing through or snapping. */
   const bodyBox = (names) => { const b = new THREE.Box3(); robot.updateWorldMatrix(true, true);
     names.forEach((n) => { const o = N(n); if (o) o.children.forEach((c) => { if (c.isMesh) b.expandByObject(c); }); });
     return b.applyMatrix4(robot.matrixWorld.clone().invert()); };
   const torsoB = bodyBox(["Chest", "Abdomen", "Pelvis"]);
-  const TORSO = { cz: (torsoB.min.z + torsoB.max.z) / 2, rx: (torsoB.max.x - torsoB.min.x) / 2, rz: (torsoB.max.z - torsoB.min.z) / 2,
-    y0: torsoB.min.y + 0.04, y1: torsoB.max.y };
-  const headB = new THREE.Box3().setFromObject(head).applyMatrix4(robot.matrixWorld.clone().invert());
-  const HEAD_R = Math.max(headB.max.x - headB.min.x, headB.max.y - headB.min.y) * 0.5 * 0.92;
+  const TORSO = { cz: (torsoB.min.z + torsoB.max.z) / 2, rx: (torsoB.max.x - torsoB.min.x) / 2 * 0.92, rz: (torsoB.max.z - torsoB.min.z) / 2 * 0.95,
+    y0: torsoB.min.y + 0.03, y1: torsoB.max.y };
+  // head: a sphere around the helmet (measured from the visor), riding on the neck joint
+  const visorB = new THREE.Box3().setFromObject(N("Visor") || head);
+  const helmetB = new THREE.Box3().setFromObject(head);
+  const HEAD_C = headP.worldToLocal(visorB.getCenter(new THREE.Vector3()).setZ(helmetB.getCenter(new THREE.Vector3()).z));
+  const HEAD_R = Math.min(helmetB.max.x - helmetB.min.x, helmetB.max.z - helmetB.min.z) * 0.5 * 0.92;
   const toBody = (p, parent) => robot.worldToLocal(parent.localToWorld(p.clone()));
   const fromBody = (p, parent) => parent.worldToLocal(robot.localToWorld(p.clone()));
-  const segPush = (P, A, B, r, out) => {                                  // push P out of a capsule A–B of radius r
-    const ab = tmpV2.copy(B).sub(A), t = clamp(P.clone().sub(A).dot(ab) / Math.max(ab.lengthSq(), 1e-6), 0, 1);
-    const Q = A.clone().addScaledVector(ab, t), d = P.clone().sub(Q), len = d.length();
-    if (len >= r) return false;
-    out.add(len > 1e-5 ? d.multiplyScalar((r - len) / len) : new THREE.Vector3(0, 0, r)); return true;
-  };
-  function bodyPush(P, r, skip, out) {                                     // total push needed to get point P (body space) out of everything
-    let hitAny = false;
-    // torso: an elliptic cylinder with rounded ends
-    if (P.y > TORSO.y0 - r && P.y < TORSO.y1 + r) {
-      const nx = P.x / (TORSO.rx + r), nz = (P.z - TORSO.cz) / (TORSO.rz + r), d = Math.hypot(nx, nz);
-      if (d < 1) {
-        hitAny = true;
-        if (d < 1e-4) out.z += TORSO.rz + r;
-        else { out.x += (nx / d - nx) * (TORSO.rx + r); out.z += (nz / d - nz) * (TORSO.rz + r); }
-      }
-    }
-    // head: a sphere
-    const hc = toBody(new THREE.Vector3(), headP), hd = P.clone().sub(hc), hl = hd.length();
-    if (hl < HEAD_R + r) { hitAny = true; out.add(hl > 1e-5 ? hd.multiplyScalar((HEAD_R + r - hl) / hl) : new THREE.Vector3(0, 0, HEAD_R + r)); }
-    // legs (thigh + shin) and the other arm (upper arm + forearm)
-    for (const side of ["L", "R"]) {
-      const L = RIG.legs[side];
-      if (L && skip !== "leg" + side) {
-        const H = toBody(new THREE.Vector3(), L.hip), K = toBody(new THREE.Vector3(), L.knee), A = toBody(new THREE.Vector3(), L.ankle);
-        if (segPush(P, H, K, 0.085 + r, out)) hitAny = true;
-        if (segPush(P, K, A, 0.075 + r, out)) hitAny = true;
-      }
-      const armP = side === "L" ? armLP : armRP, el = side === "L" ? elbowLP : elbowRP;
-      if (armP && skip !== "arm" + side && skip && skip.startsWith("arm")) {
-        const Sh = toBody(new THREE.Vector3(), armP), E = toBody(new THREE.Vector3(), el), Hn = robot.worldToLocal(endPoint("arm" + side, new THREE.Vector3()));
-        if (segPush(P, Sh, E, 0.075 + r, out)) hitAny = true;
-        if (segPush(P, E, Hn, 0.07 + r, out)) hitAny = true;
-      }
-    }
-    return hitAny;
+  const HEEL = new THREE.Vector3(0, -0.075, -0.05), TOE = new THREE.Vector3(0, -0.075, 0.14);
+  const R = { upperArm: 0.068, foreArm: 0.058, hand: 0.062, thigh: 0.082, shin: 0.072, foot: 0.058 };
+  const LIMBS = ["armL", "armR", "legL", "legR"];
+  // a limb's colliders from its three key points (body space): root joint, middle joint, end
+  function limbSegs(kind, A, B, C) {
+    if (kind.startsWith("arm")) return [{ a: A, b: B, r: R.upperArm, tmin: 0.4, wt: 0.55 }, { a: B, b: C, r: R.foreArm, tmin: 0, wt: 0.85 }, { a: C, b: C, r: R.hand, tmin: 0, wt: 1 }];
+    const heel = C.clone().add(HEEL), toe = C.clone().add(TOE);
+    return [{ a: A, b: B, r: R.thigh, tmin: 0.35, wt: 0.55 }, { a: B, b: C, r: R.shin, tmin: 0, wt: 0.85 }, { a: heel, b: toe, r: R.foot, tmin: 0, wt: 1 }];
   }
+  // where a limb is right now (body space)
+  const liveP = { A: new THREE.Vector3(), B: new THREE.Vector3(), C: new THREE.Vector3() };
+  function liveSegs(kind) {
+    if (kind.startsWith("arm")) {
+      const piv = kind === "armL" ? armLP : armRP, el = kind === "armL" ? elbowLP : elbowRP;
+      if (!piv) return [];
+      const A = robot.worldToLocal(piv.getWorldPosition(new THREE.Vector3())), B = robot.worldToLocal(el.getWorldPosition(new THREE.Vector3()));
+      const C = robot.worldToLocal(endPoint(kind, new THREE.Vector3()));
+      return limbSegs(kind, A, B, C);
+    }
+    const L = RIG.legs[kind === "legL" ? "L" : "R"]; if (!L) return [];
+    return limbSegs(kind, robot.worldToLocal(L.hip.getWorldPosition(new THREE.Vector3())), robot.worldToLocal(L.knee.getWorldPosition(new THREE.Vector3())), robot.worldToLocal(L.ankle.getWorldPosition(new THREE.Vector3())));
+  }
+  // closest points between segments p1–q1 and p2–q2
+  const d1 = new THREE.Vector3(), d2 = new THREE.Vector3(), rr = new THREE.Vector3();
+  function segSeg(p1, q1, p2, q2, c1, c2) {
+    d1.subVectors(q1, p1); d2.subVectors(q2, p2); rr.subVectors(p1, p2);
+    const a = d1.dot(d1), e = d2.dot(d2), f = d2.dot(rr);
+    let s2 = 0, t2 = 0;
+    if (a < 1e-8 && e < 1e-8) { c1.copy(p1); c2.copy(p2); return; }
+    if (a < 1e-8) { t2 = clamp(f / e, 0, 1); }
+    else {
+      const c = d1.dot(rr);
+      if (e < 1e-8) { s2 = clamp(-c / a, 0, 1); }
+      else {
+        const bb = d1.dot(d2), den = a * e - bb * bb;
+        s2 = den > 1e-8 ? clamp((bb * f - c * e) / den, 0, 1) : 0;
+        t2 = (bb * s2 + f) / e;
+        if (t2 < 0) { t2 = 0; s2 = clamp(-c / a, 0, 1); } else if (t2 > 1) { t2 = 1; s2 = clamp((bb - c) / a, 0, 1); }
+      }
+    }
+    c1.copy(p1).addScaledVector(d1, s2); c2.copy(p2).addScaledVector(d2, t2);
+    return s2;
+  }
+  const c1 = new THREE.Vector3(), c2 = new THREE.Vector3(), nrm = new THREE.Vector3(), ptmp = new THREE.Vector3();
+  // push needed for a point of radius r out of the torso (elliptic cylinder) — returns length of push (0 if clear)
+  function torsoPush(P, r, out) {
+    if (P.y < TORSO.y0 - r * 0.5 || P.y > TORSO.y1 + r * 0.5) return 0;
+    const ax = TORSO.rx + r, az = TORSO.rz + r, nx = P.x / ax, nz = (P.z - TORSO.cz) / az, d = Math.hypot(nx, nz);
+    if (d >= 1) return 0;
+    if (d < 1e-4) { out.set(0, 0, az); return az; }
+    out.set((nx / d - nx) * ax, 0, (nz / d - nz) * az);
+    return out.length();
+  }
+  /* contacts between one limb (given as segments) and everything else; returns the total push for that
+     limb (body space), and, if shove is set, shoves the other limbs it presses into */
+  function contacts(kind, segs, push, shove) {
+    let n = 0, deepest = 0;
+    const headC = robot.worldToLocal(headP.localToWorld(HEAD_C.clone()));
+    for (const sg of segs) {
+      // torso: check points along the part (skipping the bit that's attached to the body at the shoulder/hip)
+      let best = 0; const bestV = new THREE.Vector3();
+      const steps = sg.a === sg.b ? 1 : 6;
+      for (let i = 0; i < steps; i++) {
+        const t = steps === 1 ? 0 : sg.tmin + (1 - sg.tmin) * (i / (steps - 1));
+        ptmp.copy(sg.a).lerp(sg.b, t);
+        const l = torsoPush(ptmp, sg.r, nrm);
+        if (l > best) { best = l; bestV.copy(nrm); }
+      }
+      if (best > 0) { push.addScaledVector(bestV, sg.wt); n++; deepest = Math.max(deepest, best); }
+      // head
+      const sh = sg.a === sg.b ? 0 : clamp(ptmp.copy(headC).sub(sg.a).dot(d1.subVectors(sg.b, sg.a)) / Math.max(d1.lengthSq(), 1e-8), 0, 1);
+      c1.copy(sg.a).lerp(sg.b, sh); nrm.subVectors(c1, headC);
+      const hd = nrm.length(), hmin = HEAD_R + sg.r;
+      if (hd < hmin) { push.addScaledVector(hd > 1e-5 ? nrm.multiplyScalar((hmin - hd) / hd) : nrm.set(0, 0, hmin), sg.wt); n++; deepest = Math.max(deepest, hmin - hd); }
+      // every other limb's parts
+      for (const other of LIMBS) {
+        if (other === kind) continue;
+        for (const og of otherSegs[other]) {
+          segSeg(sg.a, sg.b, og.a, og.b, c1, c2);
+          nrm.subVectors(c1, c2);
+          const dd = nrm.length(), mn = sg.r + og.r;
+          if (dd >= mn) continue;
+          if (dd < 1e-5) nrm.set(kind.endsWith("L") ? 1 : -1, 0, 0); else nrm.multiplyScalar(1 / dd);
+          const depth = mn - dd;
+          n++; deepest = Math.max(deepest, depth);
+          // both parts give way: the dragged limb takes most of it, the other limb is shoved by the rest
+          const share = shove ? 0.6 : 1;
+          push.addScaledVector(nrm, depth * share * sg.wt);
+          if (shove) {
+            const st = IK[other], wq = rig.getWorldQuaternion(qb);
+            st.push.addScaledVector(nrm.clone().applyQuaternion(wq), -depth * 0.55 * og.wt);
+            if (st.push.length() > 0.25) st.push.setLength(0.25);
+          }
+        }
+      }
+    }
+    return { n, deepest };
+  }
+  const otherSegs = { armL: [], armR: [], legL: [], legR: [] };
+  function refreshOthers(except) { for (const k of LIMBS) if (k !== except) otherSegs[k] = liveSegs(k); }
 
   const qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), mB = new THREE.Matrix4();
   const X = new THREE.Vector3(1, 0, 0);
-  // solve in the limb's parent space: S = shoulder/hip, T = target; returns the bend angle, the root rotation (outQ),
-  // and where the elbow/knee (outE) and the end (outH) land
+  // two-bone IK in the limb's parent space: S = shoulder/hip, T = target; returns the bend angle,
+  // the root rotation (outQ), and where the elbow/knee (outE) and the end (outH) land
   function twoBone(S, T, L1, L2, pole, bendSign, outQ, outE, outH, maxBend) {
     const v = tmpV.copy(T).sub(S);
     const minD = Math.sqrt(L1 * L1 + L2 * L2 + 2 * L1 * L2 * Math.cos(maxBend));   // bending past the limit isn't allowed
@@ -666,21 +874,34 @@ async function build(THREE) {
   }
   const ARM_POLE = new THREE.Vector3(0.2, -0.3, -1).normalize(), LEG_POLE = new THREE.Vector3(0, -0.15, 1).normalize();
   const vE = new THREE.Vector3(), vH = new THREE.Vector3(), push = new THREE.Vector3();
-  // solve, look for anything passing through the body, nudge the target out, solve again (a few rounds)
-  function solveWithCollisions(T, S, L1, L2, pole, bendSign, maxBend, parent, skip, rEnd, outQ) {
-    let e = 0;
-    for (let it = 0; it < 4; it++) {
+  // the collision solver: solve, find contacts, move the target out, repeat; then let the held point feel it
+  function solveWithCollisions(kind, T, S, L1, L2, pole, bendSign, maxBend, parent, outQ) {
+    const st = IK[kind], shove = st.on;
+    refreshOthers(kind);
+    let e = 0, touching = 0;
+    for (let it = 0; it < 8; it++) {
       e = twoBone(S, T, L1, L2, pole, bendSign, outQ, vE, vH, maxBend);
       push.set(0, 0, 0);
-      let hitAny = false;
-      const pts = [[vH, rEnd, 1], [vE.clone().lerp(vH, 0.5), rEnd * 0.9, 0.8], [vE, 0.07, 0.6]];
-      for (const [pt, r, wt] of pts) {
-        const pb = toBody(pt, parent), o = new THREE.Vector3();
-        if (bodyPush(pb, r, skip, o)) { hitAny = true; push.addScaledVector(o, wt); }
+      const segs = limbSegs(kind, toBody(S, parent), toBody(vE, parent), toBody(vH, parent));
+      const res = contacts(kind, segs, push, shove && it === 0);
+      if (!res.n || push.lengthSq() < 1e-8) break;
+      touching = Math.max(touching, res.deepest);
+      T.copy(fromBody(toBody(T, parent).addScaledVector(push, 0.9), parent));
+    }
+    // contact feedback: the held point is pulled back toward where the limb really is, and loses its speed into the obstacle
+    st.contact += ((touching > 0.002 ? 1 : 0) - st.contact) * 0.3;
+    if (touching > 0.002) {
+      const endW = parent.localToWorld(vH.clone());
+      if (kind.startsWith("arm")) {
+        // the solved point is the wrist-to-palm end of a two-bone chain, which matches the held palm point
       }
-      if (!hitAny) break;
-      const Tb = toBody(T, parent).add(push.multiplyScalar(1.1));
-      T.copy(fromBody(Tb, parent));
+      nrm.subVectors(endW, st.eff); const dist = nrm.length();
+      if (dist > 1e-4) {
+        nrm.multiplyScalar(1 / dist);
+        const vn = st.vel.dot(nrm);
+        if (vn < 0) st.vel.addScaledVector(nrm, -vn);                      // no more speed into the obstacle
+        st.eff.addScaledVector(nrm, dist * 0.5);                             // resistance: it can't sink in
+      }
     }
     return e;
   }
@@ -692,9 +913,9 @@ async function build(THREE) {
     T.z = Math.max(T.z, S.z - 0.28);                                          // the shoulder only reaches so far behind the back
     const L1 = elbowP.position.length(), L2 = 0.42;
     const want = T.clone();
-    const e = solveWithCollisions(T, S, L1, L2, ARM_POLE.clone().setX(ARM_POLE.x * side), 1, 2.5, parent, kind, 0.075, qa);
+    const e = solveWithCollisions(kind, T, S, L1, L2, ARM_POLE.clone().setX(ARM_POLE.x * side), 1, 2.5, parent, qa);
     // pulled beyond its reach: the body leans toward the pull a little
-    st.over = Math.max(0, want.distanceTo(S) - (L1 + L2));
+    st.over = st.on ? Math.max(0, want.distanceTo(S) - (L1 + L2)) : 0;
     st.overDir.copy(robot.worldToLocal(parent.localToWorld(want.clone()))).sub(robot.worldToLocal(parent.localToWorld(S.clone()))).normalize();
     outUpper.copy(qa).multiply(qb.copy(upper.quaternion).invert());          // on top of whatever the clip does
     outElbow.setFromAxisAngle(X, -clamp(e, 0, 2.5)).multiply(qb.copy(fore.quaternion).invert());
@@ -714,8 +935,8 @@ async function build(THREE) {
     T.y = Math.min(T.y, H.y - 0.12);                                          // feet stay below the hips
     if (restAnkle[side] !== null) T.y = Math.max(T.y, restAnkle[side]);      // and never go through the floor
     const want = T.clone();
-    const e = solveWithCollisions(T, H, L.L1, L.L2, LEG_POLE, -1, 2.3, parent, kind, 0.08, outHip);
-    st.over = Math.max(0, want.distanceTo(H) - (L.L1 + L.L2));
+    const e = solveWithCollisions(kind, T, H, L.L1, L.L2, LEG_POLE, -1, 2.3, parent, outHip);
+    st.over = st.on ? Math.max(0, want.distanceTo(H) - (L.L1 + L.L2)) : 0;
     st.overDir.copy(robot.worldToLocal(parent.localToWorld(want.clone()))).sub(robot.worldToLocal(parent.localToWorld(H.clone()))).normalize();
     return clamp(e, 0, 2.3);
   }
@@ -804,7 +1025,7 @@ async function build(THREE) {
     // idle: after 5 s with nobody interacting, a random funny move (never the same twice in a row);
     // after 6 in a row it dozes off. Never while it talks, tells a joke, dances, is dragged or the chat is open.
     const chatOpen = !!document.querySelector(".rb-panel:not([hidden])");
-    if (!dance && !gesture && !jk && !sleepy && !drag && !talking && !chatOpen && T - lastTouch > 5 && T > nextIdleAt) {
+    if (!dance && !action && !gesture && !jk && !sleepy && !drag && !talking && !chatOpen && T - lastTouch > 5 && T > nextIdleAt) {
       if (idleCount >= 6) sleepy = true;
       else { idleCount++; startGesture(pick(IDLES, "idle"), "idle"); }
     }
@@ -822,15 +1043,33 @@ async function build(THREE) {
       const dt0 = T - dance.t0;
       if (dance.stopping || dt0 > dance.len) {
         danceW = Math.max(0, danceW - dt * 3);
-        if (danceW === 0) { dance = null; notesEl.hidden = true; nextIdleAt = T + 5; lastTouch = T; danceBtn(false); }
+        if (danceW === 0) { dance = null; notesEl.hidden = true; nextIdleAt = T + 5; lastTouch = T; paintBar(); }
       } else danceW = Math.min(1, danceW + dt * 2.5);
     }
+    // actions from the toolbar (walk, jump, levitate)
+    let actPose = null;
+    if (action) {
+      const A = ACTIONS[action.name], at = T - action.t0, te = action.endAt === null ? null : T - action.endAt;
+      if (action.endAt === null && at > A.len) { endAction(); }
+      const te2 = action.endAt === null ? null : T - action.endAt;
+      let finished = false;
+      if (action.name === "levitate") {
+        if (te2 !== null && te2 > 1.12) boosters.shutdown();                      // flames cut out at touchdown
+        finished = te2 !== null && te2 > A.land;
+      } else finished = te2 !== null && (at > A.len || te2 > 0.05);
+      actPose = A.pose(Math.min(at, A.len), action.name === "levitate" ? te2 : null);
+      if (finished) {
+        actionW = Math.max(0, actionW - dt * 3.5);
+        if (actionW === 0) { action = null; nextIdleAt = T + 5; lastTouch = T; const q = queued; queued = null; paintBar(); if (q) request(q); }
+      } else actionW = Math.min(1, actionW + dt * 4);
+    }
     if (jk && jk.until && T > jk.until) jokeNext();
-    const target = dance ? dancePose(dance, T) : gesture ? GESTURES[gesture.name].pose(T - gesture.t0) : POSE0;
+    const target = dance ? dancePose(dance, T) : actPose ? actPose : gesture ? GESTURES[gesture.name].pose(T - gesture.t0) : POSE0;
     const kk = Math.min(1, dt * 16);
     for (const key in smooth) smooth[key] += (target[key] - smooth[key]) * kk;
     const D = smooth;
-    const w = dance ? danceW : gestureW;
+    const w = dance ? danceW : action ? actionW : gestureW;
+    lastW = w;
     const breathe = Math.sin(T * 1.6) * 0.012 * (1 - w);
 
     // springs (limbs) on top of the dance, then grabbed limbs follow the pointer (IK)
@@ -853,7 +1092,7 @@ async function build(THREE) {
       piv.quaternion.setFromEuler(eu.set(ax + sx.a, ay, az + sp.a, "XZY"));        // twist first, then raise, then swing
       elbowP.rotation.set(clamp(eAng, -2.5, 0.05), 0, 0);
       const st = IK[kind];
-      if (st.on || st.active) {                       // held (or swinging back after being let go): physics + IK
+      if (st.on || st.active || st.push.lengthSq() > 2e-5) {   // held, swinging back, or shoved by another limb: physics + IK
         stepIK(st, endPoint(kind, restV), dt);
         if (st.active) { solveArm(kind, piv, elbowP, upper, fore, qU, qE); piv.quaternion.slerp(qU, st.w); elbowP.quaternion.slerp(qE, st.w); }
       }
@@ -880,7 +1119,7 @@ async function build(THREE) {
       L.knee.rotation.set(knee, 0, 0);
       L.ankle.quaternion.copy(L.hip.quaternion).multiply(L.knee.quaternion).invert();
       if (!st.on && !st.active) restAnkle[kind === "legL" ? "L" : "R"] = L.ankle.getWorldPosition(restV) && L.hip.parent.worldToLocal(restV.clone()).y;
-      if (st.on || st.active) {
+      if (st.on || st.active || st.push.lengthSq() > 2e-5) {
         stepIK(st, endPoint(kind, restV), dt);
         if (st.active) { const e = solveLeg(kind, qU); L.hip.quaternion.slerp(qU, st.w); knee += (e - knee) * st.w; }
       }
@@ -924,8 +1163,13 @@ async function build(THREE) {
     }
     rig.rotation.y = yaw + D.spin * w;
     rig.rotation.z = D.roll * w;
-    rig.position.y = D.bounce * w - sink;
-    rig.position.x = D.shift * w;
+    rig.position.y = D.bounce * w - sink + D.lift * w;
+    rig.position.x = (D.shift + D.px) * w;
+    lastLift = D.lift * w;
+    boosters.update(dt, T, lastLift);
+    // the camera rises a little with the robot, so a levitating robot stays in view
+    camLift += (lastLift * 0.6 - camLift) * Math.min(1, dt * 3);
+    camera.position.y = camBase.py + camLift; camera.lookAt(camBase.x, camBase.ly + camLift, camBase.z);
 
     // head: follows the mouse when it faces you, wobbles when poked, grooves when dancing
     const facing = Math.cos(yaw) > 0.4;
@@ -982,7 +1226,7 @@ async function build(THREE) {
     sweatEl.hidden = expr !== "embarrassed";
 
     // jokes: finish if the voice never reports the end; tell one now and then on its own
-    if (!jk && !gesture && !dance && !talking && !chatOpen && !sleepy && autoJokes < 3 && T - lastTouch > 40 && Math.random() < dt / 25) { autoJokes++; joke(); }
+    if (!jk && !gesture && !dance && !action && !talking && !chatOpen && !sleepy && autoJokes < 3 && T - lastTouch > 40 && Math.random() < dt / 25) { autoJokes++; joke(); }
 
     // floating bits follow the head; the shadow follows the feet
     if (headP) {
@@ -990,7 +1234,7 @@ async function build(THREE) {
       fx.style.setProperty("--hx", hs.x - sr.left + "px");
       fx.style.setProperty("--hy", hs.y - sr.top + "px");
     }
-    if (floor) floor.style.transform = `translateX(-50%) scaleX(${1 - D.bounce * w * 4})`;
+    if (floor) { floor.style.transform = `translateX(calc(-50% + ${((D.shift + D.px) * w * 0.96 * stage.clientHeight / size.y).toFixed(1)}px)) scaleX(${Math.max(0.4, 1 - D.bounce * w * 4 - lastLift * 1.4)})`; floor.style.opacity = String(Math.max(0.35, 1 - lastLift * 1.8)); }
 
     renderer.render(scene, camera);
     requestAnimationFrame(tick);
