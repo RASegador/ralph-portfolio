@@ -1223,3 +1223,11 @@ html.has-cursor .film-skip { cursor: none; }
 /* longer service descriptions: spaced paragraphs */
 .svc-desc { margin-bottom: 14px; max-width: 52ch; }
 .svc-desc:has(+ .svc-tags) { margin-bottom: 24px; }
+
+/* ---------- hover type: titles and large text react to the cursor (hover-type.js) ---------- */
+.ht-u { display: inline-block; translate: 0 var(--ty, 0px); scale: var(--ts, 1); rotate: var(--tr, 0deg); transform-origin: 50% 80%; }
+.ht-glow {
+  color: color-mix(in srgb, var(--ht-base) calc(100% - var(--tc, 0) * 100%), var(--accent-soft));
+  text-shadow: 0 0 calc(var(--tc, 0) * 22px) color-mix(in srgb, var(--accent) calc(var(--tc, 0) * 70%), transparent);
+}
+.hero-name.ht-free .nl, .ht-free .rise-mask { overflow: visible; }
