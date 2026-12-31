@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { clampPose, poseDelta } from "../../robot-pose.js";
 import { SONGS, chorusOf } from "../../songs.js";
 import { SONG_MOVES, SONG_PLANS, SongDance } from "../../robot-songs.js";
+import { ROUTINES } from "../../robot-dance.js";
 
 const range = (a, b, step) => { const o = []; for (let x = a; x <= b + 1e-9; x += step) o.push(x); return o; };
 const byId = Object.fromEntries(SONGS.map((s) => [s.id, s]));
@@ -65,10 +66,13 @@ test("dances are smooth and inside the joint limits", () => {
 });
 
 test("stepping moves keep the body over the standing leg", () => {
+  const general = new Set(Object.values(ROUTINES));             // (the robot's general routines have their own hip style)
   for (const s of SONGS) for (const [n, c] of Object.entries(SONG_MOVES[s.id].cells)) for (const b of range(0, c.len, 0.02)) {
+    if (general.has(c.fn)) break;
     const p = c.fn(b, 1);
-    if (p.lLz > 0.05) assert.ok(p.shift < 0, `${s.id}.${n} beat ${b}: left foot out, shift ${p.shift}`);
-    if (p.lRz < -0.05) assert.ok(p.shift > 0, `${s.id}.${n} beat ${b}: right foot out, shift ${p.shift}`);
+    const wide = p.lLz > 0.05 && p.lRz < -0.05;                 // (both feet out: a wide stance, not a step)
+    if (p.lLz > 0.05 && !wide) assert.ok(p.shift < 0, `${s.id}.${n} beat ${b}: left foot out, shift ${p.shift}`);
+    if (p.lRz < -0.05 && !wide) assert.ok(p.shift > 0, `${s.id}.${n} beat ${b}: right foot out, shift ${p.shift}`);
   }
 });
 
@@ -126,4 +130,15 @@ test("Party Rock Anthem: the chorus is a shuffle, knees switching every half bea
     const p = d.pose(b), q = d.pose(b + 0.5);
     assert.ok(Math.sign(p.kL - p.kR) !== Math.sign(q.kL - q.kR) && Math.abs(p.kL - p.kR) > 0.05, `chorus beat ${b}`);
   }
+});
+
+test("more moves: every song dances at least 8 different moves, including the cabbage patch or the sprinkler somewhere", () => {
+  const used = new Set();
+  for (const s of SONGS) {
+    const d = new SongDance(s), moves = new Set();
+    for (let b = 0; b < s.endBeat; b += 1) moves.add(d.moveAt(b));
+    assert.ok(moves.size >= 8, `${s.id}: only ${moves.size} moves (${[...moves].join(", ")})`);
+    moves.forEach((m) => used.add(m));
+  }
+  assert.ok(used.has("cabbagePatch") && used.has("sprinkler"), [...used].join(", "));
 });

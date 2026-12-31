@@ -17,13 +17,17 @@ const offBeat = (b, w = 0.1) => onBeat(b + 0.5, w);
 function twerkActive(t, beat) {
   const turn = go(t / 0.6), bend = go((t - 0.5) / 0.4), b = beat(t);
   const pop = onBeat(b), counter = offBeat(b), sway = Math.sin(Math.PI * b);
+  const wig = Math.sin(TAU * 2 * b);                    // the butt wiggle: side to side, twice a beat
+  const ud = 0.5 - 0.5 * Math.cos(Math.PI * b);         // up and down: squatting lower every other beat
   return P({
     spin: Math.PI * turn,
     // bent over, wide stance, knees bent
-    cX: (0.58 + 0.1 * pop - 0.04 * counter) * bend, dip: 0.38 * bend, kL: 0.1 * bend, kR: 0.1 * bend,   // (cX peaks at 0.68 of the 0.7 limit)
+    cX: (0.58 + 0.1 * pop - 0.04 * counter) * bend, dip: (0.34 + 0.12 * ud) * bend, kL: (0.1 + 0.06 * ud) * bend, kR: (0.1 + 0.06 * ud) * bend,   // (cX peaks at 0.68 of the 0.7 limit)
     lLz: 0.12 * bend, lRz: -0.12 * bend,
-    // the hips: a sharp pop up on the beat, a smaller one on the "and", rocking side to side
-    bounce: (0.045 * pop + 0.015 * counter) * bend, roll: 0.045 * sway * bend, shift: 0.018 * sway * bend, cZ: -0.04 * sway * bend,
+    // the hips: a sharp pop up on the beat, a smaller one on the "and", rocking side to side, and the butt wiggling
+    // fast (the shoulders counter it so the hands stay on the knees)
+    bounce: (0.045 * pop + 0.015 * counter) * bend, roll: (0.03 * sway + 0.085 * wig) * bend,
+    shift: (0.012 * sway + 0.036 * wig) * bend, cZ: (-0.03 * sway - 0.06 * wig) * bend,
     // arms reach down to the knees (the hands are held there by the arm IK: pinL/pinR)
     aLx: -0.9 * bend, aRx: -0.9 * bend, aLz: 0.22 * bend, aRz: -0.22 * bend, eL: -0.35 * bend, eR: -0.35 * bend,
     gL: 0.3 + 0.4 * bend, gR: 0.3 + 0.4 * bend, pinL: bend, pinR: bend,

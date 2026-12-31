@@ -89,3 +89,19 @@ test("all actions stay inside the joint limits and never snap", () => {
     }
   }
 });
+
+test("twerk wiggles its butt side to side, twice a beat", () => {
+  const beat = (s) => s * 2.2, ts = range(2, 2 + 1 / 2.2, 1 / 480);          // one beat, well into the twerk
+  const roll = ts.map((t) => twerkPose(t, null, beat).roll), shift = ts.map((t) => twerkPose(t, null, beat).shift);
+  assert.ok(Math.max(...roll) - Math.min(...roll) > 0.15, `roll swing ${Math.max(...roll) - Math.min(...roll)}`);
+  assert.ok(Math.max(...shift) - Math.min(...shift) > 0.06, `shift swing ${Math.max(...shift) - Math.min(...shift)}`);
+  let flips = 0; for (let i = 1; i < roll.length; i++) if (Math.sign(roll[i] - roll[i - 1]) !== Math.sign(roll[i - 1] - (roll[i - 2] ?? roll[i - 1])) && i > 1) flips++;
+  assert.ok(flips >= 3, `only ${flips} direction changes in a beat`);
+});
+
+test("twerk goes up and down: squats lower every other beat", () => {
+  const beat = (s) => s * 2.2, ts = range(2, 2 + 2 / 2.2, 1 / 240);
+  const dip = ts.map((t) => twerkPose(t, null, beat).dip);
+  assert.ok(Math.max(...dip) - Math.min(...dip) > 0.08, `dip swing ${Math.max(...dip) - Math.min(...dip)}`);
+  for (const t of ts) { const p = twerkPose(t, null, beat); assert.deepEqual(clampPose(p), p); }   // within the joint limits
+});

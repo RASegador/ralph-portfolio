@@ -16,8 +16,9 @@ def test_head_bonk(page):
     click_head(page)
     seen = watch(page, 3.6)
     exprs = [s["expr"] for s in seen]
-    assert "surprised" in exprs and "dizzy" in exprs, exprs
-    assert exprs.index("surprised") < exprs.index("dizzy")                 # shocked first, then dizzy
+    assert "bonked" in exprs and "bonkedDizzy" in exprs, exprs
+    assert exprs.index("bonked") < exprs.index("bonkedDizzy")              # shocked first, then dizzy
+    assert max(s["tint"] for s in seen if s["expr"] in ("bonked", "bonkedDizzy")) > 0.5   # red-faced (Ralph)
     assert max(s["gears"] for s in seen[:8]) >= 3                          # a few gears pop out
     assert max(s["bonk"] for s in seen[:8]) > 0.1                          # the head recoils
     assert seen[-1]["expr"] == "neutral" and seen[-1]["gears"] == 0 and seen[-1]["bonk"] < 0.01, seen[-1]
@@ -35,7 +36,7 @@ def test_bonk_mid_flex(page):
     page.click(".ab-actions [data-act=flex]"); page.wait_for_timeout(1500)
     page.evaluate("window.__shao.poke()")
     seen = watch(page, 4.5)
-    assert "dizzy" in [s["expr"] for s in seen]
+    assert "bonkedDizzy" in [s["expr"] for s in seen]
     assert all(s["action"] == "flex" for s in seen)                        # Flex keeps going
     assert seen[-1]["expr"] == "smugYellow" and seen[-1]["gears"] == 0
     assert page.evaluate("window.__shao.clearance()") > -0.015

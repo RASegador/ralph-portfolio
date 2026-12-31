@@ -91,3 +91,13 @@ def test_youtube_unreachable(browser, server):
     assert note and "couldn't" in note.lower(), note
     assert pg.errors == []
     pg.context.close()
+
+def test_video_sits_inside_the_card(page):
+    page.evaluate("window.__shao.request('twerk')")
+    wait_for(page, lambda s: s["songState"] == "playing", 4)
+    page.wait_for_timeout(1200)                                  # (the card's fade-in grows it from 96% to full size)
+    r = page.evaluate("""(() => { const c = document.querySelector('.song-card').getBoundingClientRect(), f = document.querySelector('.song-card .song-frame').getBoundingClientRect();
+      return { c: [c.left, c.top, c.right, c.bottom], f: [f.left, f.top, f.right, f.bottom, f.width, f.height] }; })()""")
+    c, f = r["c"], r["f"]
+    assert f[0] >= c[0] + 1 and f[2] <= c[2] - 1 and f[1] >= c[1] and f[3] <= c[3], r     # inside, with a margin
+    assert f[4] >= 200 and f[5] >= 200, r                                                  # YouTube's minimum size

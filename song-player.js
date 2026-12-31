@@ -28,7 +28,7 @@ export function createSongPlayer(slot) {
   const card = document.createElement("div");
   card.className = "song-card";
   card.setAttribute("aria-live", "polite");
-  card.style.cssText = "visibility:hidden;width:200px;min-height:244px";      // (YouTube's minimum player size: 200×200)
+  card.style.cssText = "visibility:hidden;width:218px;min-height:262px";      // (YouTube's minimum player size, 200×200, plus the padding and border)
   card.innerHTML = '<p class="song-head"><span class="song-eq" aria-hidden="true"><i></i><i></i><i></i></span>Now playing</p>' +
     '<div class="song-frame" style="width:200px;height:200px"><div></div></div><p class="song-title"></p>';
   slot.appendChild(card);

@@ -34,7 +34,7 @@ def test_flex_face(page):
     s = wait_for(page, lambda s: s["expr"] == "smugYellow" and s["tint"] > 0.8, 2)
     assert s["expr"] == "smugYellow" and s["tint"] > 0.8, s
     page.evaluate("window.__shao.poke()")
-    assert wait_for(page, lambda s: s["expr"] in ("surprised", "dizzy"), 1)["expr"] in ("surprised", "dizzy")   # bonked
+    assert wait_for(page, lambda s: s["expr"] in ("bonked", "bonkedDizzy"), 1)["expr"] in ("bonked", "bonkedDizzy")   # bonked
     s = wait_for(page, lambda s: s["expr"] == "smugYellow", 4)
     assert s["expr"] == "smugYellow" and s["action"] == "flex"
     page.click(".ab-actions [data-act=flex]")

@@ -221,9 +221,42 @@ const REMEMBER = {
     chorus: ["rememberPoint", "retroStep", "rememberPoint", "bringBack"], bridge: ["armSwing", "bringBack"], outro: ["retroStep", "bodyRock"] },
 };
 
+/* ===================== extra party moves, mixed into every song ("more moves") =====================
+   Two new ones (the cabbage patch and the sprinkler, hands placed by IK so they stay clear of the body) and
+   the robot's general dance routines (already checked for overlaps). Each song gets its own mix in the intro,
+   verses, pre-chorus, bridge and outro; the choruses keep the song's own hook. */
+const EXTRA = {
+  // fists in front of the chest circling round, hips circling the other way
+  cabbagePatch: cell(4, (b) => { const a = TAU * b / 2, c = cs(a), s = sn(a);
+    return P({ hR: 1, hRx: -0.16 + 0.1 * c, hRy: 1.02 + 0.05 * s, hRz: 0.42 + 0.1 * s, hRp: 1, hL: 1, hLx: 0.16 + 0.1 * c, hLy: 1.02 + 0.05 * s, hLz: 0.42 + 0.1 * s, hLp: 1,
+      gL: 1, gR: 1, roll: -0.045 * c, shift: -0.025 * c, cZ: 0.05 * c, cY: 0.12 * s, dip: 0.12 + 0.05 * pulse(b), kL: 0.15 + 0.1 * up(c), kR: 0.15 + 0.1 * up(-c), hy: 0.18 * s, hx: 0.06 * pulse(b) }); }),
+  // one hand behind the head, the other arm straight out front, ticking across in three steps and sweeping back
+  sprinkler: cell(4, (b) => { const step = Math.min(3, Math.floor(b)), f = b < 3 ? go(frac(b) / 0.2) : go(frac(b) / 0.8);
+    const xs = [-0.25, -0.55, -0.85, -0.25], x = b < 3 ? xs[Math.max(0, step - 1)] + (xs[step] - xs[Math.max(0, step - 1)]) * (b < 1 ? 1 : f) : xs[2] + (xs[3] - xs[2]) * f;
+    return P({ hL: 1, hLx: 0.37, hLy: 1.76, hLz: -0.19, hLp: 1, gL: 0.4, hR: 1, hRx: x, hRy: 1.15, hRz: 0.62 - 0.25 * Math.abs(x + 0.25), hRp: 0, gR: 0.1, sR: 0.7,
+      cY: -0.25 * (x + 0.25), hy: -0.35 * (x + 0.25), kL: 0.2 * onBeat(b, 0.15), kR: 0.2 * onBeat(b, 0.15), dip: 0.1 + 0.06 * onBeat(b, 0.15) }); }),
+  floss: shared("floss"), raiseTheRoof: shared("raiseTheRoof"), sideStep: shared("sideStep"), shoulderRoll: shared("shoulderRoll"),
+  handJive: shared("handJive"), spinTurn: shared("spinTurn"), groove: shared("groove"), jog: shared("jog"),
+  bodyWave: shared("bodyWave"), discoFever: shared("disco"),
+};
+// mix extra moves into a song: the named cells join its moves, and each part's rotation gets them appended
+function withExtras(song, add) {
+  const cells = { ...song.cells }, plan = { ...song.plan };
+  for (const [part, names] of Object.entries(add)) {
+    for (const n of names) if (!cells[n]) cells[n] = EXTRA[n];
+    plan[part] = [...(plan[part] || []), ...names];
+  }
+  return { ...song, cells, plan };
+}
+
 export const SONG_MOVES = {
-  "beat-it": BEAT_IT, "uptown-funk": UPTOWN, "party-rock-anthem": PARTY_ROCK, "sweet-dreams": SWEET,
-  "i-gotta-feeling": FEELING, "boogie-wonderland": BOOGIE, "do-you-remember": REMEMBER,
+  "beat-it": withExtras(BEAT_IT, { intro: ["sideStep"], verse: ["shoulderRoll", "spinTurn"], pre: ["bodyWave"], bridge: ["sideStep", "spinTurn"], outro: ["groove"] }),
+  "uptown-funk": withExtras(UPTOWN, { intro: ["groove"], verse: ["cabbagePatch", "raiseTheRoof"], pre: ["shoulderRoll"], bridge: ["cabbagePatch", "groove"], outro: ["raiseTheRoof"] }),
+  "party-rock-anthem": withExtras(PARTY_ROCK, { intro: ["jog"], verse: ["floss", "sprinkler"], pre: ["raiseTheRoof"], bridge: ["sprinkler", "floss"], outro: ["raiseTheRoof"] }),
+  "sweet-dreams": withExtras(SWEET, { intro: ["shoulderRoll"], verse: ["handJive", "groove"], pre: ["raiseTheRoof"], bridge: ["handJive", "shoulderRoll"], outro: ["groove"] }),
+  "i-gotta-feeling": withExtras(FEELING, { intro: ["sideStep"], verse: ["raiseTheRoof", "sprinkler"], pre: ["cabbagePatch"], bridge: ["sprinkler", "cabbagePatch"], outro: ["raiseTheRoof"] }),
+  "boogie-wonderland": withExtras(BOOGIE, { intro: ["groove"], verse: ["discoFever", "handJive"], pre: ["bodyWave"], bridge: ["discoFever", "groove"], outro: ["handJive"] }),
+  "do-you-remember": withExtras(REMEMBER, { intro: ["sideStep"], verse: ["cabbagePatch", "sprinkler"], pre: ["bodyWave"], bridge: ["sprinkler", "cabbagePatch"], outro: ["sideStep"] }),
 };
 export const SONG_PLANS = Object.fromEntries(Object.entries(SONG_MOVES).map(([id, m]) => [id, m.plan]));
 

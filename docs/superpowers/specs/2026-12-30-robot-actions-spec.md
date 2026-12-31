@@ -206,3 +206,10 @@ Use properly licensed recordings or authorized audio sources.
 - (Dec 31) Turntable: during Dance and Twerk the robot stands on a round platform (dark disc, glowing red rim and spokes)
   that grows in and turns one full circle every 12 s; when the move ends it brings the robot back to face the front and
   shrinks away. Flex and Levitate stay still.
+- (Dec 31) Head bonk is red-faced (shocked, then dizzy). While dancing the head grooves more (a nod on each beat,
+  looking side to side over two bars, tilting with the bar) and the face changes every two bars
+  (excited, happy, laughing, wink, smug). The song card is 218 px wide so the 200×200 video sits inside it.
+- (Dec 31) Twerk: a fast butt wiggle (side to side, twice a beat) and squatting lower every other beat, hands kept on
+  the knees. More dance moves: two new ones (cabbage patch, sprinkler) and the robot's general routines (floss, raise
+  the roof, side step, shoulder roll, hand jive, spin turn, groove, jog, body wave, disco) mixed into each song's intro,
+  verses, pre-chorus, bridge and outro; every song now dances at least 8 different moves. Choruses keep each song's hook.

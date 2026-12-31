@@ -223,6 +223,9 @@ async function build(THREE) {
     confused:    { eLx: 1.15, eLy: 1.2, eRx: 0.95, eRy: 0.65, tilt: 0.2, mx: 0.75, my: 0.6, mr: 0.4, tAmt: 0, hz: 0.2, hp: 0, lookX: 0.01, lookY: 0.01 },
     excited:     { eLx: 1.25, eLy: 1.25, eRx: 1.25, eRy: 1.25, tilt: 0, mx: 1.3, my: 1.9, mr: 0, tint: "gold", tAmt: 0.25, hz: 0, hp: -0.08, lookX: 0, lookY: 0 },
     dizzy:       { eLx: 1.1, eLy: 1.1, eRx: 1.1, eRy: 1.1, tilt: 0, mx: 0.9, my: 0.7, mr: 0, tAmt: 0, hz: 0, hp: 0, lookX: 0, lookY: 0 },
+    // bonked on the head: shocked, then seeing stars, both red-faced
+    bonked:      { eLx: 1.3, eLy: 1.35, eRx: 1.3, eRy: 1.35, tilt: 0, mx: 0.45, my: 2.2, mr: 0, tint: "red", tAmt: 1, hz: 0, hp: -0.1, lookX: 0, lookY: 0 },
+    bonkedDizzy: { eLx: 1.1, eLy: 1.1, eRx: 1.1, eRy: 1.1, tilt: 0, mx: 0.9, my: 0.7, mr: 0, tint: "red", tAmt: 0.85, hz: 0, hp: 0, lookX: 0, lookY: 0 },
     sleepy:      { eLx: 1.05, eLy: 0.18, eRx: 1.05, eRy: 0.18, tilt: -0.15, mx: 0.55, my: 0.5, mr: 0, tAmt: 0, hz: 0.12, hp: 0.22, lookX: 0, lookY: -0.01 },
     laughing:    { eLx: 1.1, eLy: 0.3, eRx: 1.1, eRy: 0.3, tilt: 0, mx: 1.25, my: 1.8, mr: 0, tAmt: 0, hz: 0, hp: -0.06, lookX: 0, lookY: 0 },
     curious:     { eLx: 1.2, eLy: 1.2, eRx: 1.05, eRy: 1.0, tilt: 0.08, mx: 0.6, my: 1.1, mr: 0.15, tAmt: 0, hz: 0.18, hp: -0.02, lookX: 0, lookY: 0 },
@@ -239,7 +242,7 @@ async function build(THREE) {
   // show an expression for a while (then go back to the mood underneath, or to `after`)
   function feel(name, secs = 2.5, after = null) { expr = name; exprUntil = now() + secs; exprAfter = after; }
   // the face underneath short reactions: a running action's own face, else sleepy / dancing / neutral
-  const mood = () => (action && action.endAt === null ? ACTIONS[action.name].face : sleepy ? "sleepy" : dance ? "excited" : "neutral");
+  const mood = () => (action && action.endAt === null ? ACTIONS[action.name].face : sleepy ? "sleepy" : dance ? danceFace(dance.beat) : "neutral");
   let sleepy = false, idleCount = 0, eyeDart = { x: 0, y: 0, at: 0 };
   let talking = false, speakingOwn = false;
   let yaw = 0, yawV = 0, orbiting = false, lookYaw = 0, lookPitch = 0;
@@ -329,7 +332,7 @@ async function build(THREE) {
     touch();
     wobbleAt = now();
     popGears();
-    feel("surprised", 0.45, ["dizzy", 1.3]);            // shocked, then seeing stars, then back to its usual face
+    feel("bonked", 0.45, ["bonkedDizzy", 1.3]);         // shocked, then seeing stars (red-faced), then back to its usual face
     hunchUntil = now() + 1.1;                            // shoulders hunch up in protest
     voice(pick(POKE_LINES, "poke"), { pitch: 1.4, rate: 1.12 });
     S.armLz.v += 6; S.armRz.v -= 6;                     // arms flinch
@@ -639,16 +642,24 @@ async function build(THREE) {
   }
   // the pose of the current dance at time T (seconds). A song follows the player's own clock, so it waits
   // while the video buffers (or hasn't started yet) instead of running ahead of the music.
+  // a head groove on top of every dance: a nod on each beat, looking side to side over two bars, tilting with the bar
+  function headGroove(p, b) {
+    const nod = (0.5 + 0.5 * Math.cos(TAU * b)) ** 2;
+    return { ...p, hx: p.hx + 0.16 * nod - 0.05, hy: p.hy + 0.32 * Math.sin(Math.PI * b / 4), hz: p.hz + 0.13 * Math.sin(Math.PI * b / 2) };
+  }
+  // the dancing face changes every two bars
+  const DANCE_FACES = ["excited", "happy", "laughing", "wink", "excited", "smug", "happy", "laughing"];
+  const danceFace = (b) => DANCE_FACES[Math.floor(Math.max(0, b) / 8) % DANCE_FACES.length];
   function dancePose(d, T) {
     if (d.kind === "song") {
       const st = d.failed || !songPlayer ? null : songPlayer.time();
       if (d.failed) d.beat = d.failBeat + (T - d.failT0) * d.song.bpm / 60;     // no song: keep going on its tempo
       else if (st !== null) d.beat = Math.max(0, beatFromTime(st, d.song, 0));
-      return d.sd.pose(d.beat);
+      return headGroove(d.sd.pose(d.beat), d.beat);
     }
     d.beat = Math.max(0, (T - d.t0) * d.bpm / 60);
     const p = d.choreo.pose(d.beat);                   // the generic run: RUN_BEATS, ending on the ta-da
-    return d.beat > RUN_BEATS - 2 ? mix(p, TA_DA, go((d.beat - (RUN_BEATS - 2)) * 1.4)) : p;
+    return d.beat > RUN_BEATS - 2 ? mix(headGroove(p, d.beat), TA_DA, go((d.beat - (RUN_BEATS - 2)) * 1.4)) : headGroove(p, d.beat);
   }
   const smooth = { ...POSE0 };   // follows the dance pose with a little lag, so moves flow instead of snapping
 
@@ -1328,7 +1339,7 @@ async function build(THREE) {
     const tgtTint = E.tint ? TINTS[E.tint] : null;
     curTint.lerp(tgtTint || new THREE.Color(0, 0, 0), k);
     const tintAmt = cur.tAmt;
-    const laughing = expr === "laughing", dizzy = expr === "dizzy";
+    const laughing = expr === "laughing", dizzy = expr === "dizzy" || expr === "bonkedDizzy";
     const laugh = laughing ? Math.abs(Math.sin(T * 14)) * 0.08 : 0;
     const droop = expr === "sleepy" ? Math.sin(T * 0.8) * 0.05 : 0;
     if (headP) headP.rotation.set(lookPitch * (1 - w) + D.hx * w + nod - laugh + cur.hp + droop + bonkPitch, lookYaw * (1 - w) + D.hy * w + bonkYaw, wob + cur.hz + (dizzy ? Math.sin(T * 6) * 0.08 : 0), "YXZ");
@@ -1358,7 +1369,7 @@ async function build(THREE) {
       faceMat.emissiveIntensity = faceGlow * (1 + (expr === "angry" ? -0.1 : 0) + (expr === "excited" ? 0.25 : 0)) * (talking ? 1.15 + Math.sin(T * 9) * 0.15 : 1) * (expr === "sleepy" ? 0.6 : 1);
     }
     if (visorMat) visorMat.emissive.copy(curTint).multiplyScalar(0.32 * tintAmt * (E.tint === "gold" || E.tint === "yellow" ? 0 : 1));   // a soft glow on the glass: red when angry, a blush when embarrassed
-    starsEl.hidden = !dizzy; zzzEl.hidden = expr !== "sleepy"; qEl.hidden = expr !== "confused"; exEl.hidden = expr !== "surprised";
+    starsEl.hidden = !dizzy; zzzEl.hidden = expr !== "sleepy"; qEl.hidden = expr !== "confused"; exEl.hidden = expr !== "surprised" && expr !== "bonked";
     sweatEl.hidden = expr !== "embarrassed";
 
     // jokes: finish if the voice never reports the end; tell one now and then on its own
