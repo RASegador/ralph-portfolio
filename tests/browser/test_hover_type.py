@@ -1,3 +1,4 @@
+from conftest import open_robot
 import time
 from conftest import st
 
@@ -43,3 +44,17 @@ def test_text_unchanged_for_readers(page):
     # splitting into letters and words must not change the words themselves
     txt = page.evaluate("[document.querySelector('#servicesTitle').textContent, document.querySelector('.rz-title').textContent, document.querySelector('.contact-title').textContent]")
     assert txt[0].strip() == "Three things I do well." and txt[1].strip() == "Meet Shao Shao" and txt[2].strip() == "Have a project in mind?", txt
+
+
+import pytest
+
+@pytest.mark.parametrize("w", [390, 640, 1024, 1520])
+def test_split_titles_never_break_a_word(browser, server, w):
+    # titles split into letters for the hover effect must still wrap only between words ("projec / t" was split)
+    page = open_robot(browser, server, w=w, h=844)
+    broken = page.evaluate("""(() => [...document.querySelectorAll('.tw')].filter((word) => {
+        const tops = [...word.querySelectorAll('.tl')].map((l) => l.offsetTop);   // layout, not the letters' animation
+        return tops.length && Math.max(...tops) - Math.min(...tops) > 4;
+      }).map((word) => word.textContent))()""")
+    assert broken == []
+    page.context.close()

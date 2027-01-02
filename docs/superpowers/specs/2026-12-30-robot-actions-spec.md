@@ -213,3 +213,21 @@ Use properly licensed recordings or authorized audio sources.
   the knees. More dance moves: two new ones (cabbage patch, sprinkler) and the robot's general routines (floss, raise
   the roof, side step, shoulder roll, hand jive, spin turn, groove, jog, body wave, disco) mixed into each song's intro,
   verses, pre-chorus, bridge and outro; every song now dances at least 8 different moves. Choruses keep each song's hook.
+
+## Addendum: scrolling back up, and the grid/carousel switch (2026-12-31)
+
+Three causes, all in the section swipes / ScrollTrigger measurements (script.js), all with browser tests in
+tests/browser/test_work_toggle.py:
+
+1. **Borrowed letters re-wrapped text.** A swipe wrapped each letter it borrowed in a span; that changed line
+   breaks ("Creative Design & AI-Powered Content" went to 3 lines at 1520 px), so after one pass down the page was
+   48 px taller than ScrollTrigger had measured. Now the letters are hidden in place with a CSS text highlight
+   (`::highlight(sw-off)` in swipe.css); browsers without the Highlight API keep the old span route.
+2. **Nothing re-measured late size changes.** A ResizeObserver watches what's inside every section (pinned
+   sections have their height locked, so the sections themselves can't be watched) and runs
+   `ScrollTrigger.refresh()` once scrolling has settled. It fires zero times during normal scrolling.
+3. **A re-measure un-hid finished swipes.** `ScrollTrigger.refresh()` replays the swipes and a finished swipe
+   replayed without updating its clip, so Services showed through over Selected work on the way back up. Clips
+   are now re-applied after every refresh.
+
+carousel.js: switching grid/carousel re-measures and then keeps Selected work at the same spot on screen.

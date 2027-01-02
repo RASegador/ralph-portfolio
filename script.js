@@ -796,13 +796,29 @@
         const c = clipOf(el);
         el.style.clipPath = c.lc < 0.01 && c.rc < 0.01 ? "" : `inset(0% ${c.rc.toFixed(3)}% 0% ${c.lc.toFixed(3)}%)`;
       };
+      // a re-measure (ScrollTrigger.refresh: window resized, Selected work switched view, the page's height changed)
+      // rewinds and replays every swipe, and a swipe that's already finished replays without telling its clip.
+      // The section it hid then showed again, and scrolling back up found Services painted over Selected work.
+      // So once a re-measure is done, put every clip back where its swipe says it is.
+      const reapplyClips = () => clips.forEach((c, el) => applyClip(el));
+      ScrollTrigger.addEventListener("refresh", reapplyClips);
+      cleanups.push(() => ScrollTrigger.removeEventListener("refresh", reapplyClips));
 
+      // letters handed over to a traveller: hidden by a text highlight (::highlight(sw-off) in swipe.css), or in
+      // browsers without highlights by a span around the letter
+      const HL = !!(window.CSS && CSS.highlights && window.Highlight);
+      const offHL = HL ? new Highlight() : null;
+      if (HL) CSS.highlights.set("sw-off", offHL);
+      const hideSrc = (x, on) => {
+        if (x.rg) { if (on) offHL.add(x.rg); else offHL.delete(x.rg); }
+        else x.span.classList.toggle("sw-off", on);
+      };
       SWIPES.forEach(([A, B, title]) => {
         const letters = $$(".tl", title).length ? $$(".tl", title) : splitTitle(title);
         const kids = [...A.children];
         const line = document.createElement("span"); line.className = "swipe-line"; line.setAttribute("aria-hidden", "true");
         document.body.appendChild(line);
-        let pairs = [], loose = [], srcSpans = [];
+        let pairs = [], loose = [], srcs = [];
 
         // characters of the old section that are on screen right now, with where and how big they are
         const visibleChars = (wanted) => {
@@ -852,42 +868,51 @@
             if (best === null) { loose.push(l); return; }
             used.add(best); chosen.push({ l, k: cands[best] });
           });
-          // wrap each chosen character in its own span (last ones first, so the positions stay right)
-          const byNode = new Map();
-          chosen.forEach((c) => { if (!byNode.has(c.k.node)) byNode.set(c.k.node, []); byNode.get(c.k.node).push(c); });
-          [...byNode.values()].flatMap((list) => list.sort((p, q) => q.k.i - p.k.i)).forEach((c) => {
-            const { node, i } = c.k;
-            let span;
-            if (node.parentElement.classList.contains("sw-src") && node.data.length === 1) span = node.parentElement;
-            else {
-              if (i + 1 < node.data.length) node.splitText(i + 1);
-              const mid = i > 0 ? node.splitText(i) : node;
-              span = document.createElement("span"); span.className = "sw-src";
-              mid.replaceWith(span); span.appendChild(mid);
-            }
-            c.span = span;
+          // hide each chosen character where it sits. Where the browser can, that's a text highlight over just that
+          // character, which leaves the text exactly as it was; wrapping letters in spans instead can re-wrap a line
+          // (a title gaining a line makes the page taller behind the scroll animations' backs, and the next
+          // re-measure, e.g. switching Selected work between grid and carousel, lurches the page)
+          if (HL) chosen.forEach((c) => {
+            const rg = new Range(); rg.setStart(c.k.node, c.k.i); rg.setEnd(c.k.node, c.k.i + 1);
+            c.src = { rg, el: c.k.node.parentElement };
           });
+          else {
+            const byNode = new Map();
+            chosen.forEach((c) => { if (!byNode.has(c.k.node)) byNode.set(c.k.node, []); byNode.get(c.k.node).push(c); });
+            [...byNode.values()].flatMap((list) => list.sort((p, q) => q.k.i - p.k.i)).forEach((c) => {   // last ones first, so the positions stay right
+              const { node, i } = c.k;
+              let span;
+              if (node.parentElement.classList.contains("sw-src") && node.data.length === 1) span = node.parentElement;
+              else {
+                if (i + 1 < node.data.length) node.splitText(i + 1);
+                const mid = i > 0 ? node.splitText(i) : node;
+                span = document.createElement("span"); span.className = "sw-src";
+                mid.replaceWith(span); span.appendChild(mid);
+              }
+              c.src = { span, el: span };
+            });
+          }
           chosen.forEach((c) => {
-            const r = c.span.getBoundingClientRect(), cs = getComputedStyle(c.span), ts = getComputedStyle(c.l);
+            const r = (c.src.rg || c.src.span).getBoundingClientRect(), cs = getComputedStyle(c.src.el), ts = getComputedStyle(c.l);
             const mv = document.createElement("div"); mv.className = "sw-mv";
-            const a = document.createElement("span"); a.className = "a"; a.textContent = c.span.textContent;
+            const a = document.createElement("span"); a.className = "a"; a.textContent = c.k.ch;
             const b = document.createElement("span"); b.className = "b"; b.textContent = c.l.textContent;
             const tfs = parseFloat(ts.fontSize);
             mv.style.fontSize = tfs + "px";
             Object.assign(a.style, { fontFamily: cs.fontFamily, fontWeight: cs.fontWeight, fontStyle: cs.fontStyle, color: cs.color, fontSize: tfs + "px" });
             Object.assign(b.style, { fontFamily: ts.fontFamily, fontWeight: ts.fontWeight, fontStyle: ts.fontStyle, color: ts.color, fontSize: tfs + "px" });
             mv.append(a, b); layer.appendChild(mv);
-            pairs.push({ l: c.l, span: c.span, mv, a, b, sx: r.left, sy: r.top, k0: parseFloat(cs.fontSize) / tfs });
-            srcSpans.push(c.span);
+            pairs.push({ l: c.l, src: c.src, mv, a, b, sx: r.left, sy: r.top, k0: parseFloat(cs.fontSize) / tfs });
+            srcs.push(c.src);
           });
           kids.forEach((k, i) => gsap.set(k, { x: keep[i] }));
           render(tl.time());
         };
         const teardown = () => {
           pairs.forEach((p) => p.mv.remove());
-          srcSpans.forEach((s) => s.classList.remove("sw-off"));
+          srcs.forEach((x) => hideSrc(x, false));
           letters.forEach((l) => { l.style.opacity = ""; l.style.transform = ""; });
-          pairs = []; loose = []; srcSpans = [];
+          pairs = []; loose = []; srcs = [];
         };
 
         // where everything is at time t of the swipe (0 … 1.6)
@@ -895,7 +920,7 @@
           const m = clamp01((t - 0.3) / 1.2), e = inOut(m);
           const fade = clamp01((m - 0.15) / 0.6);
           pairs.forEach((p) => {
-            p.span.classList.toggle("sw-off", t > 0.001);
+            hideSrc(p.src, t > 0.001);
             if (t <= 0.001 || m >= 1) { p.mv.style.display = "none"; p.l.style.opacity = m >= 1 ? "1" : "0"; return; }
             const r = p.l.getBoundingClientRect();                     // the title is still rising, so aim at where it is now
             const k = p.k0 + (1 - p.k0) * e;
@@ -929,7 +954,7 @@
         applyClip(A); applyClip(B);
         cleanups.push(() => { teardown(); line.remove(); });
       });
-      return () => { cleanups.forEach((f) => f()); layer.remove(); clips.forEach((c, el) => { el.style.clipPath = ""; }); };
+      return () => { cleanups.forEach((f) => f()); layer.remove(); if (HL) CSS.highlights.delete("sw-off"); clips.forEach((c, el) => { el.style.clipPath = ""; }); };
     });
 
     if (finePointer) {
@@ -1039,6 +1064,29 @@
     }
 
     ScrollTrigger.refresh();
+
+    // ---- keep the scroll animations measured against the page as it really is ----
+    // ScrollTrigger measures where every pinned section starts and ends once, then trusts those numbers. If the page
+    // later changes height (a late image, a line that re-wraps, a panel that opens), the numbers go stale: scrolling
+    // back up then pins and releases sections in the wrong places, leaving gaps, overlaps and half-done swipes.
+    // So watch the page's height, and when it changes, re-measure as soon as scrolling has settled.
+    if (window.ResizeObserver) {
+      // (neither the page's height nor a section's can be trusted for this: a pinned section's height is locked
+      // while it's measured, so a change inside it shows nowhere. Watch what's inside each section instead.)
+      const watched = [...document.querySelectorAll("main section > *, .footer > *")];
+      const sizes = () => watched.map((el) => el.offsetHeight).join(",");
+      let measured = sizes(), due = 0, lastScroll = 0;
+      ScrollTrigger.addEventListener("refresh", () => { measured = sizes(); });
+      window.addEventListener("scroll", () => { lastScroll = performance.now(); }, { passive: true });
+      const check = () => {
+        due = 0;
+        if (sizes() === measured) return;
+        if (performance.now() - lastScroll < 250 || (lenis && lenis.isScrolling)) { due = setTimeout(check, 200); return; }
+        ScrollTrigger.refresh();
+      };
+      const ro = new ResizeObserver(() => { if (!due) due = setTimeout(check, 200); });
+      watched.forEach((el) => ro.observe(el));
+    }
   };
 
   whenFonts.then(start);

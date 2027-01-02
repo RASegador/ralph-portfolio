@@ -19,9 +19,11 @@
 
 /* a letter that has been handed over to a traveller (keeps its space) */
 .sw-src.sw-off { visibility: hidden; }
+::highlight(sw-off) { color: transparent; -webkit-text-fill-color: transparent; text-shadow: none; text-decoration-color: transparent; }
 /* the letters of a title that travellers fly into */
-.sec-title .tw { display: inline-block; white-space: nowrap; }   /* one word: letters never split across lines */
-.sec-title .tl { display: inline-block; }
+/* titles split into letters (section swipes, hover type): one word never splits across lines */
+.tw { display: inline-block; white-space: nowrap; }
+.tl { display: inline-block; }
 
 /* ============ QUESTIONS & CONTACT: one section ============ */
 /* the FAQ in two columns of five, then the robot + "Have a project in mind?" beside the contact form */

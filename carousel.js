@@ -465,14 +465,33 @@
   const pill = root.querySelector(".cx-view-pill");
   let mode = "carousel";
   const placePill = () => { const b = vBtns.find((x) => x.dataset.view === mode); pill.style.width = b.offsetWidth + "px"; pill.style.transform = `translateX(${b.offsetLeft - 4}px)`; };
+  // switching views changes how tall the work section is, so every scroll animation below has to be re-measured
+  // (ScrollTrigger.refresh). That re-measuring moves the page, and could drop you back into the middle of the
+  // section swipe above, leaving it stuck half-done. So: note where the section sits on screen first, and put it
+  // back in exactly that spot afterwards.
+  const section = root.closest("section") || root;
+  let anchor = null;
+  const refreshInPlace = () => {
+    if (!window.ScrollTrigger) return;
+    const a = anchor ?? section.getBoundingClientRect().top;
+    anchor = null;
+    ScrollTrigger.refresh();
+    const dy = section.getBoundingClientRect().top - a;
+    if (Math.abs(dy) > 0.5) {
+      const y = window.scrollY + dy;
+      if (window.__lenis) window.__lenis.scrollTo(y, { immediate: true, force: true }); else window.scrollTo(0, y);
+      ScrollTrigger.update();
+    }
+  };
   const swap = (out, inn, after) => {
-    if (reduce) { out.hidden = true; inn.hidden = false; after && after(); return; }
+    anchor = section.getBoundingClientRect().top;
+    if (reduce) { out.hidden = true; inn.hidden = false; after && after(); refreshInPlace(); return; }
     out.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: "translateY(14px) scale(.985)" }], { duration: 260, easing: "ease-in" }).onfinish = () => {
       out.hidden = true; inn.hidden = false; after && after();
       inn.animate([{ opacity: 0, transform: "translateY(18px)" }, { opacity: 1, transform: "none" }], { duration: 460, easing: "cubic-bezier(.2,.7,.2,1)" });
       if (inn === modeG) [...modeG.querySelectorAll(".cg-card")].forEach((el, k) =>
         el.animate([{ opacity: 0, transform: "translateY(24px)" }, { opacity: 1, transform: "none" }], { duration: 520, delay: Math.min(k, 11) * 40, easing: "cubic-bezier(.2,.7,.2,1)", fill: "backwards" }));
-      if (window.ScrollTrigger) ScrollTrigger.refresh();
+      refreshInPlace();
     };
   };
   const setMode = (m) => {
